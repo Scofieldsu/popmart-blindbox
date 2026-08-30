@@ -94,6 +94,12 @@
 
   function init() {
     setupTabs();
+    document.getElementById('btn-clear-records').addEventListener('click', () => {
+      if (confirm('确定清空全部抽卡记录吗？')) {
+        storage.clearRecords();
+        PopMartRecords.renderAll();
+      }
+    });
     $('#btn-single').addEventListener('click', () => play(1));
     $('#btn-ten').addEventListener('click', () => play(10));
     loadSeriesIndex().catch((e) => console.error(e));
