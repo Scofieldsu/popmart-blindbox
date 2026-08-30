@@ -1,0 +1,124 @@
+:root {
+  --bg: #f7f2ec;
+  --card: #ffffff;
+  --ink: #2b2b2b;
+  --accent: #e63946;
+  --gold: #f6c445;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.app-header { text-align: center; padding: 20px 0 8px; }
+.app-header h1 { font-size: 1.6rem; }
+.subtitle { color: #888; font-size: .85rem; margin-top: 4px; }
+
+/* 页签 */
+.tab-bar { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+.tab {
+  padding: 10px 22px; border: 1px solid #ddd; background: var(--card);
+  border-radius: 999px; cursor: pointer; font-size: .95rem;
+}
+.tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* 系列选择 */
+.series-picker { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0; }
+.series-card {
+  flex: 0 0 120px; border: 2px solid transparent; background: var(--card);
+  border-radius: var(--radius); padding: 10px; cursor: pointer; text-align: center;
+}
+.series-card.active { border-color: var(--accent); }
+.series-card img { width: 88px; height: 88px; object-fit: contain; display: block; margin: 0 auto; }
+.series-name { display: block; font-size: .85rem; margin-top: 6px; }
+.series-price { display: block; color: #c0392b; font-size: .8rem; }
+
+/* 抽卡区 */
+.draw-area { text-align: center; padding: 32px 0 20px; }
+.blind-box {
+  width: 120px; height: 120px; margin: 0 auto; border-radius: 18px;
+  background: linear-gradient(135deg, #ff9a9e, #e63946);
+  color: #fff; font-size: 2.6rem; display: flex; align-items: center;
+  justify-content: center; cursor: pointer; user-select: none;
+  box-shadow: 0 10px 24px rgba(230, 57, 70, .35);
+}
+.blind-box.shaking { animation: shake .5s ease-in-out infinite; }
+@keyframes shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-6deg) translateX(-4px); }
+  75% { transform: rotate(6deg) translateX(4px); }
+}
+
+.draw-buttons { display: flex; gap: 14px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+.btn {
+  min-height: 44px; padding: 10px 26px; border: none; border-radius: 999px;
+  font-size: 1rem; cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+.btn-danger { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+
+/* 抽卡结果 */
+.results { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.result-card {
+  background: var(--card); border-radius: var(--radius); padding: 10px; text-align: center;
+  animation: pop .35s ease-out both;
+}
+@keyframes pop {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.result-card img { width: 90px; height: 90px; object-fit: contain; }
+.result-name { font-size: .8rem; margin-top: 6px; }
+.result-card.is-hidden { outline: 3px solid var(--gold); animation: gold-glow 1.2s ease-in-out both; }
+@keyframes gold-glow {
+  0%, 100% { box-shadow: 0 0 8px 2px rgba(246, 196, 69, .4); }
+  50% { box-shadow: 0 0 26px 8px rgba(246, 196, 69, .85); }
+}
+.hidden-badge { color: var(--gold); font-weight: 700; font-size: .85rem; margin-top: 4px; }
+
+/* 图鉴 */
+.gallery-series { margin: 18px 0; }
+.gallery-series h3 { margin-bottom: 10px; font-size: 1.05rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.gallery-cell {
+  background: var(--card); border-radius: var(--radius); padding: 8px; text-align: center; position: relative;
+}
+.gallery-cell img { width: 72px; height: 72px; object-fit: contain; }
+.gallery-cell.uncollected { background: #ececec; }
+.silhouette {
+  width: 72px; height: 72px; margin: 0 auto; border-radius: 12px;
+  background: #cfcfcf; color: #999; display: flex; align-items: center;
+  justify-content: center; font-size: 1.6rem;
+}
+.cell-name { font-size: .72rem; margin-top: 4px; color: #666; }
+.badge-hidden {
+  position: absolute; top: 4px; right: 4px; background: var(--gold); color: #fff;
+  border-radius: 6px; font-size: .62rem; padding: 2px 6px;
+}
+
+/* 记录 */
+.records-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+.record-row { background: var(--card); padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; font-size: .85rem; }
+.record-hidden { border-left: 4px solid var(--gold); color: #8a6d00; font-weight: 600; }
+
+/* 弹窗（预留，抽卡结果用内联卡片即可，如需要再做） */
+.modal.hidden { display: none; }
+
+/* 移动端 */
+@media (max-width: 480px) {
+  .series-card { flex-basis: 96px; }
+  .results { grid-template-columns: repeat(2, 1fr); }
+  .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+}
