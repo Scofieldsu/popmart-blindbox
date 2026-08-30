@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泡泡马特盲盒模拟抽卡</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>🎁 泡泡马特盲盒模拟抽卡</h1>
+    <p class="subtitle">概率按官方结构还原 · 仅供娱乐</p>
+  </header>
+
+  <nav class="tab-bar" id="tab-bar">
+    <button class="tab active" data-tab="draw">抽卡</button>
+    <button class="tab" data-tab="gallery">图鉴</button>
+    <button class="tab" data-tab="records">抽卡记录</button>
+  </nav>
+
+  <main>
+    <!-- 抽卡页 -->
+    <section id="panel-draw" class="panel active">
+      <div class="series-picker" id="series-picker"></div>
+      <div class="draw-area" id="draw-area">
+        <div class="box-wrap" id="box-wrap">
+          <div class="blind-box" id="blind-box">?</div>
+        </div>
+        <div class="draw-buttons">
+          <button id="btn-single" class="btn btn-primary" disabled>单抽 ¥69</button>
+          <button id="btn-ten" class="btn btn-primary" disabled>十连 ¥690</button>
+        </div>
+      </div>
+      <div class="results" id="results"></div>
+    </section>
+
+    <!-- 图鉴页 -->
+    <section id="panel-gallery" class="panel">
+      <div id="gallery-content"></div>
+    </section>
+
+    <!-- 记录页 -->
+    <section id="panel-records" class="panel">
+      <div class="records-head">
+        <div id="records-stats"></div>
+        <button id="btn-clear-records" class="btn btn-danger">清空记录</button>
+      </div>
+      <div id="records-list"></div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="result-modal">
+    <div class="modal-card" id="result-modal-card"></div>
+    <button class="btn" id="modal-close">继续抽</button>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/gacha.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
