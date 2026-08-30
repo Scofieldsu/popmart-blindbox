@@ -1,0 +1,16 @@
+{
+  "series": [
+    {
+      "id": "labubu-the-monsters",
+      "name": "LABUBU 搪胶脸系列",
+      "cover": "assets/img/labubu-the-monsters/cover.jpg",
+      "price": 69
+    },
+    {
+      "id": "molly-campus",
+      "name": "Molly 校园系列",
+      "cover": "assets/img/molly-campus/cover.jpg",
+      "price": 59
+    }
+  ]
+}
