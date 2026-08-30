@@ -24,6 +24,9 @@
   async function loadSeriesIndex() {
     const data = await fetchJSON('data/series/index.json');
     seriesIndex.push(...data.series);
+    await Promise.all(seriesIndex.map((item) =>
+      fetchJSON('data/series/' + item.id + '.json').then((s) => { seriesCache[s.id] = s; })
+    ));
     renderSeriesPicker();
     if (seriesIndex.length > 0) await selectSeries(seriesIndex[0].id);
   }
