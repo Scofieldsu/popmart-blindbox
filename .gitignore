@@ -1,0 +1,7 @@
+# 本地预览与临时文件
+*.log
+.DS_Store
+Thumbs.db
+
+# 用户替换的真实图片包（大文件不入库，另行部署）
+# assets/img/**/*.jpg
