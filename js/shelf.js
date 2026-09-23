@@ -12,15 +12,16 @@
       capacity,
       boxes,
 
-      /* 剩余空格数 */
+      /* 剩余囤货格数：只统计未拆盒（sealed/opening）占格；opened 盒仅展示不占囤货位 */
       emptyCount() {
-        return capacity - boxes.length;
+        const unopened = boxes.filter((b) => b.status !== 'opened').length;
+        return capacity - unopened;
       },
 
       /* 整批推入 n 个 sealed 盒；results 可选，按序绑定到每个新盒子（购买即开奖）。
          空格不足 n 时整批拒绝返回 false（spec §7 兜底，正常由按钮 disabled 拦截）。 */
       addBoxes(n, results) {
-        if (n <= 0 || boxes.length + n > capacity) return false;
+        if (n <= 0 || n > this.emptyCount()) return false;
         for (let i = 0; i < n; i++) {
           boxes.push({ status: 'sealed', result: results ? results[i] : undefined });
         }

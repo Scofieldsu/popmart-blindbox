@@ -1,12 +1,17 @@
-/* 主流程：系列加载、抽卡、结果渲染、页签切换。依赖 PopMartStorage / PopMartGacha / PopMartFlow。 */
+/* 主流程：系列加载、买盒入架、拆盒动画、结果渲染、页签切换。
+   依赖 PopMartStorage / PopMartGacha / PopMartFlow / PopMartShelf。 */
 (function () {
   'use strict';
 
   const storage = PopMartStorage.createStorage();
   const flow = PopMartFlow.createFlow(storage);
+  const shelf = PopMartShelf.createShelf();
   const seriesIndex = [];       // {id,name,cover,price}
   const seriesCache = {};       // id -> 系列 JSON
   let currentSeriesId = null;
+
+  // 动画阶段时长（ms），与 css/style.css 的 keyframes 保持一致
+  const SHAKE_MS = 500, OPEN_MS = 400, POP_MS = 350;
 
   const $ = (sel) => document.querySelector(sel);
 
@@ -47,39 +52,121 @@
     }
   }
 
+  function updateBuyButtons() {
+    const price = currentSeriesId && seriesCache[currentSeriesId].price;
+    if (!price) {
+      $('#btn-one').disabled = true;
+      $('#btn-end').disabled = true;
+      $('#btn-one').textContent = '+1 盒';
+      $('#btn-end').textContent = '整端 12 盒';
+      return;
+    }
+    const empty = shelf.emptyCount();
+    $('#btn-one').textContent = '+1 盒 ¥' + price;
+    $('#btn-end').textContent = '整端 12 盒 ¥' + price * 12;
+    $('#btn-one').disabled = empty < 1;
+    $('#btn-end').disabled = empty < 12;
+    $('#shelf-hint').textContent =
+      empty === 0 ? '架子满了，先拆盒' :
+      empty < 12 ? '剩余 ' + empty + ' 格，不够整端 12 盒' : '';
+  }
+
   async function selectSeries(id) {
     currentSeriesId = id;
     if (!seriesCache[id]) seriesCache[id] = await fetchJSON('data/series/' + id + '.json');
-    const s = seriesCache[id];
-    $('#btn-single').disabled = false;
-    $('#btn-ten').disabled = false;
-    $('#btn-single').textContent = '单抽 ¥' + s.price;
-    $('#btn-ten').textContent = '十连 ¥' + s.price * 10;
+    updateBuyButtons();
     renderSeriesPicker();
   }
 
-  function play(count) {
-    const series = seriesCache[currentSeriesId];
+  /* 购买：flow.play 一次拿 n 个结果（购买即开奖、即入库），整批推入货架 */
+  function buy(n) {
+    const series = currentSeriesId && seriesCache[currentSeriesId];
     if (!series) return;
-    const results = flow.play(series, count);
-    renderResults(results);
+    const results = flow.play(series, n);
+    if (!shelf.addBoxes(n, results)) return; // 兜底；正常被按钮 disabled 拦截
+    renderShelf();
+    refreshViews();
+    updateBuyButtons();
+  }
+
+  const animating = new Set(); // 正在播放拆盒动画的格子索引
+
+  function renderShelf() {
+    const grid = $('#shelf');
+    const existing = Array.from(grid.children);
+    grid.innerHTML = '';
+    shelf.boxes.forEach((box, i) => {
+      // 该格动画播放中：保留原节点（计时器引用旧节点），避免重渲染打断动画
+      if (box.status === 'opening' && animating.has(i) && existing[i]) {
+        grid.appendChild(existing[i]);
+        return;
+      }
+      const cell = document.createElement('button');
+      cell.className = 'box ' + box.status + (box.status === 'opened' && box.result.isHidden ? ' is-hidden' : '');
+      if (box.status === 'sealed') {
+        cell.innerHTML = '<span class="box-lid"></span><span class="box-body">?</span>';
+        cell.addEventListener('click', () => openBox(i));
+      } else {
+        cell.disabled = true;
+        cell.innerHTML =
+          '<span class="box-body opened-box"></span>' +
+          '<img class="box-doll" src="' + box.result.image + '" alt="' + box.result.name + '" onerror="PopMartApp.fallback(this)">' +
+          '<span class="box-name">' + box.result.name + '</span>' +
+          (box.result.isHidden ? '<span class="hidden-badge">隐藏款 ✨</span>' : '');
+      }
+      grid.appendChild(cell);
+    });
+    $('#shelf-count').textContent = (shelf.capacity - shelf.emptyCount()) + '/' + shelf.capacity;
+  }
+
+  /* 拆盒：摇盒(500ms) → 开盖(400ms) → 弹出(350ms)。
+     玩偶/文字开盒前就放进格子（CSS 以 scale(0)/opacity:0 隐藏），开盖后揭晓。
+     结束后格子转 opened 并追加结果卡片 */
+  function openBox(i) {
+    if (!shelf.openAt(i)) return; // 状态机拦截重复/非法点击
+    const box = shelf.boxes[i];
+    const cell = $('#shelf').children[i];
+    if (!cell) return;
+    cell.className = 'box opening';
+    cell.disabled = true;
+    cell.innerHTML =
+      '<span class="box-lid"></span>' +
+      '<span class="box-body">?</span>' +
+      '<img class="box-doll" src="' + box.result.image + '" alt="' + box.result.name + '" onerror="PopMartApp.fallback(this)">' +
+      '<span class="box-name">' + box.result.name + '</span>' +
+      (box.result.isHidden ? '<span class="hidden-badge">隐藏款 ✨</span>' : '');
+    animating.add(i);
+    setTimeout(() => {
+      cell.classList.add('uncover'); // 盒盖飞起，盒底变空
+      setTimeout(() => {
+        cell.classList.add('pop');   // 玩偶弹出
+        setTimeout(() => {
+          animating.delete(i);
+          shelf.finishAt(i);
+          renderShelf();
+          appendResult(box.result);
+          refreshViews();
+          updateBuyButtons();
+        }, POP_MS);
+      }, OPEN_MS);
+    }, SHAKE_MS);
+  }
+
+  function refreshViews() {
     if (typeof PopMartGallery !== 'undefined') PopMartGallery.refresh();
     if (typeof PopMartRecords !== 'undefined') PopMartRecords.refresh();
   }
 
-  function renderResults(results) {
+  function appendResult(r) {
     const box = $('#results');
-    box.innerHTML = '';
-    results.forEach((r, i) => {
-      const card = document.createElement('div');
-      card.className = 'result-card' + (r.isHidden ? ' is-hidden' : '');
-      card.style.animationDelay = (i * 0.15) + 's';
-      card.innerHTML =
-        '<img src="' + r.image + '" alt="' + r.name + '" onerror="PopMartApp.fallback(this)">' +
-        '<div class="result-name">' + r.name + '</div>' +
-        (r.isHidden ? '<div class="hidden-badge">隐藏款 ✨</div>' : '');
-      box.appendChild(card);
-    });
+    const card = document.createElement('div');
+    card.className = 'result-card' + (r.isHidden ? ' is-hidden' : '');
+    card.innerHTML =
+      '<img src="' + r.image + '" alt="' + r.name + '" onerror="PopMartApp.fallback(this)">' +
+      '<div class="result-name">' + r.name + '</div>' +
+      (r.isHidden ? '<div class="hidden-badge">隐藏款 ✨</div>' : '');
+    box.prepend(card); // 最新的在最前
+    while (box.children.length > 12) box.removeChild(box.lastChild); // 只保留最近 12 张
   }
 
   function setupTabs() {
@@ -98,13 +185,23 @@
   function init() {
     setupTabs();
     document.getElementById('btn-clear-records').addEventListener('click', () => {
-      if (confirm('确定清空全部抽卡记录吗？')) {
+      if (confirm('确定清空全部拆盒记录吗？')) {
         storage.clearRecords();
         PopMartRecords.renderAll();
       }
     });
-    $('#btn-single').addEventListener('click', () => play(1));
-    $('#btn-ten').addEventListener('click', () => play(10));
+    $('#btn-clear-shelf').addEventListener('click', () => {
+      if (shelf.boxes.length === 0) return;
+      if (confirm('确定清空盒子架上所有盒子吗？（图鉴/记录不受影响）')) {
+        shelf.clearShelf();
+        renderShelf();
+        updateBuyButtons();
+      }
+    });
+    $('#btn-one').addEventListener('click', () => buy(1));
+    $('#btn-end').addEventListener('click', () => buy(12));
+    renderShelf();
+    updateBuyButtons();
     loadSeriesIndex().catch((e) => console.error(e));
   }
 

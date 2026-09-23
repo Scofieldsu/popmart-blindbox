@@ -57,6 +57,18 @@ test('状态机：非法转移全部拦截', () => {
   assert.equal(shelf.finishAt(0), false, 'opened 不能重复 finish');
 });
 
+test('拆盒腾位：opened 盒不占囤货格，拆完可继续买', () => {
+  const shelf = createShelf(2);
+  assert.equal(shelf.addBoxes(2), true);
+  assert.equal(shelf.emptyCount(), 0);
+  shelf.openAt(0);
+  shelf.finishAt(0);
+  assert.equal(shelf.emptyCount(), 1, 'opened 盒不占囤货格');
+  assert.equal(shelf.addBoxes(1), true, '腾出的格可立即再入架');
+  assert.equal(shelf.boxes.length, 3, '架上保留已拆盒展示');
+  assert.equal(shelf.emptyCount(), 0);
+});
+
 test('clearShelf：清空全部格子', () => {
   const shelf = createShelf();
   shelf.addBoxes(5);

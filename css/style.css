@@ -48,14 +48,75 @@ body {
 .draw-area { text-align: center; padding: 32px 0 20px; }
 /* 抽卡区容器（预留 3D 翻转位） */
 .box-wrap { text-align: center; }
-.blind-box {
-  width: 120px; height: 120px; margin: 0 auto; border-radius: 18px;
-  background: linear-gradient(135deg, #ff9a9e, #e63946);
-  color: #fff; font-size: 2.6rem; display: flex; align-items: center;
-  justify-content: center; cursor: pointer; user-select: none;
-  box-shadow: 0 10px 24px rgba(230, 57, 70, .35);
+/* 盒子架 */
+.shelf-head {
+  display: flex; align-items: center; gap: 10px;
+  margin: 18px 0 8px; font-size: .9rem;
 }
-.blind-box.shaking { animation: shake .5s ease-in-out infinite; }
+.shelf-title { font-weight: 700; }
+#shelf-count { color: #888; }
+.shelf-head .btn-ghost { margin-left: auto; min-height: 30px; padding: 4px 12px; font-size: .8rem; }
+.btn-ghost {
+  background: transparent; border: 1px solid #ddd; color: #999;
+  border-radius: 999px; cursor: pointer; font-size: .8rem;
+}
+.shelf {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  min-height: 96px; padding: 10px; background: #efe7dd;
+  border-radius: var(--radius);
+}
+.shelf-hint { color: #c0392b; font-size: .8rem; min-height: 1.2em; margin: 6px 2px 0; }
+.results-title { font-size: .95rem; margin: 20px 0 8px; }
+
+/* 格子三态 */
+.box {
+  position: relative; border: none; background: var(--card);
+  border-radius: 10px; padding: 6px 4px; cursor: pointer;
+  min-height: 96px; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; overflow: hidden;
+  font-family: inherit;
+}
+.box.sealed:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.12); }
+.box-lid {
+  position: absolute; top: 6px; left: 6px; right: 6px; height: 14px;
+  background: linear-gradient(135deg, #ff9a9e, #e63946); border-radius: 5px;
+}
+.box-body {
+  width: 56px; height: 56px; margin-top: 14px; border-radius: 10px;
+  background: linear-gradient(135deg, #ff9a9e, #e63946); color: #fff;
+  font-size: 1.6rem; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(230, 57, 70, .3);
+}
+.box.opening .box-body { animation: shake .5s ease-in-out; }
+.box.opening.uncover .box-lid { animation: lid-fly .4s ease-in forwards; }
+.box.opening.uncover .box-body { animation: box-open .4s ease-in forwards; }
+@keyframes lid-fly {
+  to { transform: translateY(-46px) rotate(-24deg); opacity: 0; }
+}
+@keyframes box-open {
+  to { background: #fff; box-shadow: none; border: 1px dashed #d9c9b8; }
+}
+/* 玩偶：绝对定位叠在盒底上。opening 期间隐藏（scale 0 / opacity 0），pop 后揭晓；opened 态默认可见 */
+.box-doll {
+  position: absolute; left: 50%; bottom: 20px;
+  width: 52px; height: 52px; object-fit: contain;
+  transform: translateX(-50%) scale(1);
+}
+.box.opening .box-doll { transform: translateX(-50%) scale(0); }
+.box.opening .box-name, .box.opening .hidden-badge { opacity: 0; }
+.box.opening.pop .box-doll { animation: doll-pop .35s cubic-bezier(.34,1.56,.64,1) forwards; }
+.box.opening.pop .box-name, .box.opening.pop .hidden-badge { opacity: 1; }
+@keyframes doll-pop {
+  from { transform: translateX(-50%) scale(0); }
+  60% { transform: translateX(-50%) scale(1.2); }
+  to { transform: translateX(-50%) scale(1); }
+}
+/* opened 态：虚线空盒底 */
+.box-body.opened-box { background: #fff; box-shadow: none; border: 1px dashed #d9c9b8; }
+.box-name { font-size: .68rem; margin-top: 2px; line-height: 1.2; }
+.box.opened { cursor: default; }
+.box.opened.is-hidden { outline: 2px solid var(--gold); }
+.box .hidden-badge { margin-top: 2px; }
 @keyframes shake {
   0%, 100% { transform: rotate(0); }
   25% { transform: rotate(-6deg) translateX(-4px); }
@@ -128,4 +189,5 @@ body {
   .series-card { flex-basis: 96px; }
   .results { grid-template-columns: repeat(2, 1fr); }
   .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+  .shelf { grid-template-columns: repeat(4, 1fr); }
 }
