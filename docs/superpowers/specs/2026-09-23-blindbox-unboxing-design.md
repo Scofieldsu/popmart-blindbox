@@ -69,6 +69,8 @@
 | 按钮 | 单抽 ¥69 / 十连 ¥690 | +1 盒 ¥69 / 整端 12 盒 ¥828 |
 | 清空确认 | 确定清空全部抽卡记录吗？ | 确定清空全部拆盒记录吗？ |
 
+按钮价格与现状一样按所选系列动态生成（LABUBU ¥69、Molly ¥59）：`+1 盒 ¥<price>` / `整端 12 盒 ¥<price×12>`，上表数值以 LABUBU 为例。
+
 ### 4.2 拆盒页布局（自上而下）
 
 1. 系列选择（现状不变）
@@ -99,7 +101,7 @@
 UMD 纯逻辑模块（无 DOM，与项目现有模式一致），封装盒子架状态机：
 
 - `createShelf(capacity)` → 返回货架对象
-- `addBoxes(n)`：推入 n 个 sealed 盒，返回成功入架数量；空格不足时按可用空格数量入架（或返回 0，见 7 错误处理）
+- `addBoxes(n)`：空格足够时推入 n 个 sealed 盒，返回 1；空格不足 n 时整批拒绝，返回 0（与 §7 一致）
 - `openAt(index)`：sealed → opening
 - `finishAt(index, result)`：opening → opened，记录揭晓结果
 - `clearShelf()`：清空全部格子
