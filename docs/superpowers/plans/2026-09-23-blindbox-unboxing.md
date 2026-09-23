@@ -405,43 +405,62 @@ Co-Authored-By: AtomCode (qwen3.8-27b) <noreply@atomgit.com>"
     updateBuyButtons();
   }
 
+  const animating = new Set(); // 正在播放拆盒动画的格子索引
+
   function renderShelf() {
     const grid = $('#shelf');
+    const existing = Array.from(grid.children);
     grid.innerHTML = '';
     shelf.boxes.forEach((box, i) => {
+      // 该格动画播放中：保留原节点（计时器引用旧节点），避免重渲染打断动画
+      if (box.status === 'opening' && animating.has(i) && existing[i]) {
+        grid.appendChild(existing[i]);
+        return;
+      }
       const cell = document.createElement('button');
       cell.className = 'box ' + box.status + (box.status === 'opened' && box.result.isHidden ? ' is-hidden' : '');
-      cell.dataset.index = i;
       if (box.status === 'sealed') {
         cell.innerHTML = '<span class="box-lid"></span><span class="box-body">?</span>';
+        cell.addEventListener('click', () => openBox(i));
       } else {
+        cell.disabled = true;
         cell.innerHTML =
-          '<span class="box-lid"></span>' +
+          '<span class="box-body opened-box"></span>' +
           '<img class="box-doll" src="' + box.result.image + '" alt="' + box.result.name + '" onerror="PopMartApp.fallback(this)">' +
           '<span class="box-name">' + box.result.name + '</span>' +
           (box.result.isHidden ? '<span class="hidden-badge">隐藏款 ✨</span>' : '');
       }
-      if (box.status === 'sealed') cell.addEventListener('click', () => openBox(i));
       grid.appendChild(cell);
     });
     $('#shelf-count').textContent = shelf.boxes.length + '/' + shelf.capacity;
   }
 
-  /* 拆盒：开盖→摇盒→弹出，结束后格子转 opened 并追加结果卡片 */
+  /* 拆盒：摇盒(500ms) → 开盖(400ms) → 弹出(350ms)。
+     玩偶/文字开盒前就放进格子（CSS 以 scale(0)/opacity:0 隐藏），开盖后揭晓。
+     结束后格子转 opened 并追加结果卡片 */
   function openBox(i) {
     if (!shelf.openAt(i)) return; // 状态机拦截重复/非法点击
+    const box = shelf.boxes[i];
     const cell = $('#shelf').children[i];
     if (!cell) return;
     cell.className = 'box opening';
     cell.disabled = true;
+    cell.innerHTML =
+      '<span class="box-lid"></span>' +
+      '<span class="box-body">?</span>' +
+      '<img class="box-doll" src="' + box.result.image + '" alt="' + box.result.name + '" onerror="PopMartApp.fallback(this)">' +
+      '<span class="box-name">' + box.result.name + '</span>' +
+      (box.result.isHidden ? '<span class="hidden-badge">隐藏款 ✨</span>' : '');
+    animating.add(i);
     setTimeout(() => {
-      cell.classList.add('uncover'); // 盒盖飞起
+      cell.classList.add('uncover'); // 盒盖飞起，盒底变空
       setTimeout(() => {
         cell.classList.add('pop');   // 玩偶弹出
         setTimeout(() => {
+          animating.delete(i);
           shelf.finishAt(i);
           renderShelf();
-          appendResult(shelf.boxes[i].result);
+          appendResult(box.result);
           refreshViews();
           updateBuyButtons();
         }, POP_MS);
@@ -519,6 +538,7 @@ Co-Authored-By: AtomCode (qwen3.8-27b) <noreply@atomgit.com>"
 实现要点（reviewer 对照）：
 - 购买按钮点击 → `buy(n)`：`flow.play` 先执行（入库），`addBoxes` 失败则丢弃该批结果（兜底，正常不会发生——按钮已按空格数 disabled）。**注意**：若 `addBoxes` 失败，结果已入库但没有盒子，这是可接受的降级（spec §7 兜底行）；UI 上通过 disabled 保证不触发。
 - `openBox` 用三层 `setTimeout`（500/400/350ms 累计推进）编排 CSS class；每格独立计时器，并行拆盒互不干扰。
+- 动画播放中若发生购买/重渲染，`animating` Set 保证该格保留原 DOM 节点，不打断正在播放的动画。
 - 拆盒动画期间格子 `disabled`，杜绝重复点击。
 - `appendResult` 用 `prepend` 并把结果区限制在 12 张，避免无限增长。
 
@@ -588,16 +608,23 @@ Co-Authored-By: AtomCode (qwen3.8-27b) <noreply@atomgit.com>"
 @keyframes box-open {
   to { background: #fff; box-shadow: none; border: 1px dashed #d9c9b8; }
 }
+/* 玩偶：绝对定位叠在盒底上。opening 期间隐藏（scale 0 / opacity 0），pop 后揭晓；opened 态默认可见 */
 .box-doll {
-  width: 52px; height: 52px; object-fit: contain; margin-top: 16px;
-  transform: scale(0);
+  position: absolute; left: 50%; bottom: 20px;
+  width: 52px; height: 52px; object-fit: contain;
+  transform: translateX(-50%) scale(1);
 }
+.box.opening .box-doll { transform: translateX(-50%) scale(0); }
+.box.opening .box-name, .box.opening .hidden-badge { opacity: 0; }
 .box.opening.pop .box-doll { animation: doll-pop .35s cubic-bezier(.34,1.56,.64,1) forwards; }
+.box.opening.pop .box-name, .box.opening.pop .hidden-badge { opacity: 1; }
 @keyframes doll-pop {
-  from { transform: scale(0); }
-  60% { transform: scale(1.2); }
-  to { transform: scale(1); }
+  from { transform: translateX(-50%) scale(0); }
+  60% { transform: translateX(-50%) scale(1.2); }
+  to { transform: translateX(-50%) scale(1); }
 }
+/* opened 态：虚线空盒底 */
+.box-body.opened-box { background: #fff; box-shadow: none; border: 1px dashed #d9c9b8; }
 .box-name { font-size: .68rem; margin-top: 2px; line-height: 1.2; }
 .box.opened { cursor: default; }
 .box.opened.is-hidden { outline: 2px solid var(--gold); }
