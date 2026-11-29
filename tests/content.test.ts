@@ -31,6 +31,13 @@ describe('内容数据', () => {
     for (const id of ids) expect(getStyle(id)?.style.id).toBe(id);
   });
 
+  it('已上线款式 id 快照：改名或下架必须写存档迁移（校验会拒绝未知款式）', () => {
+    const expected = ['orange', 'ragdoll', 'british', 'siamese'].flatMap(name =>
+      ['01', '02', '03', '04', '05', '06', '07', '08', 'sp'].map(key => `cat-${name}-${key}`));
+    expect(expected).toHaveLength(36);
+    expect(SERIES.flatMap(s => s.styles.map(x => x.id))).toEqual(expected);
+  });
+
   it('签名名字 1–3 个字，文案非空', () => {
     for (const s of SERIES) for (const x of s.styles) {
       expect([...x.signName].length).toBeGreaterThanOrEqual(1);
