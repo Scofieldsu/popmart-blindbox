@@ -17,3 +17,9 @@ npm run dev         # 浏览器预览
 ## 旧版
 
 旧网页版（泡泡马特盲盒模拟站）移到了 `legacy-web/`，新版功能覆盖后删除。
+
+旧版测试（Node 26 下 `node --test tests/` 不能用，要在目录内直接运行）：
+
+```bash
+cd legacy-web; node --test
+```
