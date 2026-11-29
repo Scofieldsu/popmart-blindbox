@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSeries } from '../src/content';
 import {
   breakDown, checkin, claimDailyAllBonus, claimDailyTask, collectWall, openBox, placeOnWall, removeFromWall,
-  unlockWallSlot, updateSettings, type ActionResult, type GameEvent,
+  settleWall, unlockWallSlot, updateSettings, type ActionResult, type GameEvent,
 } from '../src/engine/actions';
 import { mulberry32 } from '../src/engine/rng';
 import type { SaveState } from '../src/engine/state';
@@ -128,7 +128,21 @@ describe('展示墙动作', () => {
   });
 });
 
+describe('结算展示墙', () => {
+  it('settleWall 结算到 now、不修改输入、跨日重置', () => {
+    const s = withWall(freshState(), [card('cat-orange-01')]);
+    const before = structuredClone(s);
+    const r = ok(settleWall(s, ctx(T0 + hours(2))));
+    expect(r.events).toEqual([]);
+    expect(r.state.wall.bank).toBeCloseTo(20);
+    expect(r.state.wall.lastTick).toBe(T0 + hours(2));
+    expect(s).toEqual(before);
+    expect(ok(settleWall(s, ctx(T0 + days(1)))).state.daily.date).toBe('2026-12-01');
+  });
+});
+
 describe('分解', () => {
+
   it('分解重复卡得币并计数；最后一张和墙上的卡报错', () => {
     const a = card('cat-orange-01'), b = card('cat-orange-01');
     const s = withWall(freshState(), [a]);

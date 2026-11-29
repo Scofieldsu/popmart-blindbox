@@ -104,6 +104,16 @@ export function collectWall(state: SaveState, ctx: Ctx): ActionResult {
   return done(s, [{ type: 'coinsGained', amount, source: 'collect' }]);
 }
 
+/**
+ * 把展示墙结算到 now，无事件。App 进入后台时调用，然后存档。
+ * 界面平时用 wallView(state, now) 每秒渲染，不要每秒派发动作（每个动作后都会存档）。
+ */
+export function settleWall(state: SaveState, ctx: Ctx): ActionResult {
+  const s = begin(state, ctx.now);
+  tickWall(s, ctx.now);
+  return done(s);
+}
+
 export function breakDown(state: SaveState, p: { cardId: string }, ctx: Ctx): ActionResult {
   const s = begin(state, ctx.now);
   const card = s.cards.find(c => c.id === p.cardId);
