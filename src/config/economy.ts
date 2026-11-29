@@ -50,6 +50,8 @@ export const ECONOMY: EconomyConfig = {
   seriesBonus: [{ minCards: 4, bonus: 0.2 }, { minCards: 3, bonus: 0.1 }],
   fullWallBonus: 0.1,
   offlineCapHours: 8,
+  // 注意：改 initialSlots / maxSlots 会改变存档格式（slots 长度、unlocked 范围），
+  // 必须同时在 src/save/migrate.ts 加一步迁移并把 SAVE_VERSION 加一，否则旧存档校验不通过
   wall: { initialSlots: 6, maxSlots: 12, unlockCost: [2000, 5000, 10000, 20000, 40000, 80000] },
   breakdownFactor: 2,
   checkin: [{ coins: 100 }, { coins: 150 }, { coins: 200 }, { coins: 250 }, { coins: 300 }, { coins: 400 }, { ticket: 'premium' }],
