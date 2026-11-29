@@ -222,7 +222,8 @@ describe('每日任务', () => {
 describe('设置', () => {
   it('合并补丁，不修改输入', () => {
     const s = freshState();
-    const next = updateSettings(s, { skipAnimation: true });
+    const { state: next, events } = ok(updateSettings(s, { skipAnimation: true }));
+    expect(events).toEqual([]);
     expect(next.settings).toEqual({ haptics: true, skipAnimation: true });
     expect(s.settings.skipAnimation).toBe(false);
   });

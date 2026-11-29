@@ -164,8 +164,9 @@ export function claimDailyAllBonus(state: SaveState, ctx: Ctx): ActionResult {
   return done(s, [{ type: 'coinsGained', amount: ECONOMY.dailyAllBonus, source: 'task' }]);
 }
 
-export function updateSettings(state: SaveState, patch: Partial<SaveState['settings']>): SaveState {
+/** 与其他动作一样返回 ActionResult（无事件）；设置不依赖时间，所以不需要 ctx，也不做每日重置 */
+export function updateSettings(state: SaveState, patch: Partial<SaveState['settings']>): ActionResult {
   const s = structuredClone(state);
   s.settings = { ...s.settings, ...patch };
-  return s;
+  return done(s);
 }

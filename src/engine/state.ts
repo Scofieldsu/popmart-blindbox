@@ -2,6 +2,8 @@ import type { BoxTier, Variant } from '../content/types';
 import { ECONOMY } from '../config/economy';
 import { localDateKey } from './time';
 
+export const SAVE_VERSION = 1 as const;
+
 export interface CardInstance {
   id: string;
   styleId: string;
@@ -27,7 +29,7 @@ export interface DailyState {
 }
 
 export interface SaveState {
-  version: 1;
+  version: typeof SAVE_VERSION;
   createdAt: number;
   coins: number;
   tickets: Record<BoxTier, number>;
@@ -43,11 +45,9 @@ export interface SaveState {
   settings: { haptics: boolean; skipAnimation: boolean };
 }
 
-export const SAVE_VERSION = 1;
-
 export function createNewSave(now: number): SaveState {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     createdAt: now,
     coins: ECONOMY.newPlayer.coins,
     tickets: { ...ECONOMY.newPlayer.tickets },
