@@ -21,6 +21,11 @@ describe('抽卡概率', () => {
     expect(boxesUntilPity(freshState({ pity: { 'cat-orange': 39 } }), 'cat-orange')).toBe(1);
   });
 
+  it('保底剩余盒数最小为 1（计数超过阈值时不为 0 或负数）', () => {
+    expect(boxesUntilPity(freshState({ pity: { 'cat-orange': 40 } }), 'cat-orange')).toBe(1);
+    expect(boxesUntilPity(freshState({ pity: { 'cat-orange': 99 } }), 'cat-orange')).toBe(1);
+  });
+
   it('款式稀有度 80 / 17 / 3，普通盒全是日常版', () => {
     const s = freshState(), rng = mulberry32(1);
     const rolls = Array.from({ length: N }, () => rollCard(s, 'cat-orange', 'basic', rng));

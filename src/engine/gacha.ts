@@ -23,9 +23,9 @@ export function variantOddsFor(state: SaveState, styleId: string, tier: BoxTier)
     .map(([v, w]) => [v, v === 'tr_fur' || v === 'tr_auto' ? w + oneWeight / 2 : w] as const);
 }
 
-/** 再开几盒必出隐藏款（含必出的那一盒） */
+/** 再开几盒必出隐藏款（含必出的那一盒），最小为 1 */
 export function boxesUntilPity(state: SaveState, seriesId: string): number {
-  return ECONOMY.pityThreshold - (state.pity[seriesId] ?? 0);
+  return Math.max(1, ECONOMY.pityThreshold - (state.pity[seriesId] ?? 0));
 }
 
 export function rollCard(state: SaveState, seriesId: string, tier: BoxTier, rng: Rng): RollResult {

@@ -120,9 +120,12 @@ export function breakDown(state: SaveState, p: { cardId: string }, ctx: Ctx): Ac
 export function checkin(state: SaveState, ctx: Ctx): ActionResult {
   const s = begin(state, ctx.now);
   if (!canCheckin(s, ctx.now)) return fail('already_checked_in');
-  const reward = ECONOMY.checkin[s.checkin.dayIndex]!;
+  // 下标先对循环长度取模：以后改循环天数时，旧存档里超出范围的下标不会让存档失效或崩溃
+  const len = ECONOMY.checkin.length;
+  const idx = s.checkin.dayIndex % len;
+  const reward = ECONOMY.checkin[idx]!;
   s.checkin.lastDate = localDateKey(ctx.now);
-  s.checkin.dayIndex = (s.checkin.dayIndex + 1) % ECONOMY.checkin.length;
+  s.checkin.dayIndex = (idx + 1) % len;
   if ('coins' in reward) {
     s.coins += reward.coins;
     return done(s, [{ type: 'coinsGained', amount: reward.coins, source: 'checkin' }]);

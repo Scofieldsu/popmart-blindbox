@@ -159,6 +159,17 @@ describe('签到', () => {
     expect(s.tickets.premium).toBe(1);
   });
 
+  it('签到下标超出循环长度时取模', () => {
+    const a = freshState({ checkin: { lastDate: null, dayIndex: 7 } });
+    const r1 = ok(checkin(a, ctx()));
+    expect(r1.events).toEqual([{ type: 'coinsGained', amount: 100, source: 'checkin' }]);
+    expect(r1.state.checkin.dayIndex).toBe(1);
+    const b = freshState({ checkin: { lastDate: null, dayIndex: 13 } });
+    const r2 = ok(checkin(b, ctx()));
+    expect(r2.events).toEqual([{ type: 'ticketGained', tier: 'premium', source: 'checkin' }]);
+    expect(r2.state.checkin.dayIndex).toBe(0);
+  });
+
   it('同一天不能签两次，漏签不重置，时钟往回调不能签', () => {
     const a = ok(checkin(freshState(), ctx(T0))).state;
     expect(checkin(a, ctx(T0 + hours(3)))).toEqual({ ok: false, error: 'already_checked_in' });

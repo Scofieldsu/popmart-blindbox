@@ -55,6 +55,87 @@ describe('存档校验：展示墙形状与款式', () => {
   });
 });
 
+describe('存档校验：签到与日期', () => {
+  const withCheckin = (patch: Partial<SaveState['checkin']>) => freshState({ checkin: { ...freshState().checkin, ...patch } });
+  const withDaily = (patch: Partial<SaveState['daily']>) => freshState({ daily: { ...freshState().daily, ...patch } });
+
+  it('签到下标必须是非负整数，不设上限', () => {
+    expect(validateSave(withCheckin({ dayIndex: -1 }))).toBe(false);
+    expect(validateSave(withCheckin({ dayIndex: 1.5 }))).toBe(false);
+    expect(validateSave(withCheckin({ dayIndex: 7 }))).toBe(true);
+    expect(validateSave(withCheckin({ dayIndex: 0 }))).toBe(true);
+  });
+
+  it('每日日期必须是 YYYY-MM-DD', () => {
+    expect(validateSave(withDaily({ date: 'x' }))).toBe(false);
+    expect(validateSave(withDaily({ date: '2026-11-30' }))).toBe(true);
+    expect(validateSave(withDaily({ date: '2026/11/30' }))).toBe(false);
+  });
+
+  it('上次签到日期为 null 或 YYYY-MM-DD', () => {
+    expect(validateSave(withCheckin({ lastDate: null }))).toBe(true);
+    expect(validateSave(withCheckin({ lastDate: '2026-11-30' }))).toBe(true);
+    expect(validateSave(withCheckin({ lastDate: 'yesterday' }))).toBe(false);
+  });
+});
+
+describe('存档校验：引用完整性与非负数', () => {
+  const slotsWith = (entries: Record<number, string | null>) => {
+    const slots = freshState().wall.slots.slice();
+    for (const [i, id] of Object.entries(entries)) slots[Number(i)] = id;
+    return slots;
+  };
+  const stateWithSlots = (cards: SaveState['cards'], entries: Record<number, string | null>, extra: Partial<SaveState> = {}) => {
+    const base = freshState();
+    return freshState({ cards, wall: { ...base.wall, slots: slotsWith(entries) }, ...extra });
+  };
+
+  it('卡片 id 重复不合法', () => {
+    const a = card('cat-orange-01', 'daily', { id: 'dup' });
+    const b = card('cat-orange-02', 'daily', { id: 'dup' });
+    expect(validateSave(freshState({ cards: [a, b] }))).toBe(false);
+  });
+
+  it('nextCardId 必须是 ≥ 1 的整数', () => {
+    expect(validateSave(freshState({ nextCardId: 0 }))).toBe(false);
+    expect(validateSave(freshState({ nextCardId: 1.5 }))).toBe(false);
+    expect(validateSave(freshState({ nextCardId: 1 }))).toBe(true);
+  });
+
+  it('形如 c<n> 的卡片 id 其编号必须小于 nextCardId', () => {
+    const c3 = card('cat-orange-01', 'daily', { id: 'c3' });
+    expect(validateSave(freshState({ cards: [c3], nextCardId: 3 }))).toBe(false);
+    expect(validateSave(freshState({ cards: [c3], nextCardId: 4 }))).toBe(true);
+  });
+
+  it('未解锁格里放了卡不合法', () => {
+    const a = card('cat-orange-01');
+    expect(validateSave(stateWithSlots([a], { [ECONOMY.wall.initialSlots]: a.id }))).toBe(false);
+    expect(validateSave(stateWithSlots([a], { [ECONOMY.wall.initialSlots - 1]: a.id }))).toBe(true);
+  });
+
+  it('同一张卡占两格不合法', () => {
+    const a = card('cat-orange-01');
+    expect(validateSave(stateWithSlots([a], { 0: a.id, 1: a.id }))).toBe(false);
+  });
+
+  it('展示墙格子指向不存在的卡不合法', () => {
+    expect(validateSave(stateWithSlots([], { 0: 'ghost' }))).toBe(false);
+  });
+
+  it('金币、券、保底计数、bank、每日计数为负数不合法', () => {
+    const s = freshState();
+    expect(validateSave(freshState({ coins: -1 }))).toBe(false);
+    expect(validateSave(freshState({ tickets: { ...s.tickets, premium: -1 } }))).toBe(false);
+    expect(validateSave(freshState({ pity: { 'cat-orange': -1 } }))).toBe(false);
+    expect(validateSave(freshState({ wall: { ...s.wall, bank: -0.5 } }))).toBe(false);
+    for (const k of ['opened', 'collected', 'brokeDown'] as const) {
+      expect(validateSave(freshState({ daily: { ...s.daily, [k]: -1 } }))).toBe(false);
+    }
+    expect(validateSave(freshState({ coins: 0, pity: { 'cat-orange': 0 } }))).toBe(true);
+  });
+});
+
 describe('版本迁移', () => {
   it('当前版本直接通过', () => {
     expect(migrate(freshState())).toEqual(freshState());
