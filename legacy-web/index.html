@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泡泡马特盲盒模拟拆盒</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>🎁 泡泡马特盲盒模拟拆盒</h1>
+    <p class="subtitle">概率按官方结构还原 · 仅供娱乐</p>
+  </header>
+
+  <nav class="tab-bar" id="tab-bar">
+    <button class="tab active" data-tab="draw">拆盒</button>
+    <button class="tab" data-tab="gallery">图鉴</button>
+    <button class="tab" data-tab="records">拆盒记录</button>
+  </nav>
+
+  <main>
+    <!-- 拆盒页 -->
+    <section id="panel-draw" class="panel active">
+      <div class="series-picker" id="series-picker"></div>
+
+      <!-- 盒子架 -->
+      <div class="shelf-head">
+        <span class="shelf-title">盒子架</span>
+        <span id="shelf-count">0/24</span>
+        <button id="btn-clear-shelf" class="btn btn-ghost">清空盒子架</button>
+      </div>
+      <div class="shelf" id="shelf"></div>
+      <p class="shelf-hint" id="shelf-hint"></p>
+
+      <!-- 购买按钮 -->
+      <div class="draw-buttons">
+        <button id="btn-one" class="btn btn-primary" disabled>+1 盒</button>
+        <button id="btn-end" class="btn btn-primary" disabled>整端 12 盒</button>
+      </div>
+
+      <!-- 最近拆出 -->
+      <h3 class="results-title">最近拆出</h3>
+      <div class="results" id="results"></div>
+    </section>
+
+    <!-- 图鉴页 -->
+    <section id="panel-gallery" class="panel">
+      <div id="gallery-content"></div>
+    </section>
+
+    <!-- 记录页 -->
+    <section id="panel-records" class="panel">
+      <div class="records-head">
+        <div id="records-stats"></div>
+        <button id="btn-clear-records" class="btn btn-danger">清空记录</button>
+      </div>
+      <div id="records-list"></div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="result-modal">
+    <div class="modal-card" id="result-modal-card"></div>
+    <button class="btn" id="modal-close">继续拆</button>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/gacha.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/shelf.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
