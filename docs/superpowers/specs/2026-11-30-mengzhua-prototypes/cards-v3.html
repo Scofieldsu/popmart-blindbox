@@ -1,0 +1,157 @@
+<style>
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .chips { display: flex; gap: .5rem; align-items: center; margin: .8rem 0 1.2rem; flex-wrap: wrap; }
+  .chips .lbl { font-size: 12px; color: var(--text-secondary); margin-right: .2rem; }
+  .chip { border: 1px solid var(--bg-tertiary); background: var(--bg-secondary); color: var(--text-primary); padding: .35rem .9rem; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6rem 1.2rem; padding: .5rem .2rem 1rem; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+  .cap { font-size: 12px; color: var(--text-secondary); text-align: center; }
+  .tcard { width: 100%; max-width: 240px; aspect-ratio: 5 / 7; perspective: 900px; cursor: pointer; }
+  .tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+  .tcard.flipped .flip { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+  .back { transform: rotateY(180deg); }
+  .photo { overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .glare, .holo { position: absolute; inset: 0; pointer-events: none; }
+  .glare { background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .5), transparent 48%); mix-blend-mode: soft-light; }
+  .holo { opacity: 0; mix-blend-mode: color-dodge; background:
+      linear-gradient(115deg, transparent 22%, rgba(255, 90, 200, .55) 36%, rgba(90, 225, 255, .55) 50%, rgba(255, 240, 100, .55) 64%, transparent 78%),
+      radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .9) 0 1px, transparent 2px) 0 0 / 23px 23px,
+      radial-gradient(circle at 60% 70%, rgba(255, 255, 255, .8) 0 1px, transparent 2px) 0 0 / 31px 31px;
+    background-size: 300% 300%, 23px 23px, 31px 31px;
+    background-position: var(--mx, 50%) var(--my, 50%), 0 0, 0 0; }
+  [data-rarity="r"] .holo { opacity: .2; }
+  [data-rarity="sp"] .holo { opacity: .34; }
+  .name, .quote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tape, .ribbon { display: none; }
+  .mystery { display: none; }
+  .locked .photo img { filter: blur(16px) brightness(.45) saturate(0); transform: scale(1.2); }
+  .locked .mystery { display: grid; place-items: center; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(150, 100, 230, .35), rgba(30, 16, 60, .75) 75%); }
+  .locked .mystery b { font-size: 92px; font-weight: 900; line-height: 1; background: linear-gradient(180deg, #FFF3BF, #E9B949 60%, #B9801E); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255, 214, 102, .65)); animation: pulse 2.4s ease-in-out infinite; }
+  .locked .holo { opacity: .25; }
+  @keyframes pulse { 50% { transform: scale(1.08); filter: drop-shadow(0 0 22px rgba(255, 214, 102, .9)); } }
+
+  .back { background: #2B2340 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 60 60'><g fill='%23ffffff' fill-opacity='.08'><ellipse cx='30' cy='37' rx='9' ry='7.5'/><circle cx='19' cy='26' r='4'/><circle cx='26' cy='19' r='4'/><circle cx='34' cy='19' r='4'/><circle cx='41' cy='26' r='4'/></g></svg>"); display: grid; place-items: center; }
+  .back::before { content: ''; position: absolute; inset: 7px; border: 1.5px solid rgba(240, 200, 110, .7); border-radius: inherit; }
+  .emblem { text-align: center; color: #F0C86E; }
+  .emblem svg { width: 86px; height: 86px; }
+  .emblem .logo { font-size: 26px; font-weight: 900; letter-spacing: .2em; margin-top: 4px; }
+  .emblem .sub { font-size: 10px; letter-spacing: .3em; opacity: .8; }
+
+  /* A 拍立得：普通款 */
+  .tcard[data-f="a"] .face { border-radius: 5px; }
+  .tcard[data-f="a"] .front { background: #FFFDF7; box-shadow: 0 10px 24px rgba(60, 40, 20, .18); }
+  .tcard[data-f="a"] .photo { position: absolute; left: 7%; right: 7%; top: 6%; height: 70%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+  .tcard[data-f="a"] .tape { display: block; position: absolute; top: 1.2%; left: 50%; width: 40%; height: 8%; transform: translateX(-50%) rotate(-4deg); opacity: .85; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sc) 55%, white) 0 6px, color-mix(in srgb, var(--sc) 30%, white) 6px 12px); }
+  .tcard[data-f="a"] .plate { position: absolute; left: 8%; right: 8%; top: 79%; }
+  .tcard[data-f="a"] .name { font-family: "KaiTi", "STKaiti", serif; font-size: 23px; color: #4A3B2A; }
+  .tcard[data-f="a"] .quote { font-family: "KaiTi", "STKaiti", serif; font-size: 13px; color: #9A8A78; margin-top: 2px; }
+  .tcard[data-f="a"] .top { position: absolute; right: 8%; bottom: 3.5%; font-size: 10px; color: var(--sc); letter-spacing: .05em; }
+  .tcard[data-f="a"] .top .series::after { content: ' · '; }
+  .tcard[data-f="a"] .rar { position: absolute; right: 4%; top: 67%; width: 48px; height: 48px; border-radius: 50%; background: var(--sc); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; transform: rotate(12deg); box-shadow: 0 3px 8px rgba(0, 0, 0, .2); }
+
+  /* B 收藏闪卡：稀有款 */
+  .tcard[data-f="b"] .face { border-radius: 16px; }
+  .tcard[data-f="b"] .front { background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 55%, white), var(--sc) 55%, color-mix(in srgb, var(--sc) 70%, black)); box-shadow: 0 12px 26px rgba(0, 0, 0, .22), inset 0 0 0 3px rgba(255, 255, 255, .55); }
+  .tcard[data-f="b"] .top { position: absolute; left: 7%; right: 7%; top: 3%; height: 7%; display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 800; font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+  .tcard[data-f="b"] .photo { position: absolute; left: 7%; right: 7%; top: 11%; height: 60%; border-radius: 10px; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0, 0, 0, .25); }
+  .tcard[data-f="b"] .plate { position: absolute; left: 7%; right: 7%; top: 74.5%; bottom: 4%; background: #fff; border-radius: 10px; padding: 7px 10px; box-sizing: border-box; }
+  .tcard[data-f="b"] .name { font-size: 18px; font-weight: 800; color: #333; }
+  .tcard[data-f="b"] .quote { font-size: 11px; color: #888; margin-top: 3px; }
+  .tcard[data-f="b"] .rar { position: absolute; right: 10%; top: 76.5%; font-size: 11px; font-weight: 800; color: var(--sc); }
+  .tcard[data-f="b"] .ribbon { display: block; position: absolute; top: 15%; right: -30px; transform: rotate(40deg); background: linear-gradient(90deg, #FFE38A, #E9A93A); color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .2em; padding: 3px 34px; text-shadow: 0 1px 1px rgba(0, 0, 0, .2); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+  .tcard[data-f="b"] .holo { opacity: .3; }
+
+  /* C 圆角全图：隐藏款专用 */
+  .tcard[data-f="c"] .face { border-radius: 22px; }
+  .tcard[data-f="c"] .front { box-shadow: 0 12px 28px rgba(0, 0, 0, .2); background: conic-gradient(from var(--ang), #FF8FD8, #8FD8FF, #FFF08F, #FFB38F, #FF8FD8); animation: spin 4s linear infinite; }
+  .tcard[data-f="c"] .photo { position: absolute; inset: 4px; border-radius: 18px; }
+  @keyframes spin { to { --ang: 360deg; } }
+  .tcard[data-f="c"] .top { position: absolute; left: 6%; top: 4%; display: flex; gap: 5px; }
+  .tcard[data-f="c"] .top span { background: rgba(255, 255, 255, .78); color: #8A5A00; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; backdrop-filter: blur(6px); }
+  .tcard[data-f="c"] .plate { position: absolute; left: 5%; right: 5%; bottom: 4%; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .66); backdrop-filter: blur(10px) saturate(1.3); }
+  .tcard[data-f="c"] .name { font-size: 18px; font-weight: 800; color: #2B2B2B; }
+  .tcard[data-f="c"] .quote { font-size: 11px; color: #555; margin-top: 2px; }
+  .tcard[data-f="c"] .rar { position: absolute; right: 8%; bottom: calc(4% + 12px); font-size: 11px; font-weight: 800; color: #fff; border-radius: 999px; padding: 2px 8px; background: linear-gradient(90deg, #FF7AC6, #7AD7FF); }
+
+  .picks { display: flex; gap: .8rem; justify-content: center; margin-top: .6rem; flex-wrap: wrap; }
+  .pick { border: 2px solid var(--bg-tertiary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 12px; padding: .55rem 1.1rem; font-size: 14px; cursor: pointer; }
+  .pick.chosen { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: .8rem; }
+</style>
+
+<h2>卡片效果图 · 第三版：按稀有度分三档卡框</h2>
+<p class="subtitle">普通款用拍立得，稀有款用收藏闪卡（系列色卡身 + RARE 彩带 + 闪光），隐藏款用圆角全图（彩虹流光边 + 镭射）。稀有度越高，卡越亮。鼠标移到卡上会倾斜反光，点击翻到卡背。</p>
+
+<div class="deck"></div>
+
+<div class="picks">
+  <button class="pick" data-choice="tier-ok">三档卡框就这样定</button>
+  <button class="pick" data-choice="tier-tweak">还要微调（在聊天里说）</button>
+</div>
+
+<script>
+(() => {
+  const CAT = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M20 40 L25 12 L44 29 Q50 27 56 29 L75 12 L80 40 Q88 56 79 71 Q67 87 50 87 Q33 87 21 71 Q12 56 20 40 Z"/><circle cx="37" cy="56" r="4" fill="currentColor" stroke="none"/><circle cx="63" cy="56" r="4" fill="currentColor" stroke="none"/><path d="M46 65 L54 65 L50 70 Z" fill="currentColor" stroke="none"/><path d="M50 70 Q45 76 40 73 M50 70 Q55 76 60 73" stroke-width="3"/></svg>';
+  const CARDS = [
+    { img: 'card-orange-loaf.jpg', series: '橘猫系列', sc: '#F29340', no: 'No.01', name: '揣手面包', quote: '今天也不想动', rar: 'n', cap: '普通款 · 拍立得' },
+    { img: 'card-orange-tilt.jpg', series: '橘猫系列', sc: '#F29340', no: 'No.02', name: '歪头杀', quote: '你在说什么喵？', rar: 'n', cap: '普通款 · 拍立得' },
+    { img: 'card-ragdoll-box.jpg', series: '布偶猫系列', sc: '#E58DB0', no: 'No.01', name: '纸箱探头', quote: '这个箱子归我了', rar: 'n', cap: '布偶猫系列 · 普通款' },
+    { img: 'card-orange-paw.jpg', series: '橘猫系列', sc: '#F29340', no: 'No.03', name: '粉肉垫击掌', quote: '给你摸一下下', rar: 'r', cap: '稀有款 · 收藏闪卡' },
+    { img: 'card-british-lookup.jpg', series: '英短蓝猫系列', sc: '#6F93C9', no: 'No.05', name: '抬头等零食', quote: '有小鱼干吗？', rar: 'r', cap: '英短蓝猫系列 · 稀有款' },
+    { img: 'card-orange-king-hidden.jpg', series: '橘猫系列', no: '隐藏款', name: '橘猫小国王', quote: '整个猫窝都是朕的', rar: 'sp', cap: '隐藏款 · 开出后（圆角全图）' },
+    { img: 'card-orange-king-hidden.jpg', series: '橘猫系列', no: '隐藏款', name: '？？？', quote: '开出后才会揭晓', rar: 'sp', locked: true, cap: '隐藏款 · 未开出时图鉴里的样子' },
+    { img: 'card-ragdoll-box.jpg', series: '布偶猫系列', sc: '#E58DB0', no: 'No.01', name: '纸箱探头', quote: '这个箱子归我了', rar: 'n', flipped: true, cap: '卡背（点一下翻面）' },
+  ];
+  const FRAME = { n: 'a', r: 'b', sp: 'c' };
+  const RAR = { n: '★ 普通', r: '★★ 稀有', sp: '✦ 隐藏' };
+  const deck = document.querySelector('.deck');
+  deck.innerHTML = CARDS.map(c => `
+    <div class="slot">
+      <div class="tcard${c.locked ? ' locked' : ''}${c.flipped ? ' flipped' : ''}" data-f="${FRAME[c.rar]}" data-rarity="${c.rar}" style="--sc:${c.sc || '#D9A21E'}">
+        <div class="tilt"><div class="flip">
+          <div class="face front">
+            <div class="photo"><img src="/files/${c.img}" alt=""><div class="mystery"><b>?</b></div></div>
+            <div class="tape"></div>
+            <div class="top"><span class="series">${c.series}</span><span class="no">${c.no}</span></div>
+            <div class="plate"><div class="name">${c.name}</div><div class="quote">${c.quote}</div></div>
+            <div class="rar">${RAR[c.rar]}</div>
+            <div class="ribbon">RARE</div>
+            <div class="glare"></div><div class="holo"></div>
+          </div>
+          <div class="face back"><div class="emblem">${CAT}<div class="logo">喵盒</div><div class="sub">MEOW BOX</div></div></div>
+        </div></div>
+      </div>
+      <div class="cap">${c.cap}</div>
+    </div>`).join('');
+
+  const cards = [...deck.querySelectorAll('.tcard')];
+  cards.forEach((c, i) => {
+    c._p = i * 1.7;
+    c.addEventListener('pointermove', e => {
+      const r = c.getBoundingClientRect();
+      c._h = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    });
+    c.addEventListener('pointerleave', () => { c._h = null; });
+    c.addEventListener('click', () => c.classList.toggle('flipped'));
+  });
+  (function loop(t) {
+    t /= 1000;
+    for (const c of cards) {
+      const h = c._h || { x: .5 + Math.sin(t * .8 + c._p) * .25, y: .45 + Math.cos(t * .6 + c._p) * .2 };
+      c.style.setProperty('--rx', ((.5 - h.y) * 18).toFixed(2) + 'deg');
+      c.style.setProperty('--ry', ((h.x - .5) * 22).toFixed(2) + 'deg');
+      c.style.setProperty('--mx', (h.x * 100).toFixed(1) + '%');
+      c.style.setProperty('--my', (h.y * 100).toFixed(1) + '%');
+    }
+    requestAnimationFrame(loop);
+  })(0);
+
+  document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.pick').forEach(x => x.classList.toggle('chosen', x === b));
+  }));
+})();
+</script>

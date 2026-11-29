@@ -1,0 +1,240 @@
+<style>
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .sec { font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 1.2rem 0 .1rem; }
+  .sec span { font-weight: 400; color: var(--text-secondary); margin-left: .5rem; font-size: 12px; }
+  .deck { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.3rem 1.1rem; padding: .7rem .2rem .4rem; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+  .cap { font-size: 12px; color: var(--text-secondary); text-align: center; line-height: 1.5; }
+  .cap b { color: var(--text-primary); }
+  .tcard { width: 100%; max-width: 230px; aspect-ratio: 5 / 7; perspective: 900px; cursor: pointer; container-type: inline-size; }
+  .tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+  .tcard.flipped .flip { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; }
+  .back { transform: rotateY(180deg); }
+  .abs { position: absolute; }
+  .photo { position: absolute; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .glare, .holo, .prizm { position: absolute; inset: 0; pointer-events: none; }
+  .glare { background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .5), transparent 48%); mix-blend-mode: soft-light; }
+  .holo { opacity: 0; mix-blend-mode: color-dodge; background:
+      linear-gradient(115deg, transparent 22%, rgba(255, 90, 200, .55) 36%, rgba(90, 225, 255, .55) 50%, rgba(255, 240, 100, .55) 64%, transparent 78%),
+      radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .9) 0 1px, transparent 2px) 0 0 / 23px 23px,
+      radial-gradient(circle at 60% 70%, rgba(255, 255, 255, .8) 0 1px, transparent 2px) 0 0 / 31px 31px;
+    background-size: 300% 300%, 23px 23px, 31px 31px;
+    background-position: var(--mx, 50%) var(--my, 50%), 0 0, 0 0; }
+  .one1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gold-text { background: linear-gradient(100deg, #B9852A 0%, #FFF3C4 calc(var(--mx, 50%) - 12%), #E2B04A calc(var(--mx, 50%) + 4%), #FFF8DE calc(var(--mx, 50%) + 22%), #A87420 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gold-line { background: linear-gradient(135deg, #FFF0B8, #C9952E 30%, #FFF6D6 50%, #A8741C 75%, #F3D27A); }
+
+  /* 日常版：拍立得（沿用已定稿的普通款卡框） */
+  [data-ed="daily"] .face { border-radius: 5px; }
+  [data-ed="daily"] .front { background: #FFFDF7; box-shadow: 0 10px 24px rgba(60, 40, 20, .18); }
+  [data-ed="daily"] .photo { left: 7%; right: 7%; top: 6%; height: 70%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+  [data-ed="daily"] .tape { left: 50%; top: 1.2%; width: 40%; height: 8%; transform: translateX(-50%) rotate(-4deg); opacity: .85; background: repeating-linear-gradient(45deg, #FBD3AE 0 6px, #FDE7D2 6px 12px); }
+  [data-ed="daily"] .nm { left: 8%; right: 8%; top: 79%; font-family: "KaiTi", "STKaiti", serif; font-size: 10cqw; color: #4A3B2A; }
+  [data-ed="daily"] .qt { left: 8%; right: 30%; top: 88%; font-family: "KaiTi", "STKaiti", serif; font-size: 5.6cqw; color: #9A8A78; }
+  [data-ed="daily"] .ser { right: 8%; bottom: 3.5%; font-size: 4.4cqw; color: #F08A38; }
+  [data-ed="daily"] .badge { right: 4%; top: 67%; width: 21cqw; height: 21cqw; border-radius: 50%; background: #F08A38; color: #fff; font-size: 4.8cqw; font-weight: 700; display: grid; place-items: center; transform: rotate(12deg); box-shadow: 0 3px 8px rgba(0, 0, 0, .2); }
+
+  /* 闪耀版：金属折射 */
+  [data-ed^="shine"] .face { border-radius: 14px; }
+  [data-ed^="shine"] .front { background: var(--chrome); box-shadow: 0 12px 26px rgba(0, 0, 0, .25), inset 0 0 0 1.5px rgba(255, 255, 255, .75); }
+  [data-ed="shine-silver"] { --chrome: linear-gradient(135deg, #E6EBF1, #9AA6B5 22%, #F2F5F9 42%, #7F8B9C 64%, #D5DBE3 82%, #A4AEBB); --ink: #2E3642; }
+  [data-ed="shine-gold"] { --chrome: linear-gradient(135deg, #FFF0B0, #D29A30 22%, #FFF4CC 42%, #A87018 64%, #F1CF6E 82%, #C08A28); --ink: #4A2F06; }
+  [data-ed^="shine"] .prizm { opacity: .8; mix-blend-mode: overlay; background:
+      repeating-linear-gradient(60deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 13px),
+      repeating-linear-gradient(-60deg, rgba(255, 255, 255, .4) 0 1px, transparent 1px 17px),
+      repeating-conic-gradient(from 0deg at var(--mx, 50%) var(--my, 40%), #FF4FB8 0deg 6deg, #4FD8FF 6deg 12deg, #FFE94F 12deg 18deg, #7CFF9E 18deg 24deg, #B07CFF 24deg 30deg); }
+  [data-ed="shine-gold"] .prizm { opacity: .55; }
+  [data-ed^="shine"] .logo { left: 7%; top: 3%; height: 7%; display: flex; align-items: baseline; gap: 4px; font-weight: 900; font-size: 6.4cqw; letter-spacing: .08em; color: var(--ink); }
+  [data-ed^="shine"] .logo small { font-size: 3.6cqw; letter-spacing: .2em; opacity: .75; }
+  [data-ed^="shine"] .no { right: 7%; top: 3.4%; font-weight: 900; font-size: 5.2cqw; color: var(--ink); }
+  [data-ed^="shine"] .photo { left: 7%; right: 7%; top: 11%; height: 63%; border-radius: 8px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 3px 8px rgba(0, 0, 0, .3); }
+  [data-ed^="shine"] .photo .holo { opacity: .22; }
+  [data-ed^="shine"] .plate { left: 7%; right: 7%; top: 77.5%; bottom: 4.5%; border-radius: 8px; background: linear-gradient(180deg, rgba(22, 26, 36, .9), rgba(44, 50, 64, .94)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+  [data-ed^="shine"] .nm { left: 11%; right: 30%; top: 79.5%; font-size: 7.8cqw; font-weight: 800; color: #fff; }
+  [data-ed^="shine"] .qt { left: 11%; right: 11%; top: 88.5%; font-size: 4.4cqw; color: rgba(255, 255, 255, .7); }
+  [data-ed^="shine"] .badge { right: 10%; top: 80.5%; font-size: 4.4cqw; font-weight: 800; color: #FFE08A; }
+  [data-ed="shine-silver"] .badge { color: #DDE6F2; }
+  .serial { right: 10%; top: 13%; padding: 2px 7px; border-radius: 6px; background: rgba(20, 14, 4, .62); box-shadow: inset 0 0 0 1px #F1CF73; font-size: 6cqw; font-weight: 900; letter-spacing: .04em; }
+
+  /* 珍藏版：厚卡 + 烫金 */
+  [data-ed^="tr"] .face { border-radius: 12px; }
+  [data-ed^="tr"] .front { background: radial-gradient(circle, rgba(240, 200, 110, .1) 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(circle at 50% 0%, #3B3584, #1C1846 62%, #120F2E); box-shadow: 0 1px 0 #D9AE52, 0 2px 0 #C39538, 0 3px 0 #A97E2C, 0 4px 0 #8E6822, 0 5px 0 #77561C, 0 16px 28px rgba(0, 0, 0, .4); }
+  [data-ed="tr-one"] .front { background: conic-gradient(from var(--ang), #FFE9A8, #E2B04A, #FFF6D8, #FFA6DA, #C48A2C, #A6E6FF, #FFE9A8); animation: spin 5s linear infinite; }
+  @keyframes spin { to { --ang: 360deg; } }
+  [data-ed="tr-one"] .inner { position: absolute; inset: 4px; border-radius: 9px; background: radial-gradient(circle, rgba(240, 200, 110, .1) 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(circle at 50% 0%, #2A2236, #0F0B16 65%); }
+  .fr1, .fr2 { position: absolute; pointer-events: none; }
+  .fr1 { inset: 6px; border-radius: 8px; padding: 2px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .fr2 { inset: 11px; border-radius: 5px; border: 1px solid rgba(240, 200, 110, .5); }
+  [data-ed="tr-one"] .fr1 { inset: 9px; }
+  [data-ed="tr-one"] .fr2 { inset: 14px; }
+  .orn { width: 7px; height: 7px; transform: rotate(45deg); }
+  .orn.tl { left: 13px; top: 13px; } .orn.tr { right: 13px; top: 13px; } .orn.bl { left: 13px; bottom: 13px; } .orn.br { right: 13px; bottom: 13px; }
+  [data-ed^="tr"] .hdr { left: 0; right: 0; top: 4.6%; text-align: center; font-size: 5.6cqw; font-weight: 900; letter-spacing: .45em; text-indent: .45em; }
+  [data-ed^="tr"] .hdr small { display: block; font-size: 2.8cqw; letter-spacing: .4em; font-weight: 700; margin-top: 1px; }
+  [data-ed^="tr"] .photo { left: 11%; right: 11%; top: 14.5%; height: var(--ph, 56%); border-radius: 6px; box-shadow: 0 0 0 2px #E9C468, 0 0 0 3.5px #6E4C14, 0 0 0 5px #F5D98A, 0 6px 12px rgba(0, 0, 0, .55); }
+  [data-ed^="tr"] .photo .holo { opacity: .14; }
+  [data-ed="tr"] .nm { left: 10%; right: 10%; top: 76%; text-align: center; font-family: "KaiTi", "STKaiti", serif; font-weight: 700; font-size: 10.5cqw; }
+  [data-ed="tr"] .qt { left: 10%; right: 10%; top: 85.5%; text-align: center; font-family: "KaiTi", "STKaiti", serif; font-size: 5cqw; color: rgba(240, 222, 178, .75); }
+  [data-ed^="tr"] .ser { left: 0; right: 0; bottom: 5.4%; text-align: center; font-size: 3.6cqw; letter-spacing: .15em; color: rgba(240, 200, 110, .7); }
+
+  .fur { overflow: hidden; border-radius: 6px; background: url(/files/fur-orange.jpg) calc(var(--mx, 50%) * .6 + 20%) calc(var(--my, 50%) * .6 + 20%) / 240% auto; box-shadow: inset 0 5px 10px rgba(0, 0, 0, .65), inset 0 -2px 4px rgba(255, 255, 255, .2), 0 0 0 2px #E9C468, 0 0 0 3.5px #6E4C14, 0 0 0 5px #F5D98A; }
+  .fur::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 38%, rgba(255, 246, 225, .55) 50%, transparent 62%) var(--mx, 50%) 0 / 260% 100%; mix-blend-mode: soft-light; }
+  .fur-lbl { font-size: 4.6cqw; font-weight: 900; letter-spacing: .12em; }
+  .fur-lbl small { display: block; font-size: 2.8cqw; letter-spacing: .3em; color: rgba(240, 200, 110, .75); -webkit-text-fill-color: rgba(240, 200, 110, .75); margin-top: 1px; }
+  .chipno { padding: 1px 6px; border-radius: 5px; font-size: 4.6cqw; font-weight: 900; box-shadow: inset 0 0 0 1px rgba(240, 200, 110, .75); background: rgba(0, 0, 0, .3); }
+
+  .auto { border-radius: 6px; overflow: hidden; background: linear-gradient(160deg, #FFFFFF, #F2EEE6); box-shadow: 0 2px 6px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .7); }
+  .auto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .8) 50%, transparent 60%) var(--mx, 50%) 0 / 280% 100%; mix-blend-mode: overlay; }
+  .auto .paw { position: absolute; left: 6%; top: 8%; width: 34%; transform: rotate(-16deg); }
+  .auto .sig { position: absolute; left: 33%; top: 18%; font-family: "KaiTi", "STKaiti", serif; font-weight: 700; font-size: 11cqw; color: #1F2A6B; transform: rotate(-8deg) skewX(-14deg); white-space: nowrap; }
+  .auto .swoosh { position: absolute; left: 30%; top: 50%; width: 64%; }
+  .auto .cert { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; font-size: 2.8cqw; letter-spacing: .25em; color: #8B8475; }
+  .auto .hseal { position: absolute; right: 5%; bottom: 10%; width: 8cqw; height: 8cqw; border-radius: 50%; background: conic-gradient(from var(--ang), #FF8FD8, #8FD8FF, #FFF08F, #FFB38F, #FF8FD8); animation: spin 3s linear infinite; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); }
+  .bar { left: 10%; right: 10%; bottom: 4.6%; display: flex; justify-content: space-between; align-items: center; }
+  .bar .n2 { font-family: "KaiTi", "STKaiti", serif; font-weight: 700; font-size: 7cqw; }
+  .onestamp { right: 14%; top: 49%; font-size: 11cqw; font-weight: 900; font-style: italic; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7)); }
+  .hidtag { left: 13%; top: 17%; padding: 2px 7px; border-radius: 999px; font-size: 3.8cqw; font-weight: 800; color: #fff; background: linear-gradient(90deg, #FF7AC6, #7AD7FF); }
+  [data-ed="tr-one"] .holo { opacity: .22; }
+
+  .back { display: grid; place-items: center; background: #2B2340 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><path fill='%23ffffff' fill-opacity='.1' d='M12 4 Q12 12 20 12 Q12 12 12 20 Q12 12 4 12 Q12 12 12 4Z M36 28 Q36 34 42 34 Q36 34 36 40 Q36 34 30 34 Q36 34 36 28Z'/></svg>"); }
+  .back::before { content: ''; position: absolute; inset: 7px; border: 1.5px solid rgba(240, 200, 110, .7); border-radius: inherit; }
+  [data-ed^="shine"] .back { background-color: #4A5566; }
+  [data-ed^="tr"] .back { background-color: #1C1846; }
+  .emblem { text-align: center; color: #F0C86E; }
+  .emblem svg { width: 38cqw; height: 38cqw; }
+  .emblem .logo2 { font-size: 9cqw; font-weight: 900; letter-spacing: .15em; text-indent: .15em; margin-top: 2px; }
+  .emblem .sub { font-size: 3.6cqw; letter-spacing: .3em; opacity: .8; margin-top: 2px; }
+  .emblem .edn { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(240, 200, 110, .6); font-size: 4cqw; letter-spacing: .2em; }
+
+  .legend { width: 100%; max-width: 230px; align-self: stretch; box-sizing: border-box; border-radius: 14px; background: var(--bg-secondary); border: 1px solid var(--bg-tertiary); padding: 14px 14px 10px; font-size: 12px; line-height: 1.5; color: var(--text-primary); }
+  .legend h4 { margin: 0 0 8px; font-size: 13px; }
+  .legend .row { display: flex; gap: 8px; margin-bottom: 9px; }
+  .legend .sw { flex: none; width: 10px; border-radius: 3px; }
+  .legend .row p { margin: 0; color: var(--text-secondary); }
+  .legend .row p b { color: var(--text-primary); }
+
+  .picks { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+  .pick { border: 2px solid var(--bg-tertiary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 12px; padding: .55rem 1.1rem; font-size: 14px; cursor: pointer; }
+  .pick.chosen { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: .8rem; line-height: 1.6; }
+</style>
+
+<h2>卡片版本 · 盒子越贵，开出的版本越华丽</h2>
+<p class="subtitle">像球星卡一样分三个版本，同一款猫三个版本共用一张照片，只换卡面设计。鼠标移到卡上会倾斜反光（闪耀版的折射纹、毛毛片的光泽都会跟着动），点击翻到卡背。</p>
+
+<div class="sec">同一款「揣手面包」的三个版本<span>普通盒 → 精品盒 → 豪华盒</span></div>
+<div class="deck" id="row1"></div>
+
+<div class="sec">高价盒里才有的特殊卡<span>数量越少越难开</span></div>
+<div class="deck" id="row2"></div>
+
+<div class="picks">
+  <button class="pick" data-choice="editions-ok">这几种版本设计可以</button>
+  <button class="pick" data-choice="editions-tweak">还要调整（在聊天里说）</button>
+</div>
+<p class="note">签名现在用的是楷体模拟手写，App 里会换成专门的手写字体；每种动物用自己的爪印（狗爪、兔爪……）。<br>编号（如 23/50）是开出时随机分配的收藏编号，单机里只是装饰，不代表全服限量。</p>
+
+<script>
+(() => {
+  const EMBLEM = '<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="33" stroke-width="4"/><circle cx="50" cy="50" r="27.5" stroke-width="1.3"/></g><text x="50" y="53" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="900" fill="currentColor">?</text><g fill="currentColor"><path d="M83 13 Q83 21 91 21 Q83 21 83 29 Q83 21 75 21 Q83 21 83 13Z"/><path d="M15 70 Q15 76 21 76 Q15 76 15 82 Q15 76 9 76 Q15 76 15 70Z"/><path d="M86 78 Q86 82 90 82 Q86 82 86 86 Q86 82 82 82 Q86 82 86 78Z"/></g></svg>';
+  const PAW = id => `<svg class="paw" viewBox="0 0 100 100"><defs><filter id="ink${id}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="${id + 3}"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs><g fill="#E8508A" opacity=".9" filter="url(#ink${id})"><path d="M50 50 C36 50 26 62 27 72 C28 82 38 84 50 81 C62 84 72 82 73 72 C74 62 64 50 50 50Z"/><ellipse cx="22" cy="42" rx="8.5" ry="11" transform="rotate(-24 22 42)"/><ellipse cx="38" cy="27" rx="9" ry="12" transform="rotate(-8 38 27)"/><ellipse cx="62" cy="27" rx="9" ry="12" transform="rotate(8 62 27)"/><ellipse cx="78" cy="42" rx="8.5" ry="11" transform="rotate(24 78 42)"/></g></svg>`;
+  const SWOOSH = '<svg class="swoosh" viewBox="0 0 200 40" fill="none"><path d="M4 30 C40 12 80 34 120 22 C150 13 172 10 196 16" stroke="#1F2A6B" stroke-width="3.2" stroke-linecap="round"/><path d="M150 26 C162 30 176 30 190 26" stroke="#1F2A6B" stroke-width="2" stroke-linecap="round"/></svg>';
+  const GOLDFRAME = '<div class="fr1 gold-line"></div><div class="fr2"></div><i class="abs orn tl gold-line"></i><i class="abs orn tr gold-line"></i><i class="abs orn bl gold-line"></i><i class="abs orn br gold-line"></i>';
+  const RAR = { n: '★ 普通', r: '★★ 稀有', sp: '✦ 隐藏' };
+  const EDN = { daily: '日常版', shine: '闪耀版', tr: '珍藏版' };
+
+  const front = c => {
+    const ph = `<div class="photo"><img src="/files/${c.img}" alt=""><div class="holo"></div></div>`;
+    switch (c.ed) {
+      case 'daily': return `${ph}<div class="abs tape"></div>
+        <div class="abs nm one1">${c.name}</div><div class="abs qt one1">${c.quote}</div>
+        <div class="abs ser">橘猫系列 · ${c.no}</div><div class="abs badge">${RAR[c.rar]}</div><div class="glare"></div>`;
+      case 'shine-silver': case 'shine-gold': return `<div class="prizm"></div>
+        <div class="abs logo">闪耀版<small>SHINE</small></div><div class="abs no">${c.no}</div>${ph}
+        ${c.serial ? `<div class="abs serial"><span class="gold-text">${c.serial}</span></div>` : ''}
+        <div class="abs plate"></div><div class="abs nm one1">${c.name}</div><div class="abs badge">${RAR[c.rar]}</div>
+        <div class="abs qt one1">橘猫系列 · ${c.quote}</div><div class="glare"></div>`;
+      case 'tr': return `${GOLDFRAME}<div class="abs hdr gold-text">珍藏版<small>TREASURE EDITION</small></div>${ph}
+        <div class="abs nm one1 gold-text">${c.name}</div><div class="abs qt one1">${c.quote}</div>
+        <div class="abs ser">橘猫系列 · ${c.no} · ${RAR[c.rar]}</div><div class="glare"></div>`;
+      case 'tr-fur': return `${GOLDFRAME}<div class="abs hdr gold-text">珍藏版<small>TREASURE EDITION</small></div>${ph}
+        <div class="abs fur" style="left:12%;top:66%;width:38%;height:19%"></div>
+        <div class="abs fur-lbl gold-text" style="left:56%;top:66.5%">毛发质感<small>FUR PATCH</small></div>
+        <div class="abs gold-text" style="left:56%;top:76%;font-family:KaiTi,serif;font-weight:700;font-size:7.6cqw">${c.name}</div>
+        <div class="abs bar"><span></span><span class="chipno"><span class="gold-text">${c.serial}</span></span></div><div class="glare"></div>`;
+      case 'tr-auto': return `${GOLDFRAME}<div class="abs hdr gold-text">珍藏版<small>TREASURE EDITION</small></div>${ph}
+        <div class="abs auto" style="left:11%;right:11%;top:63.5%;height:21%">${PAW(c.id)}<div class="sig">${c.sign}</div>${SWOOSH}<div class="cert">爪印认证 · PAW AUTOGRAPH</div><div class="hseal"></div></div>
+        <div class="abs bar"><span class="n2 gold-text">${c.name}</span><span class="chipno"><span class="gold-text">${c.serial}</span></span></div><div class="glare"></div>`;
+      case 'tr-one': return `<div class="inner"></div>${GOLDFRAME}<div class="abs hdr gold-text">珍藏版 · 至尊<small>ONE OF ONE</small></div>${ph}
+        <div class="abs onestamp gold-text">1/1</div><div class="abs hidtag">✦ 隐藏款</div>
+        <div class="abs fur" style="left:13%;top:63.5%;width:30%;height:21%"></div>
+        <div class="abs auto" style="left:47%;right:13%;top:63.5%;height:21%">${PAW(c.id)}<div class="sig" style="left:30%;top:30%;font-size:8.5cqw">${c.sign}</div><div class="cert" style="letter-spacing:.1em">爪印认证</div><div class="hseal"></div></div>
+        <div class="abs bar" style="left:13%;right:13%"><span class="n2 gold-text">${c.name}</span><span class="chipno"><span class="gold-text">1 / 1</span></span></div><div class="holo"></div><div class="glare"></div>`;
+    }
+  };
+  const card = c => `
+    <div class="slot">
+      <div class="tcard${c.flipped ? ' flipped' : ''}" data-ed="${c.ed}" style="${c.ph ? `--ph:${c.ph}` : ''}">
+        <div class="tilt"><div class="flip">
+          <div class="face front">${front(c)}</div>
+          <div class="face back"><div class="emblem">${EMBLEM}<div class="logo2">萌宠盲盒</div><div class="sub">PET BLIND BOX</div><div class="edn">${EDN[c.ed.split('-')[0]]}</div></div></div>
+        </div></div>
+      </div>
+      <div class="cap">${c.cap}</div>
+    </div>`;
+
+  const LOAF = { img: 'card-orange-loaf.jpg', no: 'No.01', name: '揣手面包', quote: '今天也不想动', rar: 'n' };
+  const TILT = { img: 'card-orange-tilt.jpg', no: 'No.02', name: '歪头杀', quote: '你在说什么喵？', rar: 'n' };
+  const PAWC = { img: 'card-orange-paw.jpg', no: 'No.03', name: '粉肉垫击掌', quote: '给你摸一下下', rar: 'r' };
+  const KING = { img: 'card-orange-king-hidden.jpg', no: '隐藏款', name: '橘猫小国王', quote: '整个猫窝都是朕的', rar: 'sp' };
+  const ROW1 = [
+    { ...LOAF, ed: 'daily', cap: '<b>日常版</b> · 普通盒<br>已定稿的三档卡框（这里是普通款拍立得）' },
+    { ...LOAF, ed: 'shine-silver', cap: '<b>闪耀版 · 银色折射</b> · 精品盒<br>金属卡面 + 跟着倾斜流动的彩虹折射纹' },
+    { ...LOAF, ed: 'tr', cap: '<b>珍藏版</b> · 豪华盒<br>厚卡 + 烫金边框 + 金箔字' },
+  ];
+  const ROW2 = [
+    { ...TILT, ed: 'shine-gold', serial: '23/50', cap: '<b>闪耀版 · 金色限量</b><br>金色卡面，带收藏编号 /50' },
+    { ...TILT, ed: 'tr-fur', serial: '12/25', ph: '47%', cap: '<b>珍藏版 · 毛毛卡</b><br>嵌一块毛发特写，倾斜时毛会反光，编号 /25' },
+    { ...PAWC, ed: 'tr-auto', serial: '08/25', ph: '45%', sign: '粉肉垫', id: 1, cap: '<b>珍藏版 · 爪印签名卡</b><br>粉色印泥爪印 + 手写签名 + 防伪镭射标，编号 /25' },
+    { ...KING, ed: 'tr-one', ph: '45%', sign: '小国王', id: 2, cap: '<b>珍藏版 · 至尊 1/1</b><br>签名 + 毛毛片 + 流光金边，每款只有一张' },
+  ];
+  document.getElementById('row1').innerHTML = ROW1.map(card).join('') + `
+    <div class="slot"><div class="legend">
+      <h4>哪个盒子开出哪个版本</h4>
+      <div class="row"><span class="sw" style="background:#F6C99A"></span><p><b>普通盒 → 日常版</b><br>普通 / 稀有 / 隐藏三档卡框</p></div>
+      <div class="row"><span class="sw" style="background:linear-gradient(#DDE3EA,#E9B949)"></span><p><b>精品盒 → 闪耀版</b><br>大多是银色折射，少数开出金色限量</p></div>
+      <div class="row"><span class="sw" style="background:linear-gradient(#2A2462,#E9B949)"></span><p><b>豪华盒 → 珍藏版</b><br>大多是烫金厚卡，少数是毛毛卡、爪印签名卡，极少数是至尊 1/1</p></div>
+      <p style="margin:4px 0 0;color:var(--text-secondary)">图鉴里每一款有三个版本格子，三个版本都集齐算「全版本收集」。</p>
+    </div></div>`;
+  document.getElementById('row2').innerHTML = ROW2.map(card).join('');
+
+  const cards = [...document.querySelectorAll('.tcard')];
+  cards.forEach((c, i) => {
+    c._p = i * 1.7;
+    c.addEventListener('pointermove', e => {
+      const r = c.getBoundingClientRect();
+      c._h = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    });
+    c.addEventListener('pointerleave', () => { c._h = null; });
+    c.addEventListener('click', () => c.classList.toggle('flipped'));
+  });
+  (function loop(t) {
+    t /= 1000;
+    for (const c of cards) {
+      const h = c._h || { x: .5 + Math.sin(t * .8 + c._p) * .25, y: .45 + Math.cos(t * .6 + c._p) * .2 };
+      c.style.setProperty('--rx', ((.5 - h.y) * 18).toFixed(2) + 'deg');
+      c.style.setProperty('--ry', ((h.x - .5) * 22).toFixed(2) + 'deg');
+      c.style.setProperty('--mx', (h.x * 100).toFixed(1) + '%');
+      c.style.setProperty('--my', (h.y * 100).toFixed(1) + '%');
+    }
+    requestAnimationFrame(loop);
+  })(0);
+
+  document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.pick').forEach(x => x.classList.toggle('chosen', x === b));
+  }));
+})();
+</script>

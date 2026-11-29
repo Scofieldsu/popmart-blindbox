@@ -1,0 +1,298 @@
+<style>
+  .phones { display: flex; gap: 26px; justify-content: center; flex-wrap: wrap; margin-top: .6rem; }
+  .pcol { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .pcap { font-size: 12px; color: var(--text-secondary); text-align: center; max-width: 300px; line-height: 1.55; }
+  .pcap b { color: var(--text-primary); }
+  .phone { width: 300px; height: 650px; border-radius: 40px; background: #1A1A1F; padding: 9px; box-shadow: 0 18px 40px rgba(0, 0, 0, .25); flex: none; }
+  .scr { position: relative; width: 100%; height: 100%; border-radius: 31px; overflow: hidden; background: #FFF8F0; display: flex; flex-direction: column; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: #3D2B1F; }
+  .status { height: 24px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 10.5px; font-weight: 700; }
+  .topbar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 8px; }
+  .topbar h3 { margin: 0; font-size: 19px; font-weight: 900; display: flex; align-items: baseline; gap: 6px; }
+  .topbar h3 small { font-size: 12px; font-weight: 700; color: #B08B6A; }
+  .coin { display: flex; align-items: center; gap: 5px; background: #fff; border-radius: 999px; padding: 3px 10px 3px 4px; font-size: 12px; font-weight: 800; box-shadow: 0 2px 6px rgba(150, 90, 30, .14); }
+  .ci { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3B8, #F2B33D 60%, #C8841C); display: inline-grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1px rgba(160, 100, 20, .35); }
+  .ci svg { width: 11px; height: 11px; }
+  .body { flex: 1; overflow: hidden; padding: 0 12px; position: relative; }
+  .nav { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; background: #fff; border-top: 1px solid #F1E6DA; padding-bottom: 6px; }
+  .nav span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: #B5A595; }
+  .nav svg { width: 22px; height: 22px; }
+  .nav .on { color: #F08A38; font-weight: 800; }
+
+  /* 图鉴 */
+  .series { display: flex; gap: 6px; margin-bottom: 8px; }
+  .series b { font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px; background: #fff; color: #8A7360; box-shadow: inset 0 0 0 1px #F0E2D3; }
+  .series b.on { background: var(--c); color: #fff; box-shadow: none; }
+  .series b.lock { color: #C9B9A9; }
+  .banner { background: linear-gradient(135deg, #FFE3C4, #FFD0A1); border-radius: 14px; padding: 9px 11px 8px; margin-bottom: 9px; }
+  .banner .bt { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .banner .bt b { font-size: 14px; }
+  .banner .bt span { font-size: 10px; color: #A0703F; }
+  .prog { display: flex; align-items: center; gap: 6px; font-size: 10px; margin-top: 3px; }
+  .prog label { width: 34px; color: #8A5A2C; font-weight: 700; }
+  .prog .bar { flex: 1; height: 7px; border-radius: 9px; background: rgba(255, 255, 255, .7); overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; border-radius: 9px; background: #F08A38; }
+  .prog .bar.alt i { background: linear-gradient(90deg, #F08A38, #E9B949, #6A5ACD); }
+  .prog span { width: 28px; text-align: right; font-weight: 800; color: #8A5A2C; }
+  .reward { margin-top: 5px; font-size: 9.5px; color: #8A5A2C; }
+  .reward b { color: #D2691E; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .thumb { position: relative; width: 100%; aspect-ratio: 1 / .96; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 2px 6px rgba(120, 70, 20, .14); }
+  .thumb img { position: absolute; inset: 4px 4px 4px 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; border-radius: 6px; }
+  .none .thumb img { filter: grayscale(1) contrast(.9); opacity: .38; }
+  .none .thumb::after { content: '未拥有'; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); font-size: 9px; color: #8A7A6A; background: rgba(255, 255, 255, .85); padding: 1px 6px; border-radius: 99px; }
+  .tag { position: absolute; font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 6px; color: #fff; }
+  .tag.rare { left: 6px; top: 6px; background: #E9A93A; }
+  .tag.dup { right: 6px; top: 6px; background: rgba(0, 0, 0, .5); }
+  .tag.full { left: 50%; bottom: 6px; transform: translateX(-50%); background: linear-gradient(90deg, #E9B949, #B07A1C); white-space: nowrap; }
+  .hid .thumb { background: radial-gradient(circle at 50% 42%, #6E4FC0, #2A1A55 75%); }
+  .hid .thumb b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 900; background: linear-gradient(180deg, #FFF3BF, #E9B949 60%, #B9801E); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 8px rgba(255, 214, 102, .7)); animation: pulse 2.4s ease-in-out infinite; }
+  .hid .thumb::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 20% 25%, #fff 0 1px, transparent 1.6px) 0 0 / 17px 17px, radial-gradient(circle at 70% 60%, #fff 0 1px, transparent 1.6px) 0 0 / 23px 23px; opacity: .5; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .cn { font-size: 9.5px; font-weight: 700; color: #5A4636; white-space: nowrap; }
+  .none .cn { color: #A8988A; }
+  .pips { display: flex; gap: 3px; }
+  .pips i { font-style: normal; font-size: 8px; font-weight: 800; width: 15px; height: 13px; border-radius: 4px; display: grid; place-items: center; color: #CDBFB1; box-shadow: inset 0 0 0 1px #E6D9CB; }
+  .pips i.d.on { background: #F6C99A; color: #8A4A16; box-shadow: none; }
+  .pips i.s.on { background: linear-gradient(135deg, #F4F7FB, #A7B2C0 50%, #E3E8EE); color: #3A4350; box-shadow: none; }
+  .pips i.s.gold { background: linear-gradient(135deg, #FFF4C2, #D7A23A 50%, #F5D77E); color: #5A3A0A; }
+  .pips i.t.on { background: linear-gradient(135deg, #2A2462, #4A4392); color: #F5D98A; box-shadow: none; }
+  .pity { margin-top: 7px; font-size: 10px; color: #8A7360; text-align: center; background: #fff; border-radius: 10px; padding: 5px; box-shadow: inset 0 0 0 1px #F0E2D3; }
+  .pity b { color: #7A4FD0; }
+
+  /* 款式详情 */
+  .stage2 { height: 300px; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #FFF1D6, #FFF8F0 70%); margin: 0 -12px; }
+  .tcard { width: 172px; aspect-ratio: 5 / 7; perspective: 900px; container-type: inline-size; }
+  .tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .face { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; }
+  .abs { position: absolute; }
+  .photo { position: absolute; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .glare, .prizm { position: absolute; inset: 0; pointer-events: none; }
+  .glare { background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .5), transparent 48%); mix-blend-mode: soft-light; }
+  .gold-text { background: linear-gradient(100deg, #B9852A 0%, #FFF3C4 calc(var(--mx, 50%) - 12%), #E2B04A calc(var(--mx, 50%) + 4%), #FFF8DE calc(var(--mx, 50%) + 22%), #A87420 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sg .front { background: linear-gradient(135deg, #FFF0B0, #D29A30 22%, #FFF4CC 42%, #A87018 64%, #F1CF6E 82%, #C08A28); box-shadow: 0 12px 26px rgba(0, 0, 0, .28), inset 0 0 0 1.5px rgba(255, 255, 255, .75); }
+  .sg .prizm { opacity: .55; mix-blend-mode: overlay; background: repeating-linear-gradient(60deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 13px), repeating-linear-gradient(-60deg, rgba(255, 255, 255, .4) 0 1px, transparent 1px 17px), repeating-conic-gradient(from 0deg at var(--mx, 50%) var(--my, 40%), #FF4FB8 0deg 6deg, #4FD8FF 6deg 12deg, #FFE94F 12deg 18deg, #7CFF9E 18deg 24deg, #B07CFF 24deg 30deg); }
+  .sg .logo { left: 7%; top: 3%; font-weight: 900; font-size: 6.4cqw; color: #4A2F06; letter-spacing: .08em; }
+  .sg .no { right: 7%; top: 3.4%; font-weight: 900; font-size: 5.2cqw; color: #4A2F06; }
+  .sg .photo { left: 7%; right: 7%; top: 11%; height: 63%; border-radius: 8px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 3px 8px rgba(0, 0, 0, .3); }
+  .sg .serial { right: 10%; top: 13%; padding: 1px 6px; border-radius: 6px; background: rgba(20, 14, 4, .62); box-shadow: inset 0 0 0 1px #F1CF73; font-size: 6cqw; font-weight: 900; }
+  .sg .plate { left: 7%; right: 7%; top: 77.5%; bottom: 4.5%; border-radius: 8px; background: linear-gradient(180deg, rgba(22, 26, 36, .9), rgba(44, 50, 64, .94)); }
+  .sg .nm { left: 11%; top: 79.5%; font-size: 7.8cqw; font-weight: 800; color: #fff; }
+  .sg .qt { left: 11%; top: 88.5%; font-size: 4.4cqw; color: rgba(255, 255, 255, .7); }
+  .sg .bd { right: 10%; top: 80.5%; font-size: 4.4cqw; font-weight: 800; color: #FFE08A; }
+  .eds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+  .ed { border-radius: 11px; padding: 6px 4px 5px; text-align: center; background: #fff; box-shadow: inset 0 0 0 1.5px #F0E2D3; font-size: 10px; color: #8A7360; line-height: 1.35; }
+  .ed b { display: block; font-size: 12px; color: #3D2B1F; }
+  .ed.on { box-shadow: inset 0 0 0 2px #E9A93A; background: #FFF6E2; }
+  .ed.lock b { color: #BFAF9F; }
+  .ed .ok { color: #3BAA6B; font-weight: 800; }
+  .info { background: #fff; border-radius: 12px; padding: 4px 11px; box-shadow: inset 0 0 0 1px #F0E2D3; }
+  .info div { display: flex; justify-content: space-between; font-size: 11px; padding: 6px 0; border-bottom: 1px dashed #F0E2D3; }
+  .info div:last-child { border: 0; }
+  .info span { color: #8A7360; }
+  .info b { font-weight: 800; }
+  .btns { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { flex: 1; text-align: center; border-radius: 12px; padding: 9px 0; font-size: 12.5px; font-weight: 800; background: #fff; color: #8A5A2C; box-shadow: inset 0 0 0 1.5px #F0C9A0; }
+  .btn.pri { background: linear-gradient(180deg, #FFA858, #F08A38); color: #fff; box-shadow: 0 3px 8px rgba(240, 138, 56, .35); }
+
+  /* 展示墙 */
+  .income { border-radius: 14px; padding: 9px 12px; background: linear-gradient(135deg, #FFB45E, #F08A38); color: #fff; margin-bottom: 9px; box-shadow: 0 4px 10px rgba(240, 138, 56, .3); }
+  .income .r1 { display: flex; justify-content: space-between; align-items: center; }
+  .income .rate { font-size: 11px; opacity: .9; }
+  .income .rate b { display: block; font-size: 20px; font-weight: 900; opacity: 1; }
+  .collect { display: flex; align-items: center; gap: 5px; background: #fff; color: #D2691E; font-weight: 900; font-size: 13px; padding: 6px 12px 6px 6px; border-radius: 999px; box-shadow: 0 3px 8px rgba(120, 50, 0, .25); }
+  .offl { margin-top: 6px; font-size: 9.5px; display: flex; align-items: center; gap: 6px; }
+  .offl .bar { flex: 1; height: 6px; border-radius: 9px; background: rgba(255, 255, 255, .35); overflow: hidden; }
+  .offl .bar i { display: block; height: 100%; width: 65%; background: #fff; border-radius: 9px; }
+  .wall { position: relative; border-radius: 16px; padding: 22px 10px 10px; background: repeating-linear-gradient(90deg, #F6E7D6 0 14px, #F2DFCB 14px 28px); box-shadow: inset 0 0 0 1px #EAD3BA, inset 0 -14px 20px rgba(150, 100, 60, .08); }
+  .wall::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 6px; background: linear-gradient(180deg, #B07A4A, #8A5A30); box-shadow: 0 2px 3px rgba(80, 40, 10, .3); }
+  .wgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+  .slot { position: relative; aspect-ratio: 5 / 7; }
+  .slot .lamp { position: absolute; left: -10%; right: -10%; top: -22%; height: 70%; background: radial-gradient(ellipse at 50% 0%, rgba(255, 240, 200, .9), transparent 70%); pointer-events: none; }
+  .mini { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 8px rgba(80, 40, 10, .3); }
+  .mini img { position: absolute; object-fit: cover; }
+  .mini.daily { background: #FFFDF7; border-radius: 3px; }
+  .mini.daily img { left: 7%; right: 7%; top: 6%; width: 86%; height: 70%; }
+  .mini.daily::after { content: attr(data-n); position: absolute; left: 8%; top: 80%; font-family: KaiTi, serif; font-size: 10px; color: #4A3B2A; }
+  .mini.shine { background: var(--chrome); }
+  .mini.shine.silver { --chrome: linear-gradient(135deg, #E6EBF1, #9AA6B5 22%, #F2F5F9 42%, #7F8B9C 64%, #D5DBE3 82%); }
+  .mini.shine.gold { --chrome: linear-gradient(135deg, #FFF0B0, #D29A30 22%, #FFF4CC 42%, #A87018 64%, #F1CF6E 82%); }
+  .mini.shine img { left: 7%; right: 7%; top: 9%; width: 86%; height: 64%; border-radius: 4px; }
+  .mini.shine::before { content: ''; position: absolute; inset: 0; opacity: .7; mix-blend-mode: overlay; background: repeating-conic-gradient(from 0deg at 50% 40%, #FF4FB8 0deg 6deg, #4FD8FF 6deg 12deg, #FFE94F 12deg 18deg, #7CFF9E 18deg 24deg); }
+  .mini.shine::after { content: ''; position: absolute; left: 7%; right: 7%; top: 77%; bottom: 5%; border-radius: 4px; background: rgba(30, 34, 46, .9); }
+  .mini.tr { background: radial-gradient(circle at 50% 0%, #3B3584, #1C1846 62%); box-shadow: 0 1px 0 #C39538, 0 2px 0 #8E6822, 0 5px 9px rgba(40, 20, 0, .4); }
+  .mini.tr::before { content: ''; position: absolute; inset: 3px; border: 1px solid #E9C468; border-radius: 4px; }
+  .mini.tr img { left: 12%; right: 12%; top: 13%; width: 76%; height: 50%; border-radius: 3px; box-shadow: 0 0 0 1.5px #E9C468; }
+  .mini.tr .sticker { position: absolute; left: 12%; right: 12%; top: 67%; height: 18%; border-radius: 3px; background: #fff; }
+  .mini.tr .sticker::before { content: ''; position: absolute; left: 10%; top: 18%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: #E8508A; opacity: .85; }
+  .mini.tr .sticker::after { content: ''; position: absolute; left: 44%; top: 45%; width: 44%; height: 2px; background: #1F2A6B; transform: rotate(-8deg); border-radius: 2px; }
+  .mini.tr .gname { position: absolute; left: 0; right: 0; top: 69%; text-align: center; font-family: KaiTi, serif; font-weight: 700; font-size: 10px; }
+  .bub { position: absolute; right: -6px; top: -12px; display: flex; align-items: center; gap: 2px; background: #fff; border-radius: 999px; padding: 1px 6px 1px 2px; font-size: 9.5px; font-weight: 900; color: #D2691E; box-shadow: 0 2px 5px rgba(120, 60, 10, .25); animation: bob 2s ease-in-out infinite; z-index: 2; }
+  .bub .ci { width: 13px; height: 13px; }
+  .bub .ci svg { width: 8px; height: 8px; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  .slot.empty, .slot.lock { border-radius: 6px; display: grid; place-items: center; text-align: center; font-size: 9.5px; line-height: 1.4; }
+  .slot.empty { border: 2px dashed #D9B994; color: #B08B6A; background: rgba(255, 255, 255, .35); }
+  .slot.empty b { display: block; font-size: 22px; line-height: 1; font-weight: 400; }
+  .slot.lock { background: rgba(120, 90, 60, .12); color: #A08060; box-shadow: inset 0 0 0 1px rgba(150, 110, 70, .2); }
+  .slot.lock svg { width: 18px; height: 18px; display: block; margin: 0 auto 2px; }
+  .bonus { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+  .bonus span { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #F0E2D3; color: #8A5A2C; }
+  .bonus span b { color: #F08A38; }
+
+  .picks { display: flex; gap: .8rem; justify-content: center; margin-top: 1.1rem; flex-wrap: wrap; }
+  .pick { border: 2px solid var(--bg-tertiary); background: var(--bg-secondary); color: var(--text-primary); border-radius: 12px; padding: .55rem 1.1rem; font-size: 14px; cursor: pointer; }
+  .pick.chosen { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .note { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: .8rem; line-height: 1.6; }
+</style>
+
+<h2>主要页面草图 · 图鉴、款式详情、展示墙</h2>
+<p class="subtitle">萌爪卡盒，货币是爪爪币。三个手机画面都是静态草图，展示信息怎么排；数值是占位，后面统一调。</p>
+
+<div class="phones">
+  <div class="pcol">
+    <div class="phone"><div class="scr">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="topbar"><h3>图鉴<small>猫 ▾</small></h3><div class="coin"><span class="ci" data-paw></span>12,860</div></div>
+      <div class="body">
+        <div class="series"><b class="on" style="--c:#F29340">橘猫</b><b>布偶</b><b>英短蓝猫</b><b>暹罗</b></div>
+        <div class="banner">
+          <div class="bt"><b>橘猫系列</b><span>8 款 + 1 隐藏 · 每款 3 个版本</span></div>
+          <div class="prog"><label>日常版</label><div class="bar"><i style="width:44%"></i></div><span>4/9</span></div>
+          <div class="prog"><label>全版本</label><div class="bar alt"><i style="width:26%"></i></div><span>7/27</span></div>
+          <div class="reward">集齐日常版奖励：<b>500 爪爪币 + 橘猫限定卡背</b></div>
+        </div>
+        <div class="grid" id="dex"></div>
+        <div class="pity">隐藏款保底：橘猫系列再开 <b>23</b> 盒必出</div>
+      </div>
+      <div class="nav" data-on="1"></div>
+    </div></div>
+    <div class="pcap"><b>图鉴</b>：没拥有的常规款显示灰色照片（知道要追哪张），只有隐藏款是神秘问号。每格下面三个小方块代表日常 / 闪耀 / 珍藏三个版本，点亮表示已拥有。</div>
+  </div>
+
+  <div class="pcol">
+    <div class="phone"><div class="scr">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="topbar"><h3>‹ No.02 歪头杀</h3><div class="coin"><span class="ci" data-paw></span>12,860</div></div>
+      <div class="body">
+        <div class="stage2">
+          <div class="tcard sg" id="hero"><div class="tilt"><div class="face front">
+            <div class="prizm"></div>
+            <div class="abs logo">闪耀版</div><div class="abs no">No.02</div>
+            <div class="photo"><img src="/files/card-orange-tilt.jpg" alt=""></div>
+            <div class="abs serial"><span class="gold-text">23/50</span></div>
+            <div class="abs plate"></div><div class="abs nm">歪头杀</div><div class="abs bd">★ 普通</div>
+            <div class="abs qt">橘猫系列 · 你在说什么喵？</div><div class="glare"></div>
+          </div></div></div>
+        </div>
+        <div class="eds">
+          <div class="ed"><b>日常版</b><span class="ok">✓</span> 拥有 ×2</div>
+          <div class="ed on"><b>闪耀版</b><span class="ok">✓</span> 金色 23/50</div>
+          <div class="ed lock"><b>珍藏版</b>豪华盒开出</div>
+        </div>
+        <div class="info">
+          <div><span>稀有度</span><b>★ 普通款</b></div>
+          <div><span>放上展示墙</span><b>+30 爪爪币 / 小时</b></div>
+          <div><span>重复</span><b>日常版多 1 张 → 分解 +20</b></div>
+        </div>
+        <div class="btns"><div class="btn">分解重复</div><div class="btn pri">放上展示墙</div></div>
+      </div>
+      <div class="nav" data-on="1"></div>
+    </div></div>
+    <div class="pcap"><b>款式详情</b>：大卡可以拖动倾斜看反光；下面切换三个版本，没拥有的版本提示从哪种盒子开。重复卡可以分解成爪爪币。</div>
+  </div>
+
+  <div class="pcol">
+    <div class="phone"><div class="scr">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="topbar"><h3>展示墙</h3><div class="coin"><span class="ci" data-paw></span>12,860</div></div>
+      <div class="body">
+        <div class="income">
+          <div class="r1"><div class="rate">每小时产出<b>+382</b></div><div class="collect"><span class="ci" data-paw></span>收取 1,986</div></div>
+          <div class="offl"><span>离线已累计 5 小时 12 分</span><div class="bar"><i></i></div><span>上限 8 小时</span></div>
+        </div>
+        <div class="wall"><div class="wgrid" id="wall"></div></div>
+        <div class="bonus"><span>橘猫系列 4 张同墙 <b>产量 +20%</b></span><span>集满 6 格 <b>+10%</b></span></div>
+      </div>
+      <div class="nav" data-on="2"></div>
+    </div></div>
+    <div class="pcap"><b>展示墙</b>：App 里是一面可以左右滑动的 3D 墙，相框上方有小射灯。卡片头顶冒出的爪爪币点一下就收；同系列放在一起有加成；更多格子用爪爪币解锁。</div>
+  </div>
+</div>
+
+<div class="picks">
+  <button class="pick" data-choice="screens-ok">这三个页面的思路可以</button>
+  <button class="pick" data-choice="screens-tweak">还要调整（在聊天里说）</button>
+</div>
+<p class="note">产量公式（占位）：普通款 10 / 稀有款 30 / 隐藏款 80 每小时，再乘版本倍率：日常 ×1、闪耀银 ×2、闪耀金 ×3、珍藏 ×4、毛毛卡和签名卡 ×6、至尊 1/1 ×10。</p>
+
+<script>
+(() => {
+  const PAW = '<svg viewBox="0 0 100 100" fill="#8A4A10"><path d="M50 48 C36 48 26 60 27 70 C28 80 38 82 50 79 C62 82 72 80 73 70 C74 60 64 48 50 48Z"/><ellipse cx="22" cy="40" rx="9" ry="11.5" transform="rotate(-24 22 40)"/><ellipse cx="38" cy="25" rx="9.5" ry="12.5"/><ellipse cx="62" cy="25" rx="9.5" ry="12.5"/><ellipse cx="78" cy="40" rx="9" ry="11.5" transform="rotate(24 78 40)"/></svg>';
+  document.querySelectorAll('[data-paw]').forEach(e => e.innerHTML = PAW);
+  const ICONS = [
+    ['开盒', '<path d="M4 9 L12 5 L20 9 L20 18 L12 22 L4 18 Z M4 9 L12 13 L20 9 M12 13 L12 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'],
+    ['图鉴', '<path d="M5 4 H17 A2 2 0 0 1 19 6 V20 H7 A2 2 0 0 1 5 18 Z M5 18 A2 2 0 0 1 7 16 H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'],
+    ['展示墙', '<rect x="3.5" y="5" width="7" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="5" width="7" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19 H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+    ['任务', '<rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10 L10.5 12 L15 8 M8.5 16 H15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+  ];
+  document.querySelectorAll('.nav').forEach(n => {
+    const on = +n.dataset.on;
+    n.innerHTML = ICONS.map(([t, p], i) => `<span class="${i === on ? 'on' : ''}"><svg viewBox="0 0 24 24">${p}</svg>${t}</span>`).join('');
+  });
+
+  const DEX = [
+    { img: 'loaf', n: 'No.01 揣手面包', pips: 'dst', full: true },
+    { img: 'tilt', n: 'No.02 歪头杀', pips: 'dS', dup: 2 },
+    { img: 'paw', n: 'No.03 粉肉垫击掌', pips: 'dt', rare: true },
+    { img: 'stretch', n: 'No.04 伸懒腰', pips: 'd', dup: 3 },
+    { img: 'fishhug', n: 'No.05 抱鱼睡', rare: true },
+    { img: 'yarn', n: 'No.06 毛线球' },
+    { img: 'sunbath', n: 'No.07 晒太阳' },
+    { img: 'bellyup', n: 'No.08 翻肚皮', rare: true },
+    { hid: true, n: '隐藏款 ？？？' },
+  ];
+  const pip = (c, k, label) => `<i class="${k}${c.pips && c.pips.toLowerCase().includes(k) ? ' on' : ''}${k === 's' && c.pips && c.pips.includes('S') ? ' gold' : ''}">${label}</i>`;
+  document.getElementById('dex').innerHTML = DEX.map(c => `
+    <div class="cell ${c.hid ? 'hid' : c.pips ? 'own' : 'none'}">
+      <div class="thumb">${c.hid ? '<b>?</b>' : `<img src="/files/card-orange-${c.img}.jpg" alt="">`}
+        ${c.rare ? '<span class="tag rare">稀有</span>' : ''}${c.dup ? `<span class="tag dup">×${c.dup}</span>` : ''}${c.full ? '<span class="tag full">全版本</span>' : ''}</div>
+      <div class="cn">${c.n}</div>
+      <div class="pips">${pip(c, 'd', '日')}${pip(c, 's', '闪')}${pip(c, 't', '珍')}</div>
+    </div>`).join('');
+
+  const WALL = [
+    { ed: 'tr', img: 'card-orange-loaf.jpg', name: '揣手面包', v: 40 },
+    { ed: 'shine gold', img: 'card-orange-tilt.jpg', v: 30 },
+    { ed: 'tr', img: 'card-orange-paw.jpg', auto: true, v: 180 },
+    { ed: 'daily', img: 'card-orange-stretch.jpg', name: '伸懒腰', v: 10 },
+    { ed: 'daily', img: 'card-ragdoll-box.jpg', name: '纸箱探头', v: 10 },
+    { ed: 'shine silver', img: 'card-british-lookup.jpg', v: 60 },
+    { empty: true }, { lock: '2,000' }, { lock: '5,000' },
+  ];
+  const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11 V8 A4 4 0 0 1 16 8 V11"/></svg>';
+  document.getElementById('wall').innerHTML = WALL.map(c => {
+    if (c.empty) return '<div class="slot empty"><div><b>+</b>放一张卡</div></div>';
+    if (c.lock) return `<div class="slot lock"><div>${LOCK}解锁<br>${c.lock}</div></div>`;
+    const inner = c.ed === 'tr' ? `<img src="/files/${c.img}" alt="">${c.auto ? '<div class="sticker"></div>' : `<div class="gname gold-text">${c.name}</div>`}` : `<img src="/files/${c.img}" alt="">`;
+    return `<div class="slot"><div class="lamp"></div><div class="mini ${c.ed}" data-n="${c.name || ''}">${inner}</div>
+      <div class="bub"><span class="ci">${PAW}</span>+${c.v}</div></div>`;
+  }).join('');
+
+  const hero = document.getElementById('hero');
+  (function loop(t) {
+    t /= 1000;
+    const x = .5 + Math.sin(t * .8) * .28, y = .45 + Math.cos(t * .6) * .2;
+    hero.style.setProperty('--rx', ((.5 - y) * 18).toFixed(2) + 'deg');
+    hero.style.setProperty('--ry', ((x - .5) * 22).toFixed(2) + 'deg');
+    hero.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+    hero.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    requestAnimationFrame(loop);
+  })(0);
+
+  document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.pick').forEach(x => x.classList.toggle('chosen', x === b));
+  }));
+})();
+</script>
