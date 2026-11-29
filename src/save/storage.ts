@@ -40,19 +40,40 @@ export interface LoadResult {
   corrupted: boolean;
 }
 
+/** 读取出错时返回的占位串：不是合法 JSON，后续流程与损坏存档一致 */
+const UNREADABLE = '';
+
+/** 读取出错按"该份存档不可读"处理 */
+async function safeGet(kv: KV, key: string): Promise<string | null> {
+  try {
+    return await kv.get(key);
+  } catch {
+    return UNREADABLE;
+  }
+}
+
 export async function loadSave(kv: KV, now: number): Promise<LoadResult> {
-  const mainRaw = await kv.get(MAIN_KEY);
+  const mainRaw = await safeGet(kv, MAIN_KEY);
   const main = parse(mainRaw);
   if (main) return { state: main, source: 'main', corrupted: false };
-  const backupRaw = await kv.get(BACKUP_KEY);
+  const backupRaw = await safeGet(kv, BACKUP_KEY);
   const backup = parse(backupRaw);
   if (backup) return { state: backup, source: 'backup', corrupted: mainRaw !== null };
   return { state: createNewSave(now), source: 'new', corrupted: mainRaw !== null || backupRaw !== null };
 }
 
-/** 先把当前主存档（仅当它完好）转为备份，再写新主存档 */
+/**
+ * 先把当前主存档（仅当它完好）转为备份，再写新主存档。
+ * 出错约定：读取当前主存档出错时跳过备份轮转，照常写主存档；
+ * `kv.set` 出错时不吞掉，返回的 Promise 会 reject，由界面层提示「保存失败」。
+ */
 export async function writeSave(kv: KV, state: SaveState): Promise<void> {
-  const current = await kv.get(MAIN_KEY);
+  let current: string | null = null;
+  try {
+    current = await kv.get(MAIN_KEY);
+  } catch {
+    current = null;
+  }
   if (current !== null && parse(current)) await kv.set(BACKUP_KEY, current);
   await kv.set(MAIN_KEY, JSON.stringify(state));
 }

@@ -1,3 +1,5 @@
+import { ECONOMY } from '../config/economy';
+import { getStyle } from '../content';
 import { BOX_TIERS, VARIANTS } from '../content/types';
 import { SAVE_VERSION, type SaveState } from '../engine/state';
 
@@ -9,7 +11,7 @@ const isBool = (x: unknown): x is boolean => typeof x === 'boolean';
 const isStrArr = (x: unknown): boolean => Array.isArray(x) && x.every(isStr);
 
 function isCard(c: unknown): boolean {
-  return isObj(c) && isStr(c.id) && isStr(c.styleId) && (VARIANTS as readonly unknown[]).includes(c.variant)
+  return isObj(c) && isStr(c.id) && isStr(c.styleId) && getStyle(c.styleId) !== undefined && (VARIANTS as readonly unknown[]).includes(c.variant)
     && isNum(c.obtainedAt) && (c.serial === undefined || isNum(c.serial));
 }
 
@@ -21,7 +23,9 @@ export function validateSave(x: unknown): x is SaveState {
     && Array.isArray(x.cards) && x.cards.every(isCard)
     && isObj(pity) && Object.values(pity).every(isNum)
     && isObj(wall) && isNum(wall.unlocked) && isNum(wall.bank) && isNum(wall.lastTick)
-    && Array.isArray(wall.slots) && wall.slots.every(v => v === null || isStr(v))
+    && Number.isInteger(wall.unlocked)
+    && wall.unlocked >= ECONOMY.wall.initialSlots && wall.unlocked <= ECONOMY.wall.maxSlots
+    && Array.isArray(wall.slots) && wall.slots.length === ECONOMY.wall.maxSlots && wall.slots.every(v => v === null || isStr(v))
     && isObj(checkin) && (checkin.lastDate === null || isStr(checkin.lastDate)) && isNum(checkin.dayIndex)
     && isObj(daily) && isStr(daily.date) && isNum(daily.opened) && isNum(daily.collected) && isNum(daily.brokeDown)
     && isStrArr(daily.claimed)
