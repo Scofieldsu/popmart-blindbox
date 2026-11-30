@@ -2,9 +2,9 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片，把喜欢的卡摆上展示墙产出爪爪币。
 
-> **开发中。** 第 1 阶段（游戏逻辑）和第 2 阶段（卡面渲染）已完成，还没有可玩的界面。「卡面画廊」一节是实机渲染截图；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1 阶段（游戏逻辑）和第 2 阶段（卡面渲染）已完成，还没有可玩的界面。「卡面画廊」一节是程序实际渲染的截图（桌面 Chrome 里的开发画廊，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
 
-## 卡面画廊（实机渲染）
+## 卡面画廊（程序实际渲染，桌面 Chrome 里的开发画廊）
 
 第 2 阶段的成果：卡面用 Canvas 画成静态图，再在上面叠反光、镭射、折射纹、金箔流光和毛发视差几层动态效果，跟着鼠标、陀螺仪或自动摆动倾斜。照片暂时用设计稿里的 AI 图；暹罗猫系列还没有照片，显示系列色占位。
 
@@ -56,7 +56,7 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 1 | 工程脚手架和全部游戏逻辑（抽卡、图鉴、展示墙经济、签到和任务、存档），122 个单测 | 已完成 |
-| 2 | 卡面渲染：Canvas 绘制各版本卡面和卡背，反光、折射、金箔、毛发等效果层，开发画廊；新增 144 个单测（现共 266 个）、18 个截图测试 | 已完成 |
+| 2 | 卡面渲染：Canvas 绘制各版本卡面和卡背，反光、折射、金箔、毛发等效果层，开发画廊；新增 151 个单测（现共 273 个）、16 张卡面截图比对 + 2 项检查 | 已完成 |
 | 3 | 3D 开盒：三档盒子的 three.js 场景，不支持 WebGL 时降级为 2D 翻卡 | 未开始 |
 | 4 | 界面：Preact 各页面接上游戏逻辑，浏览器里可玩 | 未开始 |
 | 5 | 3D 展示墙 | 未开始 |
@@ -83,6 +83,19 @@ npm run dev                 # 浏览器预览；卡面画廊在 /dev/gallery.htm
 npm run test:visual         # 卡面截图测试（需要本机装有 Chrome）
 npm run test:visual:update  # 有意改了卡面后重拍基准图
 npm run build               # 类型检查 + 构建到 dist/
+```
+
+本平台还没有基准图时（`tests/visual/__screenshots__/{平台}/`），`npm run test:visual` 第一次运行会写入基准图并报失败；看过图确认没问题后，再运行一次（或运行 `npm run test:visual:update`）。
+
+重新生成 README 里的画廊图 `docs/images/gallery.jpg`（PowerShell；先在 5199 端口起 Vite，等所有卡都画好再截图，拍完关掉服务）：
+
+```powershell
+$server = Start-Process npx.cmd -ArgumentList 'vite', '--port', '5199', '--strictPort' -PassThru -WindowStyle Hidden
+for ($i = 0; $i -lt 60; $i++) {
+  try { Invoke-WebRequest http://localhost:5199/dev/gallery.html -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+}
+npx playwright screenshot --channel chrome --viewport-size "1240, 660" --wait-for-selector "[data-all-ready='true']" "http://localhost:5199/dev/gallery.html?view=readme" docs/images/gallery.jpg
+taskkill /PID $server.Id /T /F
 ```
 
 ## 目录结构

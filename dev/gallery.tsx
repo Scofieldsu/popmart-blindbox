@@ -153,7 +153,7 @@ function ShotView({ id }: { id: string }) {
 /** ?view=readme：README 展示图，两行六张，每张光点稍有不同 */
 function ReadmeSheet() {
   const ref = useRef<HTMLDivElement>(null);
-  // 所有卡都画好后给容器打上 data-all-ready，截图命令等这个属性，不会只等到第一张
+  // 所有卡都画好后给容器打上 data-all-ready，截图命令等这个属性，不会只等到第一张（完整命令见 README「本地开发」）
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
