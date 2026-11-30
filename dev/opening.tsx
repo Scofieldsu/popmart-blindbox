@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { setAssetResolver } from '../src/cards/assets';
 import { backFace } from '../src/cards/face';
+import { waitForCardFonts } from '../src/cards/fonts';
 import { getCardFace, type FaceArt } from '../src/cards/render';
 import { SERIES } from '../src/content';
 import { BOX_TIERS, type BoxTier, type Rarity, type Series } from '../src/content/types';
@@ -41,6 +42,8 @@ function Lab() {
   const host = useRef<HTMLDivElement>(null);
   const stageRef = useRef<OpeningStage | null>(null);
   const runRef = useRef<OpeningRun | null>(null);
+  /** 每点一次「开盒」加一；等卡面期间又点了一次，前一次就作废 */
+  const playRef = useRef(0);
   const startRef = useRef(0);
   const [seriesId, setSeriesId] = useState('cat-orange');
   const [tier, setTier] = useState<BoxTier>('deluxe');
@@ -59,12 +62,15 @@ function Lab() {
     window.__openingLab = { stage };
     setMode(stage.mode);
     return () => {
+      runRef.current = null;
       stage.dispose();
       stageRef.current = null;
+      if (window.__openingLab?.stage === stage) window.__openingLab = undefined;
     };
   }, [force2d]);
 
   useEffect(() => {
+    runRef.current = null;
     stageRef.current?.setBox(tier, toSeries(series));
     stageRef.current?.setPaused(paused);
   }, [tier, seriesId, force2d]);
@@ -80,12 +86,22 @@ function Lab() {
   async function play() {
     const stage = stageRef.current;
     if (!stage) return;
+    const token = ++playRef.current;
     const art = await faces(seriesId, tier, rarity);
+    if (stageRef.current !== stage || playRef.current !== token) return;
     setLog([]);
     startRef.current = performance.now();
     const run = stage.playOpening({ tier, rarity, series: toSeries(series), ...art, resultTitle: labTitle(seriesId, rarity), onCue: c => note(c) });
     runRef.current = run;
-    void run.done.then(() => note('done'));
+    // 被重置、换盒子、下一次开盒打断时 done 也会完成，这些不记
+    void run.done.then(() => {
+      if (runRef.current === run) note('done');
+    });
+  }
+
+  function resetStage() {
+    runRef.current = null;
+    stageRef.current?.reset();
   }
 
   function loseContext() {
@@ -120,7 +136,7 @@ function Lab() {
         <div class="lab-buttons">
           <button type="button" onClick={() => void play()}>开盒</button>
           <button type="button" onClick={() => runRef.current?.skip()}>跳过</button>
-          <button type="button" onClick={() => stageRef.current?.reset()}>重置</button>
+          <button type="button" onClick={resetStage}>重置</button>
           <button type="button" onClick={loseContext} disabled={mode !== 'webgl'}>模拟 WebGL 上下文丢失</button>
         </div>
         <label>
@@ -149,25 +165,35 @@ function Frame({ spec, id, onReady }: { spec: ShotSpec; id?: string; onReady?: (
     window.__openingLab = { stage };
     let alive = true;
     void (async () => {
-      const series = toSeries(seriesOf(SHOT_SERIES));
-      if (spec.rarity === null || spec.tau === null) {
-        stage.renderFrame({ tier: spec.tier, series });
-      } else {
-        const art = await faces(SHOT_SERIES, spec.tier, spec.rarity);
-        await document.fonts.ready;
+      try {
+        const series = toSeries(seriesOf(SHOT_SERIES));
+        // 盒面的字画进贴图后不再重画，待机帧也要先等字体
+        await waitForCardFonts();
         if (!alive) return;
-        stage.renderFrame({ tier: spec.tier, rarity: spec.rarity, series, ...art, resultTitle: labTitle(SHOT_SERIES, spec.rarity), tau: spec.tau });
+        if (spec.rarity === null || spec.tau === null) {
+          stage.renderFrame({ tier: spec.tier, series });
+        } else {
+          const art = await faces(SHOT_SERIES, spec.tier, spec.rarity);
+          await document.fonts.ready;
+          if (!alive) return;
+          stage.renderFrame({ tier: spec.tier, rarity: spec.rarity, series, ...art, resultTitle: labTitle(SHOT_SERIES, spec.rarity), tau: spec.tau });
+        }
+        // 等这一帧真正显示出来
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (!alive) return;
+          el.dataset.ready = 'true';
+          onReady?.();
+        }));
+      } catch (e) {
+        // 截图测试看到 data-error 就知道失败原因，不用干等超时
+        if (alive) el.dataset.error = String(e);
+        throw e;
       }
-      // 等这一帧真正显示出来
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!alive) return;
-        el.dataset.ready = 'true';
-        onReady?.();
-      }));
     })();
     return () => {
       alive = false;
       stage.dispose();
+      if (window.__openingLab?.stage === stage) window.__openingLab = undefined;
     };
   }, []);
   return <div id={id} class="lab-frame" ref={host} />;
