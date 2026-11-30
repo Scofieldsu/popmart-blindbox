@@ -1,0 +1,213 @@
+import type { BoxTier } from '../../content/types';
+import type { FrameInput, ImplRun, StageImpl } from './impl';
+import type { Tick } from './loop';
+import type { Overlay, OverlayState } from './overlay';
+import { CueTracker, FRAME_SEED, MAX_STEP, TAU_DONE, TAU_FLASH, frameTime } from './timeline';
+import type { IdleFrame, OpeningCue, OpeningOptions, OpeningParams, OpeningRun, OpeningSeries, OpeningStage, RunFrame, ScreenRect, StageMode } from './types';
+
+export interface ImplOptions {
+  pixelRatioCap: number;
+}
+
+/** 舞台用到的外部能力；createOpeningStage 给浏览器实现，测试给假的 */
+export interface StageDeps {
+  /** 建 WebGL 实现；不支持 WebGL 时返回 null。onLost 在 WebGL 上下文丢失时调用 */
+  createWebGL(host: HTMLElement, options: ImplOptions, onLost: () => void): StageImpl | null;
+  createFallback(host: HTMLElement, options: ImplOptions): StageImpl;
+  createOverlay(host: HTMLElement): Overlay;
+  createLoop(host: HTMLElement, tick: Tick): { setPaused(paused: boolean): void; dispose(): void };
+  /** 订阅舞台尺寸（CSS 像素），立刻回调一次；返回取消订阅 */
+  watchSize(host: HTMLElement, onResize: (width: number, height: number) => void): () => void;
+}
+
+interface ActiveRun {
+  params: OpeningParams;
+  impl: ImplRun;
+  tau: number;
+  tracker: CueTracker;
+  finish: () => void;
+  finished: boolean;
+}
+
+/** 截图帧：画好后渲染循环不再画，尺寸变了就重画同一帧 */
+interface FrozenFrame {
+  frame: FrameInput;
+  overlay: OverlayState | null;
+}
+
+const sameSeries = (a: OpeningSeries, b: OpeningSeries) => a.name === b.name && a.color === b.color && a.colorDark === b.colorDark;
+
+/**
+ * 开盒舞台的外壳：时钟、开盒的 τ、触感时刻、done 都在这里，渲染实现只按给定的帧画。
+ * WebGL 上下文丢失时换成 2D 实现，把盒子和这次开盒原样交过去，τ 和已经发过的触感时刻都不变
+ */
+export function createStage(host: HTMLElement, options: OpeningOptions, deps: StageDeps): OpeningStage {
+  const random = options.random ?? Math.random;
+  const implOptions: ImplOptions = { pixelRatioCap: options.pixelRatioCap ?? 2 };
+  const phase = random() * 6;
+  host.classList.add('mzo-stage');
+
+  let impl: StageImpl = (!options.forceFallback && deps.createWebGL(host, implOptions, contextLost)) || deps.createFallback(host, implOptions);
+  const overlay = deps.createOverlay(host);
+  let box: { tier: BoxTier; series: OpeningSeries } | null = null;
+  let active: ActiveRun | null = null;
+  let frozen: FrozenFrame | null = null;
+  /** 截图帧的开盒参数（上下文丢失后要交给新的实现） */
+  let frozenRun: ImplRun | null = null;
+  let size = { width: 0, height: 0 };
+  let time = 0;
+  let disposed = false;
+
+  const loop = deps.createLoop(host, tick);
+  const unwatch = deps.watchSize(host, (width, height) => {
+    size = { width, height };
+    impl.resize(width, height);
+    if (frozen) drawFrozen();
+  });
+
+  function ensureBox(tier: BoxTier, series: OpeningSeries): void {
+    if (box && box.tier === tier && sameSeries(box.series, series)) return;
+    box = { tier, series };
+    impl.setBox(tier, series);
+  }
+
+  function emit(run: ActiveRun, cues: OpeningCue[]): void {
+    for (const cue of cues) run.params.onCue?.(cue);
+  }
+
+  function finishRun(run: ActiveRun): void {
+    if (run.finished) return;
+    run.finished = true;
+    run.finish();
+  }
+
+  /** 结束当前开盒（done 照样完成），收起卡片 */
+  function endRun(): void {
+    if (!active) return;
+    finishRun(active);
+    active = null;
+    impl.clearRun();
+  }
+
+  /** 离开截图帧：渲染循环接着画，截图帧的卡片收起 */
+  function unfreeze(): void {
+    frozen = null;
+    if (frozenRun) {
+      frozenRun = null;
+      impl.clearRun();
+    }
+  }
+
+  function overlayState(): OverlayState | null {
+    return active ? { tau: active.tau, rarity: active.params.rarity, title: active.params.resultTitle } : null;
+  }
+
+  function draw(): void {
+    impl.render({ time, phase, tau: active?.tau ?? null });
+    overlay.update(overlayState());
+  }
+
+  function drawFrozen(): void {
+    if (!frozen) return;
+    impl.render(frozen.frame);
+    overlay.update(frozen.overlay);
+  }
+
+  function tick(dt: number, now: number): void {
+    if (disposed || frozen) return;
+    time = now / 1000;
+    const run = active;
+    if (run) {
+      run.tau += Math.min(dt, MAX_STEP);
+      emit(run, run.tracker.advance(run.tau));
+      if (active === run && run.tau >= TAU_DONE) finishRun(run);
+    }
+    if (!disposed && !frozen) draw();
+  }
+
+  function contextLost(): void {
+    if (disposed || impl.mode === '2d') return;
+    const lost = impl;
+    impl = deps.createFallback(host, implOptions);
+    lost.dispose();
+    impl.resize(size.width, size.height);
+    if (box) impl.setBox(box.tier, box.series);
+    const run = active?.impl ?? frozenRun;
+    if (run) impl.startRun(run);
+    drawFrozen();
+  }
+
+  function skip(run: ActiveRun): void {
+    if (disposed || run !== active || run.tau >= TAU_FLASH) return;
+    run.tau = TAU_FLASH;
+    emit(run, run.tracker.skipTo(TAU_FLASH));
+  }
+
+  return {
+    get mode(): StageMode {
+      return impl.mode;
+    },
+    setBox(tier, series) {
+      if (disposed) return;
+      endRun();
+      unfreeze();
+      ensureBox(tier, series);
+    },
+    playOpening(params): OpeningRun {
+      if (disposed) return { done: Promise.resolve(), skip() {} };
+      endRun();
+      unfreeze();
+      ensureBox(params.tier, params.series);
+      const implRun: ImplRun = {
+        tier: params.tier,
+        rarity: params.rarity,
+        series: params.series,
+        cardFront: params.cardFront,
+        cardBack: params.cardBack,
+        seed: Math.floor(random() * 1e6),
+      };
+      impl.startRun(implRun);
+      let finish!: () => void;
+      const done = new Promise<void>(resolve => (finish = resolve));
+      const run: ActiveRun = { params, impl: implRun, tau: 0, tracker: new CueTracker(params.tier), finish, finished: false };
+      active = run;
+      emit(run, run.tracker.advance(0));
+      return { done, skip: () => skip(run) };
+    },
+    reset() {
+      if (disposed) return;
+      endRun();
+      unfreeze();
+    },
+    setPaused(paused) {
+      if (!disposed) loop.setPaused(paused);
+    },
+    renderFrame(frame: IdleFrame | RunFrame) {
+      if (disposed) return;
+      endRun();
+      ensureBox(frame.tier, frame.series);
+      if ('tau' in frame) {
+        frozenRun = { tier: frame.tier, rarity: frame.rarity, series: frame.series, cardFront: frame.cardFront, cardBack: frame.cardBack, seed: FRAME_SEED };
+        impl.startRun(frozenRun);
+        frozen = { frame: { time: frameTime(frame.tau, frame.time), phase: 0, tau: frame.tau }, overlay: { tau: frame.tau, rarity: frame.rarity, title: frame.resultTitle } };
+      } else {
+        unfreeze();
+        frozen = { frame: { time: frameTime(null, frame.time), phase: 0, tau: null }, overlay: null };
+      }
+      drawFrozen();
+    },
+    debugCardRect(): ScreenRect | null {
+      return disposed ? null : impl.cardRect();
+    },
+    dispose() {
+      if (disposed) return;
+      endRun();
+      disposed = true;
+      loop.dispose();
+      unwatch();
+      overlay.dispose();
+      impl.dispose();
+      host.classList.remove('mzo-stage');
+    },
+  };
+}
