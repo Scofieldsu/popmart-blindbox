@@ -4,8 +4,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [preact()],
   optimizeDeps: {
-    // 画廊是第二个页面：启动时一起扫描它的依赖，免得第一次打开画廊时依赖重新预构建、页面整体刷新
-    entries: ['index.html', 'dev/gallery.html'],
+    // 画廊和开盒实验室也是入口：启动时一起扫描它们的依赖，免得第一次打开时依赖重新预构建、页面整体刷新
+    entries: ['index.html', 'dev/gallery.html', 'dev/opening.html'],
   },
   test: {
     include: ['tests/**/*.test.ts'],
