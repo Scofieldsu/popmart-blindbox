@@ -5,7 +5,7 @@ import { TAU_FLASH, smooth } from './timeline';
 
 /** 一团粒子最多几颗 */
 export const BURST_SIZE = 260;
-/** 粒子下落的重力（世界单位 / 秒²） */
+/** 粒子下落的系数：下落距离 = GRAVITY · dt²（没有 ½），所以等效加速度是 2 × GRAVITY；不是以 世界单位 / 秒² 为单位的加速度 */
 export const GRAVITY = 1.9;
 /** 一团粒子从炸开到消失的时长 */
 export const BURST_LIFE = 2.2;

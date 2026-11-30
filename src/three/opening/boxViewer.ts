@@ -11,7 +11,7 @@ import { PEDESTAL_H, buildTier, type TierModel } from './tiers';
 import { CARD_REST, beam, beamSpin, boxShake, cardPose, halo, idleSway, innerLight, sceneDim, seamGlow } from './timeline';
 import type { OpeningSeries, ScreenRect } from './types';
 
-/** WebGL2 上下文的参数（同 three 的默认值，另开抗锯齿） */
+/** WebGL2 上下文的参数：和 three 的默认值基本一致，但 three 默认 alpha: true，这里用 alpha: false（舞台背景不透明），另开抗锯齿 */
 const CONTEXT: WebGLContextAttributes = { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' };
 
 /**

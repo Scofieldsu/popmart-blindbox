@@ -65,7 +65,7 @@
 |---|---|---|
 | 1 | 工程脚手架和全部游戏逻辑（抽卡、图鉴、展示墙经济、签到和任务、存档），122 个单测 | 已完成 |
 | 2 | 卡面渲染：Canvas 绘制各版本卡面和卡背，反光、折射、金箔、毛发等效果层，开发画廊；新增 151 个单测（现共 273 个）、16 张卡面截图比对 + 2 项检查 | 已完成 |
-| 3 | 3D 开盒：三档盒子的 three.js 场景（光柱、粒子、卡片翻面），不支持 WebGL 或上下文丢失时降级为 2D，开盒实验室；新增 169 个单测（现共 442 个）、43 张开盒截图比对 + 3 项检查 | 已完成 |
+| 3 | 3D 开盒：三档盒子的 three.js 场景（光柱、粒子、卡片翻面），不支持 WebGL 或上下文丢失时降级为 2D，开盒实验室；新增 173 个单测（现共 446 个）、43 张开盒截图比对 + 3 项检查 | 已完成 |
 | 4 | 界面：Preact 各页面接上游戏逻辑，浏览器里可玩 | 未开始 |
 | 5 | 3D 展示墙 | 未开始 |
 | 6 | 内容生产：全部款式图、毛发图、字体子集 | 未开始 |
@@ -97,21 +97,21 @@ npm run build               # 类型检查 + 构建到 dist/
 
 截图测试默认在 5199 端口起 Vite，端口已经被占着时会直接复用那个服务器（可能是另一份检出）。同时开着别的开发服务器时换一个端口：PowerShell 里先 `$env:MZ_VISUAL_PORT = 5287`，再运行上面的命令。
 
-重新生成 README 里的画廊图 `docs/images/gallery.jpg`（PowerShell；先在 5199 端口起 Vite，等所有卡都画好再截图，拍完关掉服务）：
+重新生成 README 里的画廊图 `docs/images/gallery.jpg`（PowerShell；先在 5288 端口起 Vite，等所有卡都画好再截图，拍完关掉服务）：
 
 ```powershell
-$server = Start-Process npx.cmd -ArgumentList 'vite', '--port', '5199', '--strictPort' -PassThru -WindowStyle Hidden
+$server = Start-Process npx.cmd -ArgumentList 'vite', '--port', '5288', '--strictPort' -PassThru -WindowStyle Hidden
 for ($i = 0; $i -lt 60; $i++) {
-  try { Invoke-WebRequest http://localhost:5199/dev/gallery.html -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+  try { Invoke-WebRequest http://localhost:5288/dev/gallery.html -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }
 }
-npx playwright screenshot --channel chrome --viewport-size "1240, 660" --wait-for-selector "[data-all-ready='true']" "http://localhost:5199/dev/gallery.html?view=readme" docs/images/gallery.jpg
+npx playwright screenshot --channel chrome --viewport-size "1240, 660" --wait-for-selector "[data-all-ready='true']" "http://localhost:5288/dev/gallery.html?view=readme" docs/images/gallery.jpg
 taskkill /PID $server.Id /T /F
 ```
 
-开盒动画图 `docs/images/opening.jpg` 同理（`$port` 换成没被占用的端口）：
+开盒动画图 `docs/images/opening.jpg` 同理（用 5288 端口，被占用时把 `$port` 换成别的）：
 
 ```powershell
-$port = 5199
+$port = 5288
 $server = Start-Process npx.cmd -ArgumentList 'vite', '--port', $port, '--strictPort' -PassThru -WindowStyle Hidden
 for ($i = 0; $i -lt 60; $i++) {
   try { Invoke-WebRequest "http://localhost:$port/dev/opening.html" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }

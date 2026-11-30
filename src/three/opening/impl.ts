@@ -21,7 +21,7 @@ export interface FrameInput {
 
 /**
  * 渲染实现（WebGL 或 2D 降级）：只管按给定的帧画出来，不管时钟、触感时刻和 done。
- * 舞台负责调用顺序：setBox → startRun / clearRun → render
+ * 舞台负责调用顺序：setBox → startRun / clearRun → render；但舞台的 tick 可能在第一次 setBox 之前就调用 render，所以 render 在没有盒子时什么都不画
  */
 export interface StageImpl {
   readonly mode: StageMode;

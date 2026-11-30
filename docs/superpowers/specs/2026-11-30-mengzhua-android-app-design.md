@@ -298,7 +298,7 @@ popmart-blindbox/
 - **engine/** 只依赖 `content/` 和 `config/`。时间（`now`）和随机源（`rng`）通过 `ctx` 传入，便于测试。
 - **save/** 只负责把 `SaveState` 存取到 Capacitor Preferences（浏览器开发时退化为 localStorage），以及校验和版本迁移。
 - **cards/** 输入卡片实例，输出卡面图和带效果的组件。只能 import `content/`、`config/economy.ts`（只用 `ECONOMY.serialMax`）、`engine/state.ts` 里的类型（只能 `import type`）、`preact` 和 `preact/hooks`；由 `tests/cards-boundary.test.ts` 检查。`src/` 下任何文件都不 import `dev/`（开发画廊），同一个测试也检查。
-- **three/** 只接收卡面图和动画参数，不读存档。开盒模块接口：`playOpening({ tier, rarity, series: { name, color }, cardFront, cardBack, resultTitle }) → { done: Promise<void>, skip(): void }`。`skip()` 把动画直接跳到 τ = 2.97（翻面闪爆）。
+- **three/** 只接收卡面图和动画参数，不读存档。开盒模块通过舞台对象提供：`createOpeningStage(host, options)` 返回带 `mode`（`'webgl'` / `'2d'`）、`setBox`、`playOpening`、`reset`、`setPaused`、`renderFrame`、`dispose` 的对象（另有开发页用的 `debugCardRect`）。`playOpening({ tier, rarity, series: { name, color, colorDark }, cardFront, cardBack, resultTitle, onCue? }) → { done: Promise<void>, skip(): void }`；`colorDark` 是普通盒的问号和盖侧字用的系列深色。`onCue(cue)` 是震动等触感的时刻回调，每次开盒每个最多一次：`shake`（τ 0）、`unlock`（τ 0.5，只有豪华盒）、`flash`（τ 2.97）。`skip()` 把动画直接跳到 τ = 2.97（翻面闪爆）并补发 `flash`。
 - **ui/** 通过 `store.ts` 调用 `engine/actions.ts`，拿到新状态后交给 `save/` 存档，再刷新界面。
 
 ### 8.4 存档结构

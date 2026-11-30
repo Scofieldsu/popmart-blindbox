@@ -83,7 +83,7 @@ export function deluxeOpen(tau: number, time: number): DeluxePose {
 /** 金粉颗数 */
 export const AURA_COUNT = 46;
 
-/** 第 i 颗金粉在 time 时的位置（相对箱身底面中心）：绕着盒子转、上下浮 */
+/** 第 i 颗金粉在 time 时的位置（相对豪华盒的 group g：它比模型根节点高 FT = 0.07）：绕着盒子转、上下浮 */
 export function auraPoint(i: number, time: number): [number, number, number] {
   const a = time * (0.35 + (i % 5) * 0.04) + i * 2.399;
   const r = 0.95 + 0.15 * Math.sin(time * 0.7 + i);

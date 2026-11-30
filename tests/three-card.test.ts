@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { FaceArt } from '../src/cards/render';
 import type { Rarity } from '../src/content/types';
 import { BURST_LIFE, BURST_SIZE, Burst, GRAVITY, burstOpacity, burstSpecs, particles } from '../src/three/opening/burst';
-import { CARD_SIZE, Card3D, HOLO_OPACITY, cardRadius, roundedRectGeometry } from '../src/three/opening/card3d';
+import { CARD_W } from '../src/cards/layout';
+import { CARD_SIZE, Card3D, FACE_LAYOUT_W, HOLO_OPACITY, cardRadius, roundedRectGeometry } from '../src/three/opening/card3d';
 import { cardPose, holoOffset } from '../src/three/opening/timeline';
 
 /** 假卡面：画布一被拿去画就报错（开盒只能读卡面画布，不能在上面画） */
@@ -86,6 +87,20 @@ describe('两团粒子', () => {
     b.update(3);
     expect(b.points.visible).toBe(false);
   });
+
+  it('dispose 释放自己的几何体和材质；共用的火花贴图不动', () => {
+    const spark = new THREE.Texture();
+    const b = new Burst(spark);
+    const disposed = new Set<unknown>();
+    const watch = (x: THREE.EventDispatcher<{ dispose: object }>) => x.addEventListener('dispose', () => disposed.add(x));
+    watch(b.points.geometry);
+    watch(b.points.material as THREE.Material);
+    watch(spark);
+    b.dispose();
+    expect(disposed.has(b.points.geometry)).toBe(true);
+    expect(disposed.has(b.points.material)).toBe(true);
+    expect(disposed.has(spark)).toBe(false);
+  });
 });
 
 describe('开盒里的卡片', () => {
@@ -135,6 +150,35 @@ describe('开盒里的卡片', () => {
     expect((edge.material[1] as THREE.MeshStandardMaterial).metalness).toBe(1);
     expect((thick.group.getObjectByName('front') as THREE.Mesh).position.z).toBeCloseTo(0.008, 10);
     expect((card('n').group.getObjectByName('front') as THREE.Mesh).position.z).toBeCloseTo(0.004, 10);
+  });
+
+  it('卡面材质 alphaTest 0.5（圆角外透明）；镭射罩透明且不写深度', () => {
+    const c = card('sp', art(31), art(31), holo());
+    for (const name of ['front', 'back']) {
+      const m = (c.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material;
+      expect(m.alphaTest, name).toBe(0.5);
+    }
+    const h = (c.group.getObjectByName('holo') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material;
+    expect(h.transparent).toBe(true);
+    expect(h.depthWrite).toBe(false);
+  });
+
+  it('厚边几何体的材质分组：端面 → 0 号（隐藏），侧面 → 1 号（金色）', () => {
+    const edge = card('r', art(31, true), art(31, true)).group.getObjectByName('edge') as THREE.Mesh<THREE.ExtrudeGeometry, THREE.Material[]>;
+    const { groups } = edge.geometry;
+    expect(groups).toHaveLength(2);
+    const [caps, sides] = groups;
+    expect(caps!.materialIndex).toBe(0);
+    expect(sides!.materialIndex).toBe(1);
+    expect(caps!.start).toBe(0);
+    expect(sides!.start).toBe(caps!.start + caps!.count);
+    expect(edge.material[0]!.visible).toBe(false);
+    expect(edge.material[1]!.visible).toBe(true);
+    expect((edge.material[1] as THREE.MeshStandardMaterial).color.getHexString()).toBe(new THREE.Color('#E8B64A').getHexString());
+  });
+
+  it('卡面排版宽度和 cards/layout 的 CARD_W 一致（src/three 不能 import cards/layout，这里守住）', () => {
+    expect(FACE_LAYOUT_W).toBe(CARD_W);
   });
 
   it('pose 摆上时间轴的姿态，镭射罩跟着卡片转角和时钟流动', () => {
