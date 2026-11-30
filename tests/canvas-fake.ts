@@ -18,9 +18,38 @@ export interface Call {
   args: unknown[];
 }
 
+/** 矩阵 [a, b, c, d, e, f]，同 canvas 的 setTransform 参数顺序 */
+export type Matrix = [number, number, number, number, number, number];
+
+/** 会被 save / restore 保存的那部分绘图状态（测试用来和默认值比较） */
+export interface DrawingState {
+  globalAlpha: number;
+  globalCompositeOperation: string;
+  filter: string;
+  shadowBlur: number;
+  shadowColor: string;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
+  /** 当前变换矩阵；假 context 只跟踪 translate / rotate / scale / transform / setTransform / resetTransform */
+  transform: Matrix;
+}
+
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+
+/** 新建 canvas 时的绘图状态 */
+export const DEFAULT_DRAWING_STATE: Readonly<DrawingState> = {
+  globalAlpha: 1, globalCompositeOperation: 'source-over', filter: 'none',
+  shadowBlur: 0, shadowColor: 'rgba(0, 0, 0, 0)', shadowOffsetX: 0, shadowOffsetY: 0,
+  transform: IDENTITY,
+};
+
 export interface FakeContext {
   ctx: CanvasRenderingContext2D;
   calls: Call[];
+  /** 当前 save 栈深度（save 没配 restore 就大于 0） */
+  depth(): number;
+  /** 当前绘图状态的快照 */
+  drawState(): DrawingState;
   /** fillText 画过的文字（按顺序） */
   texts(): string[];
   /** drawImage 画过的图片源（按顺序） */
@@ -38,13 +67,39 @@ const DEFAULTS: Record<string, unknown> = {
 export function fakeContext(): FakeContext {
   const calls: Call[] = [];
   let state: Record<string, unknown> = { ...DEFAULTS };
-  const stack: Record<string, unknown>[] = [];
+  const stack: { state: Record<string, unknown>; matrix: Matrix }[] = [];
+  let matrix: Matrix = [...IDENTITY];
+  /** 当前矩阵右乘 m（和 canvas 一致：新变换作用在局部坐标上） */
+  const multiply = (m: Matrix) => {
+    const [a, b, c, d, e, f] = matrix;
+    matrix = [
+      a * m[0] + c * m[1], b * m[0] + d * m[1],
+      a * m[2] + c * m[3], b * m[2] + d * m[3],
+      a * m[4] + c * m[5] + e, b * m[4] + d * m[5] + f,
+    ];
+  };
+  const nums = (args: unknown[]) => args.map(Number);
   const gradient = () => ({
     addColorStop: (offset: number, color: string) => { calls.push({ op: 'addColorStop', args: [offset, color] }); },
   });
   const special: Record<string, (...args: unknown[]) => unknown> = {
-    save: () => { stack.push({ ...state }); },
-    restore: () => { state = stack.pop() ?? state; },
+    save: () => { stack.push({ state: { ...state }, matrix: [...matrix] }); },
+    restore: () => {
+      const top = stack.pop();
+      if (!top) throw new Error('restore() 没有对应的 save()：save 栈已空');
+      state = top.state;
+      matrix = top.matrix;
+    },
+    translate: (x, y) => { multiply([1, 0, 0, 1, Number(x), Number(y)]); },
+    scale: (x, y) => { multiply([Number(x), 0, 0, Number(y), 0, 0]); },
+    rotate: (angle) => {
+      const cos = Math.cos(Number(angle));
+      const sin = Math.sin(Number(angle));
+      multiply([cos, sin, -sin, cos, 0, 0]);
+    },
+    transform: (...args) => { multiply(nums(args) as Matrix); },
+    setTransform: (...args) => { matrix = nums(args) as Matrix; },
+    resetTransform: () => { matrix = [...IDENTITY]; },
     measureText: (t: unknown) => {
       const px = /(\d+(?:\.\d+)?)px/.exec(String(state.font));
       return { width: [...String(t)].length * (px ? Number(px[1]) : 10) };
@@ -73,6 +128,17 @@ export function fakeContext(): FakeContext {
   return {
     ctx,
     calls,
+    depth: () => stack.length,
+    drawState: () => ({
+      globalAlpha: state.globalAlpha as number,
+      globalCompositeOperation: state.globalCompositeOperation as string,
+      filter: state.filter as string,
+      shadowBlur: state.shadowBlur as number,
+      shadowColor: state.shadowColor as string,
+      shadowOffsetX: state.shadowOffsetX as number,
+      shadowOffsetY: state.shadowOffsetY as number,
+      transform: [...matrix] as Matrix,
+    }),
     texts: () => calls.filter(c => c.op === 'fillText').map(c => String(c.args[0])),
     images: () => calls.filter(c => c.op === 'drawImage').map(c => c.args[0]),
   };
