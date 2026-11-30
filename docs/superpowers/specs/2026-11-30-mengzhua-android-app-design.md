@@ -346,7 +346,7 @@ interface SaveState {
 | 开盒中途退出 | 结果已在动画前入库存档，重开 App 后卡在图鉴里，不丢不重复 |
 | WebGL 不可用或中途上下文丢失 | 开盒降级为 2D 翻卡动画；展示墙降级为 CSS 网格版（同 `screens-v1.html` 布局） |
 | 图片加载失败 | 卡面用系列色占位底 + 款式名 |
-| WebView 版本过低（缺少卡面依赖的特性：容器查询单位 `CSS.supports('width: 1cqw')`；`@property` `'registerProperty' in CSS`；`mask-composite` `CSS.supports('mask-composite: exclude') \|\| CSS.supports('-webkit-mask-composite: xor')`；Canvas `'createConicGradient' in CanvasRenderingContext2D.prototype`，缺它时隐藏款、锁定、闪耀、至尊 1/1 的卡面都画不出来） | 启动时检测，提示更新「Android System WebView」。检测本身在第 4 阶段实现；第 4 阶段界面如用到 `color-mix` 等新特性再加进清单（卡面代码没有用，`src/cards/color.ts` 在 JS 里混色） |
+| WebView 版本过低（缺少卡面依赖的特性：容器查询单位 `CSS.supports('width: 1cqw')`；`@property` `'registerProperty' in CSS`；`mask-composite` `CSS.supports('mask-composite: exclude') \|\| CSS.supports('-webkit-mask-composite: xor')`；Canvas `'createConicGradient' in CanvasRenderingContext2D.prototype`，缺它时隐藏款、锁定、闪耀、爪印签名卡、至尊 1/1 的卡面都画不出来） | 启动时检测，提示更新「Android System WebView」。检测本身在第 4 阶段实现；第 4 阶段界面如用到 `color-mix` 等新特性再加进清单（卡面代码没有用，`src/cards/color.ts` 在 JS 里混色） |
 
 ## 10. 测试
 
