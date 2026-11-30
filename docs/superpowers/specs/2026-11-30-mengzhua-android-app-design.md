@@ -264,7 +264,7 @@ tick(now):
 - Vite + TypeScript；界面用 Preact。
 - three.js：开盒 3D 场景、展示墙 3D 场景。
 - Capacitor：打包 Android；插件 Preferences（存档）、Haptics（震动）、App（前后台事件）、Status Bar。仅竖屏。
-- 测试：Vitest（逻辑单测）、Playwright + Chromium（截图测试）。
+- 测试：Vitest（逻辑单测）、Playwright（截图测试，用本机装的 Chrome，`channel: 'chrome'`）。
 
 ### 8.2 目录结构
 
@@ -283,7 +283,7 @@ popmart-blindbox/
       collection.ts    图鉴进度、集齐判定、重复判定、分解
       actions.ts       对外动作：每个动作 (state, 参数, ctx) → { state, events } 或错误
     save/              schema.ts、migrate.ts、storage.ts
-    cards/             paint/（每个变体一个绘制函数）、CardView.tsx、effects.css、tilt.ts
+    cards/             render.ts（画卡面 → FaceArt）、paint/（按版本分文件：back、daily、photo、shine、treasure、locked）、face.ts、layout.ts、text.ts、fonts.ts、color.ts、assets.ts、cache.ts、CardView.tsx、effects.css、tilt.ts、art-state.ts
     three/
       opening/         BoxViewer、tiers/（普通 / 精品 / 豪华）、burst、timeline、2D 降级
       wall/            WallScene
@@ -297,7 +297,7 @@ popmart-blindbox/
 
 - **engine/** 只依赖 `content/` 和 `config/`。时间（`now`）和随机源（`rng`）通过 `ctx` 传入，便于测试。
 - **save/** 只负责把 `SaveState` 存取到 Capacitor Preferences（浏览器开发时退化为 localStorage），以及校验和版本迁移。
-- **cards/** 只依赖 `content/`，输入卡片实例，输出卡面图和带效果的组件。
+- **cards/** 输入卡片实例，输出卡面图和带效果的组件。只能 import `content/`、`config/economy.ts`（只用 `ECONOMY.serialMax`）、`engine/state.ts` 里的类型（只能 `import type`）、`preact` 和 `preact/hooks`；由 `tests/cards-boundary.test.ts` 检查。`src/` 下任何文件都不 import `dev/`（开发画廊），同一个测试也检查。
 - **three/** 只接收卡面图和动画参数，不读存档。开盒模块接口：`playOpening({ tier, rarity, series: { name, color }, cardFront, cardBack, resultTitle }) → { done: Promise<void>, skip(): void }`。`skip()` 把动画直接跳到 τ = 2.97（翻面闪爆）。
 - **ui/** 通过 `store.ts` 调用 `engine/actions.ts`，拿到新状态后交给 `save/` 存档，再刷新界面。
 
@@ -346,7 +346,7 @@ interface SaveState {
 | 开盒中途退出 | 结果已在动画前入库存档，重开 App 后卡在图鉴里，不丢不重复 |
 | WebGL 不可用或中途上下文丢失 | 开盒降级为 2D 翻卡动画；展示墙降级为 CSS 网格版（同 `screens-v1.html` 布局） |
 | 图片加载失败 | 卡面用系列色占位底 + 款式名 |
-| WebView 版本过低（不支持 `@property`、`color-mix`、容器查询） | 启动时检测，提示更新「Android System WebView」 |
+| WebView 版本过低（缺少卡面依赖的特性：容器查询单位 `CSS.supports('width: 1cqw')`；`@property` `'registerProperty' in CSS`；`mask-composite` `CSS.supports('mask-composite: exclude') \|\| CSS.supports('-webkit-mask-composite: xor')`；Canvas `'createConicGradient' in CanvasRenderingContext2D.prototype`，缺它时隐藏款、锁定、闪耀、至尊 1/1 的卡面都画不出来） | 启动时检测，提示更新「Android System WebView」。检测本身在第 4 阶段实现；第 4 阶段界面如用到 `color-mix` 等新特性再加进清单（卡面代码没有用，`src/cards/color.ts` 在 JS 里混色） |
 
 ## 10. 测试
 
@@ -363,11 +363,12 @@ interface SaveState {
 - 集齐奖励：日常版 9/9、全版本 27/27 各只发一次。
 - 存档：损坏读备份、两者都坏新开局、版本迁移。
 
-### 10.2 截图测试（Playwright + Chromium）
+### 10.2 截图测试（Playwright + 本机 Chrome）
 
 - 开盒动画用固定 τ 截图（三档 × 三种稀有度，取 τ = 0.6 / 1.2 / 1.9 / 3.6）。
 - 每个卡面变体固定倾斜角截图。
 - 图鉴、详情、展示墙、任务页用固定存档截图。
+- 基准图按平台存放在 `tests/visual/__screenshots__/{platform}/`；没有本平台基准图时，第一次运行会写入基准图并报失败，看过图后再跑一次。
 
 ### 10.3 真机
 

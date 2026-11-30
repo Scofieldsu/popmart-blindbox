@@ -21,7 +21,7 @@
 - 缺图是正常路径：款式照片或毛发图加载失败时画「系列色渐变 + 款式名」占位，不抛错、不 `console.error`（设计文档 §9）。
 - 画布上的字统一用 `src/cards/fonts.ts` 的 `canvasFont` 拼字体串；画字前先 `await waitForCardFonts()`（`render.ts` 统一处理）。
 - 卡面画布是静态的，动态效果只在 DOM 层（`effects.css` + `CardView.tsx`）。第 3、5 阶段直接拿 `FaceArt.canvas` 当 three.js 贴图。
-- 设计文档 §9 的 WebView 要求：支持 `@property`、`color-mix`、容器查询。效果层可以用这些特性。
+- 设计文档 §9 的 WebView 要求：支持容器查询单位、`@property`、`mask-composite` 和 Canvas `createConicGradient`（`color-mix` 不在要求里，混色在 `src/cards/color.ts` 用 JS 做）。效果层可以用这些特性。
 - 测试命令：`npm test`（Vitest，只收集 `tests/**/*.test.ts`，排除 `tests/visual/**`）；类型检查 `npm run typecheck`；截图测试 `npm run test:visual`（Playwright，只跑 `tests/visual/*.spec.ts`，用本机 Chrome）。
 - 环境：Windows + PowerShell，Node 26、npm 11、TypeScript 7、Vite 8、Vitest 5。直接在 `main` 分支上提交（用户已同意）。
 
