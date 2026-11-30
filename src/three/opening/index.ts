@@ -1,4 +1,5 @@
 import './opening.css';
+import { createWebGLImpl } from './boxViewer';
 import { createFallbackImpl } from './fallback2d';
 import { RenderLoop } from './loop';
 import { createOverlay } from './overlay';
@@ -10,7 +11,7 @@ export type {
 } from './types';
 
 const browserDeps: StageDeps = {
-  createWebGL: () => null,
+  createWebGL: (host, o, onLost) => createWebGLImpl(host, o.pixelRatioCap, onLost),
   createFallback: (host, o) => createFallbackImpl(host, o.pixelRatioCap),
   createOverlay,
   createLoop: (host, tick) => new RenderLoop(host, tick),

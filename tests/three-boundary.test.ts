@@ -47,17 +47,20 @@ describe('3D 模块边界', () => {
   it('src/three 只依赖 three、自己、内容数据、mulberry32、卡面的 fonts / color 和卡面类型', () => {
     const bad: string[] = [];
     let total = 0;
+    let fromThree = 0;
     for (const [file, source] of Object.entries(files)) {
       for (const s of specifiers(source)) {
         total++;
         const target = resolve(file, s.spec);
+        if (target === 'three' || target.startsWith('three/')) fromThree++;
         if (!allowed(target, s)) bad.push(`${file} → ${s.spec} (${s.typeOnly ? 'type ' : ''}${s.names})`);
       }
     }
     expect(bad).toEqual([]);
     // 防空转：扫描必须真的看到了文件和 import，否则正则坏了也会"通过"
-    expect(Object.keys(files).length).toBeGreaterThanOrEqual(4);
-    expect(total).toBeGreaterThanOrEqual(6);
+    expect(Object.keys(files).length).toBeGreaterThanOrEqual(20);
+    expect(total).toBeGreaterThanOrEqual(80);
+    expect(fromThree).toBeGreaterThanOrEqual(10);
     // 每条语句都要被 IMPORT 认出来：名字中间的注释带引号或分号、缩进、from 后不空格都会让它整条漏掉
     for (const [file, source] of Object.entries(files)) {
       expect(specifiers(source).length, file).toBe(source.match(STATEMENT)?.length ?? 0);
