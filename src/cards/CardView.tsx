@@ -1,0 +1,229 @@
+import type { CSSProperties, JSX } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import './effects.css';
+import { faceKey, type CardFace } from './face';
+import { maskHole, pctRadius, pctRect, type Rect } from './layout';
+import { getCardFace, type FaceArt } from './render';
+import { idlePoint, phaseOf, pointFromOrientation, tiltFromPoint, tiltVars, type Point } from './tilt';
+
+export interface CardViewProps {
+  face: CardFace;
+  /** 背面；给了才能翻面 */
+  back?: CardFace;
+  flipped?: boolean;
+  /** 显示宽度（数字是像素）；不给就撑满父元素 */
+  width?: number | string;
+  /** 动态效果层，默认开；小缩略图可以关掉省性能 */
+  effects?: boolean;
+  /** 跟随指针倾斜 */
+  interactive?: boolean;
+  /** 没有指针输入时自动摆动 */
+  idle?: boolean;
+  /** 跟随陀螺仪 */
+  gyro?: boolean;
+  /** 固定光点（截图测试用）；给了就不再响应输入 */
+  fixedPoint?: Point;
+  onClick?: () => void;
+}
+
+type ArtState = FaceArt | 'loading' | 'error';
+
+const isArt = (s: ArtState | null): s is FaceArt => s !== null && typeof s === 'object';
+
+function useFaceArt(face: CardFace | undefined): ArtState | null {
+  const key = face ? faceKey(face) : null;
+  const [state, setState] = useState<ArtState | null>(face ? 'loading' : null);
+  useEffect(() => {
+    if (!face) {
+      setState(null);
+      return;
+    }
+    let alive = true;
+    setState('loading');
+    getCardFace(face).then(
+      art => {
+        if (alive) setState(art);
+      },
+      err => {
+        console.error('卡面绘制失败', err);
+        if (alive) setState('error');
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return state;
+}
+
+interface TiltOptions {
+  key: string;
+  interactive: boolean;
+  idle: boolean;
+  gyro: boolean;
+  fixedPoint?: Point;
+}
+
+/** 把倾斜写成根元素上的 CSS 变量：固定光点 > 指针 > 陀螺仪 > 自动摆动 > 居中 */
+function useTilt(ref: { current: HTMLDivElement | null }, o: TiltOptions): void {
+  const fx = o.fixedPoint?.x;
+  const fy = o.fixedPoint?.y;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const apply = (p: Point) => {
+      for (const [name, value] of Object.entries(tiltVars(tiltFromPoint(p)))) el.style.setProperty(name, value);
+    };
+    if (fx !== undefined && fy !== undefined) {
+      apply({ x: fx, y: fy });
+      return;
+    }
+    if (!o.interactive && !o.idle && !o.gyro) {
+      apply({ x: 0.5, y: 0.5 });
+      return;
+    }
+    let pointer: Point | null = null;
+    let tilted: Point | null = null;
+    let rest: { beta: number; gamma: number } | null = null;
+    const phase = phaseOf(o.key);
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number): void => {
+      apply(pointer ?? tilted ?? (o.idle ? idlePoint((now - start) / 1000, phase) : { x: 0.5, y: 0.5 }));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      pointer = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    };
+    const leave = () => {
+      pointer = null;
+    };
+    const orient = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null) return;
+      rest ??= { beta: e.beta, gamma: e.gamma };
+      tilted = pointFromOrientation(e.beta, e.gamma, rest);
+    };
+    if (o.interactive) {
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerdown', move);
+      el.addEventListener('pointerleave', leave);
+      el.addEventListener('pointercancel', leave);
+    }
+    if (o.gyro) window.addEventListener('deviceorientation', orient);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerdown', move);
+      el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('pointercancel', leave);
+      window.removeEventListener('deviceorientation', orient);
+    };
+  }, [o.key, o.interactive, o.idle, o.gyro, fx, fy]);
+}
+
+/** 缓存里的卡面画布可能同时用在好几处，所以按显示尺寸 × 设备像素比复制一份 */
+function ArtCanvas({ art }: { art: FaceArt }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let size = '';
+    const draw = () => {
+      const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
+      const h = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio));
+      if (`${w}x${h}` === size) return;
+      size = `${w}x${h}`;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(art.canvas, 0, 0, w, h);
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [art]);
+  return <canvas ref={ref} class="mz-art" />;
+}
+
+function box(r: Rect, radius: number, extra: CSSProperties = {}): CSSProperties {
+  return { ...pctRect(r), borderRadius: pctRadius(radius, r), ...extra };
+}
+
+/** 按 EffectSpec 叠动态效果层（顺序就是叠放顺序） */
+function Layers({ art }: { art: FaceArt }) {
+  const { effects: fx, layout } = art;
+  const prizm: CSSProperties = { opacity: fx.prizm };
+  [layout.photo, layout.plate].filter((r): r is Rect => r !== null).forEach((r, i) => {
+    const hole = maskHole(r);
+    prizm[`--mz-hole${i + 1}-size`] = hole.size;
+    prizm[`--mz-hole${i + 1}-pos`] = hole.position;
+  });
+  return (
+    <>
+      {fx.photoHolo > 0 && layout.photo && <div class="mz-rect mz-holo" style={box(layout.photo, layout.photoRadius, { opacity: fx.photoHolo })} />}
+      {fx.prizm > 0 && <div class="mz-full mz-prizm" style={prizm} />}
+      {fx.fur && layout.fur && art.furUrl && (
+        <div class="mz-rect mz-fur" style={box(layout.fur, layout.photoRadius, { backgroundImage: `url("${art.furUrl}")` })} />
+      )}
+      {fx.fur && layout.fur && <div class="mz-rect mz-fur-sheen" style={box(layout.fur, layout.photoRadius)} />}
+      {fx.sticker && layout.sticker && <div class="mz-rect mz-sticker" style={box(layout.sticker, 16)} />}
+      {fx.shimmer && art.goldMaskUrl && <div class="mz-full mz-shimmer" style={{ '--mz-gold-mask': `url("${art.goldMaskUrl}")` }} />}
+      {fx.holo > 0 && <div class="mz-full mz-holo" style={{ opacity: fx.holo }} />}
+      {fx.edge && <div class={`mz-full mz-edge mz-edge-${fx.edge.palette}`} style={{ '--mz-edge': `${+(fx.edge.width / 6).toFixed(3)}cqw` }} />}
+      {fx.pulse && <div class="mz-full mz-pulse" />}
+      {fx.glare && <div class="mz-full mz-glare" />}
+    </>
+  );
+}
+
+function FaceSide({ art, effects, back = false }: { art: ArtState | null; effects: boolean; back?: boolean }) {
+  const side = back ? ' mz-back' : '';
+  if (!isArt(art)) {
+    return (
+      <div class={`mz-face${side}`} style={{ borderRadius: pctRadius(31) }}>
+        {art === 'error' ? <div class="mz-error">卡面加载失败</div> : <div class="mz-loading" />}
+      </div>
+    );
+  }
+  return (
+    <div class={`mz-face${side}${art.effects.thick ? ' mz-thick' : ''}`} style={{ borderRadius: pctRadius(art.layout.radius) }} data-face={art.key}>
+      <ArtCanvas art={art} />
+      {effects && <Layers art={art} />}
+    </div>
+  );
+}
+
+/** 一张卡：静态卡面画布 + 动态效果层 + 3D 倾斜 + 翻面 */
+export function CardView(props: CardViewProps): JSX.Element {
+  const { face, back, flipped = false, width, effects = true, interactive = false, idle = false, gyro = false, fixedPoint, onClick } = props;
+  const key = faceKey(face);
+  const front = useFaceArt(face);
+  const rear = useFaceArt(back);
+  const root = useRef<HTMLDivElement>(null);
+  useTilt(root, { key, interactive, idle, gyro, fixedPoint });
+  const ready = isArt(front) && (back === undefined || isArt(rear));
+  const classes = `mz-card${interactive ? ' mz-interactive' : ''}${flipped ? ' mz-flipped' : ''}`;
+  return (
+    <div
+      ref={root}
+      class={classes}
+      style={width === undefined ? undefined : { width: typeof width === 'number' ? `${width}px` : width }}
+      data-face={key}
+      data-ready={String(ready)}
+      onClick={onClick}
+    >
+      <div class="mz-tilt">
+        <div class="mz-flip">
+          <FaceSide art={front} effects={effects} />
+          {back && <FaceSide art={rear} effects={effects} back />}
+        </div>
+      </div>
+    </div>
+  );
+}

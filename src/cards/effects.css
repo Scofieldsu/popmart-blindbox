@@ -1,0 +1,218 @@
+/* 卡片 3D 倾斜、翻面和动态效果层。长度用 cqw（卡宽的 1%），任何显示尺寸都成比例 */
+
+@property --mz-ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.mz-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mz-interactive {
+  touch-action: none;
+  cursor: pointer;
+}
+
+.mz-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: perspective(375cqw) rotateX(var(--rx)) rotateY(var(--ry));
+}
+
+.mz-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mz-flipped .mz-flip {
+  transform: rotateY(180deg);
+}
+
+.mz-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 4.5cqw 10.5cqw rgba(0, 0, 0, 0.22);
+}
+
+.mz-back {
+  transform: rotateY(180deg);
+}
+
+/* 珍藏版厚卡：五层金色侧边 + 深投影 */
+.mz-thick {
+  box-shadow:
+    0 0.43cqw 0 #D9AE52,
+    0 0.87cqw 0 #C39538,
+    0 1.3cqw 0 #A97E2C,
+    0 1.74cqw 0 #8E6822,
+    0 2.17cqw 0 #77561C,
+    0 7cqw 12.2cqw rgba(0, 0, 0, 0.4);
+}
+
+.mz-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mz-loading {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #EDE7DF 30%, #F7F3EE 50%, #EDE7DF 70%) 0 0 / 300% 100%;
+  animation: mz-loading 1.4s linear infinite;
+}
+
+@keyframes mz-loading {
+  to { background-position: -300% 0; }
+}
+
+.mz-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #E9E4DC;
+  color: #9A8A78;
+  font-size: 7cqw;
+}
+
+.mz-full,
+.mz-rect {
+  position: absolute;
+  pointer-events: none;
+}
+
+.mz-full {
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* 反光：所有卡都有 */
+.mz-glare {
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.5), transparent 48%);
+  mix-blend-mode: soft-light;
+}
+
+/* 镭射：彩虹斜带跟着光点移动 + 两层细闪点 */
+.mz-holo {
+  mix-blend-mode: color-dodge;
+  background:
+    linear-gradient(115deg, transparent 22%, rgba(255, 90, 200, 0.55) 36%, rgba(90, 225, 255, 0.55) 50%, rgba(255, 240, 100, 0.55) 64%, transparent 78%),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.9) 0 0.42cqw, transparent 0.83cqw),
+    radial-gradient(circle at 60% 70%, rgba(255, 255, 255, 0.8) 0 0.42cqw, transparent 0.83cqw);
+  background-size: 300% 300%, 9.6cqw 9.6cqw, 12.9cqw 12.9cqw;
+  background-position: var(--mx) var(--my), 0 0, 0 0;
+}
+
+/* 闪耀版折射纹：只在金属边框上，照片窗和名牌用遮罩挖掉（--mz-hole1/2-size、-pos 由 CardView 写入） */
+.mz-prizm {
+  mix-blend-mode: overlay;
+  background:
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.55) 0 0.43cqw, transparent 0.43cqw 5.65cqw),
+    repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.4) 0 0.43cqw, transparent 0.43cqw 7.39cqw),
+    repeating-conic-gradient(from 0deg at var(--mx) var(--my), #FF4FB8 0deg 6deg, #4FD8FF 6deg 12deg, #FFE94F 12deg 18deg, #7CFF9E 18deg 24deg, #B07CFF 24deg 30deg);
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 100%, var(--mz-hole1-size, 0 0), var(--mz-hole2-size, 0 0);
+  -webkit-mask-position: 0 0, var(--mz-hole1-pos, 0 0), var(--mz-hole2-pos, 0 0);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-size: 100% 100%, var(--mz-hole1-size, 0 0), var(--mz-hole2-size, 0 0);
+  mask-position: 0 0, var(--mz-hole1-pos, 0 0), var(--mz-hole2-pos, 0 0);
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
+
+/* 毛发视差：毛发图放大 2.4 倍，跟着光点反向移动；背景图由 CardView 写入 */
+.mz-fur {
+  background-repeat: no-repeat;
+  background-size: 240% auto;
+  background-position: calc(var(--mx) * 0.6 + 20%) calc(var(--my) * 0.6 + 20%);
+  box-shadow: inset 0 2.2cqw 4.3cqw rgba(0, 0, 0, 0.65), inset 0 -0.87cqw 1.74cqw rgba(255, 255, 255, 0.2);
+}
+
+.mz-fur-sheen {
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 246, 225, 0.55) 50%, transparent 62%) var(--mx) 0 / 260% 100%;
+  mix-blend-mode: soft-light;
+}
+
+/* 签名贴纸的反光 */
+.mz-sticker {
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.8) 50%, transparent 60%) var(--mx) 0 / 280% 100%;
+  mix-blend-mode: overlay;
+}
+
+/* 金箔流光：亮带跟着光点扫过，只在金箔遮罩（--mz-gold-mask，由 CardView 写入）白色的地方显示 */
+.mz-shimmer {
+  background: linear-gradient(100deg, transparent calc(var(--mx) - 22%), rgba(255, 250, 225, 0.95) var(--mx), transparent calc(var(--mx) + 22%));
+  mix-blend-mode: overlay;
+  -webkit-mask: var(--mz-gold-mask) 0 0 / 100% 100% no-repeat;
+  mask: var(--mz-gold-mask) 0 0 / 100% 100% no-repeat;
+}
+
+/* 转动的流光边：只显示 padding 那一圈（--mz-edge 由 CardView 写入） */
+.mz-edge {
+  padding: var(--mz-edge);
+  background: conic-gradient(from var(--mz-ang), var(--mz-edge-colors));
+  -webkit-mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000);
+  animation: mz-spin 4s linear infinite;
+}
+
+.mz-edge-rainbow {
+  --mz-edge-colors: #FF8FD8, #8FD8FF, #FFF08F, #FFB38F, #FF8FD8;
+}
+
+.mz-edge-gold {
+  --mz-edge-colors: #FFE9A8, #E2B04A, #FFF6D8, #FFA6DA, #C48A2C, #A6E6FF, #FFE9A8;
+  animation-duration: 5s;
+}
+
+@keyframes mz-spin {
+  to { --mz-ang: 360deg; }
+}
+
+/* 锁定隐藏款的问号光晕 */
+.mz-pulse {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 102, 0.55), rgba(255, 214, 102, 0) 24%);
+  mix-blend-mode: screen;
+  transform-origin: 50% 45%;
+  animation: mz-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes mz-pulse {
+  50% { transform: scale(1.08); opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-edge,
+  .mz-pulse,
+  .mz-loading {
+    animation: none;
+  }
+
+  .mz-flip {
+    transition: none;
+  }
+}
