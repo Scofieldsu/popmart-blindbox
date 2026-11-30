@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 const files = import.meta.glob<string>('../src/three/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });
 /** 静态 import / export … from：单双引号都认（\3 回引开头的引号），支持多行、import type、CRLF、裸 import 'x'；第 2 组是导入的名字 */
 const IMPORT = /^(?:import|export)\s+(type\s+)?(?:([^'";]*?)\s+from\s+)?(['"])([^'"\r\n]+)\3/gm;
-/** 动态 import( 和 require( 一律不允许，它们能绕过上面的静态检查 */
-const DYNAMIC = /(?<![\w$.])(?:import|require)\s*\(/;
+/** 动态 import(、require( 和 import.meta.glob 一律不允许，它们能绕过上面的静态检查 */
+const DYNAMIC = /(?<![\w$.])(?:import|require)\s*\(|\bimport\.meta\.glob\b/;
+/** 语句开头：import（不含 import( 和 import.meta）和 export … from，允许缩进 */
+const STATEMENT = /^[ \t]*(?:import(?=[\s{*'"])|export\s+(?:type\s+)?(?:\*[^;'"]*|\{[^}]*\})\s*from\s*['"])/gm;
 
 /** 把相对 import 换成相对本测试文件的路径，如 ../src/content/types */
 function resolve(file: string, spec: string): string {
@@ -56,6 +58,10 @@ describe('3D 模块边界', () => {
     // 防空转：扫描必须真的看到了文件和 import，否则正则坏了也会"通过"
     expect(Object.keys(files).length).toBeGreaterThanOrEqual(4);
     expect(total).toBeGreaterThanOrEqual(6);
+    // 每条语句都要被 IMPORT 认出来：名字中间的注释带引号或分号、缩进、from 后不空格都会让它整条漏掉
+    for (const [file, source] of Object.entries(files)) {
+      expect(specifiers(source).length, file).toBe(source.match(STATEMENT)?.length ?? 0);
+    }
   });
 
   it('src/three 不用动态 import( 和 require(', () => {
@@ -83,6 +89,19 @@ describe('3D 模块边界', () => {
       { typeOnly: false, names: '{ cardPose }', spec: './timeline' },
       { typeOnly: false, names: '', spec: './opening.css' },
     ]);
+    expect(sample.match(STATEMENT)?.length).toBe(6);
+    const missed = [
+      `import {\n  readSave, // don't\n} from '../../save/storage';`,
+      `  import { readSave } from '../../save/storage';`,
+      `import { readSave } from'../../save/storage';`,
+      `export {\n  readSave, // ;\n} from '../../save/storage';`,
+    ];
+    for (const s of missed) {
+      expect(specifiers(s), s).toEqual([]);
+      expect(s.match(STATEMENT)?.length, s).toBe(1);
+    }
+    const notStatements = [`export const from = 'x';`, `export { a, b };`, `export type T = 'from';`, `const m = import.meta.env;`, ` * import x from 'y'`];
+    for (const s of notStatements) expect(s.match(STATEMENT), s).toBeNull();
   });
 
   it('规则本身：允许的和不允许的 import', () => {
@@ -116,7 +135,7 @@ describe('3D 模块边界', () => {
       `import { devResolve } from '../../../dev/devAssets';`,
       `import { Pass } from 'postprocessing';`,
     ]) expect(check(bad), bad).toBe(false);
-    for (const s of [`import('three')`, `await import ( "./x" )`, `require('three')`]) expect(DYNAMIC.test(s), s).toBe(true);
-    for (const s of [`import a from 'b'`, `foo.import('x')`, `reimport(1)`]) expect(DYNAMIC.test(s), s).toBe(false);
+    for (const s of [`import('three')`, `await import ( "./x" )`, `require('three')`, `import.meta.glob('../../save/*', { eager: true })`]) expect(DYNAMIC.test(s), s).toBe(true);
+    for (const s of [`import a from 'b'`, `foo.import('x')`, `reimport(1)`, `import.meta.env.DEV`]) expect(DYNAMIC.test(s), s).toBe(false);
   });
 });

@@ -116,7 +116,7 @@ export interface CardPose {
 export const CARD_REST: readonly [number, number, number] = [0, 1.45, 2.4];
 
 /**
- * 卡片：1.45 起背面朝前从盒里升起（只在卡面内旋转 3 圈半，不提前露出正面）、飞到镜头前；
+ * 卡片：1.45 起背面朝前从盒里升起（只在卡面内转一圈半，不提前露出正面）、飞到镜头前；
  * 2.75–3.2 回弹翻面；3.2 以后轻轻浮动。boxTop 是盒顶的世界高度
  */
 export function cardPose(tau: number, boxTop: number): CardPose {

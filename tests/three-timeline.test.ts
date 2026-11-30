@@ -98,7 +98,7 @@ describe('开盒时间轴（设计文档 §5.5）', () => {
     }
   });
 
-  it('2.75–3.2 回弹翻面：先转过头再回到正面，3.2 正好转完一圈半到 2π', () => {
+  it('2.75–3.2 回弹翻面：先转过头再回到正面，3.2 正好再转半圈到 2π', () => {
     const flips = samples(2.75, 3.2).map(t => cardPose(t, 1.24).flip);
     expect(flips[0]).toBe(0);
     expect(Math.max(...flips)).toBeGreaterThan(1.05);
