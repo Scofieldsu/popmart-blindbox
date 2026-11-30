@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artFor } from '../src/cards/art-state';
+import { artFor, forgetError, type StoredArt } from '../src/cards/art-state';
 
 // 只测纯派生逻辑：不需要 DOM，也不引入 CSS
 const art = { key: 'a' } as never;
@@ -29,6 +29,37 @@ describe('artFor', () => {
   });
 
   it('旧键的失败结果不影响当前卡面', () => {
+    expect(artFor({ key: 'a', value: 'error' }, 'b')).toBe('loading');
+  });
+});
+
+// 模拟 hook：结果到达 = 写入；换键时 effect 清理 = forgetError
+describe('换卡序列', () => {
+  it('forgetError 只丢弃失败结果，成功的卡面保留', () => {
+    expect(forgetError(null)).toBeNull();
+    expect(forgetError({ key: 'a', value: 'error' })).toBeNull();
+    const ok: StoredArt = { key: 'a', value: art };
+    expect(forgetError(ok)).toBe(ok);
+  });
+
+  it('A 失败 → 换到 B（未返回）→ 换回 A：从 loading 开始，不复用旧错误', () => {
+    let stored: StoredArt | null = { key: 'a', value: 'error' };
+    expect(artFor(stored, 'a')).toBe('error');
+    expect(artFor(stored, 'b')).toBe('loading'); // 切到 B 的第一帧
+    stored = forgetError(stored); // A 的 effect 清理
+    expect(artFor(stored, 'a')).toBe('loading'); // 换回 A
+  });
+
+  it('A 的成功结果换回 A 时可以复用', () => {
+    let stored: StoredArt | null = { key: 'a', value: art };
+    expect(artFor(stored, 'b')).toBe('loading');
+    stored = forgetError(stored);
+    expect(artFor(stored, 'a')).toBe(art);
+  });
+
+  it('A 的迟到结果在已切到 B 时不会显示在 B 上', () => {
+    const late: StoredArt = { key: 'a', value: art };
+    expect(artFor(late, 'b')).toBe('loading');
     expect(artFor({ key: 'a', value: 'error' }, 'b')).toBe('loading');
   });
 });

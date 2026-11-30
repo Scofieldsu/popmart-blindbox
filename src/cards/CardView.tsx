@@ -1,7 +1,7 @@
 import type { CSSProperties, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './effects.css';
-import { artFor, type ArtState, type StoredArt } from './art-state';
+import { artFor, forgetError, type ArtState, type StoredArt } from './art-state';
 import { faceKey, type CardFace } from './face';
 import { maskHole, pctRadius, pctRect, type Rect } from './layout';
 import { getCardFace, type FaceArt } from './render';
@@ -46,6 +46,8 @@ function useFaceArt(face: CardFace | undefined): ArtState | null {
     );
     return () => {
       alive = false;
+      // 失败结果只对本次尝试有效；换键后丢掉，换回来时从 loading 重试
+      setStored(forgetError);
     };
   }, [key]);
   // 渲染时按当前键派生：换卡的第一帧就是 loading，不会带着新 data-face 显示旧卡面

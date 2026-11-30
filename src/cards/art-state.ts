@@ -13,3 +13,8 @@ export function artFor(stored: StoredArt | null, key: string | null): ArtState |
   if (key === null) return null;
   return stored !== null && stored.key === key ? stored.value : 'loading';
 }
+
+/** 换键（effect 清理）时丢掉失败结果，换回该卡面会重新从 loading 开始重试；成功的卡面对原键仍然正确，保留复用 */
+export function forgetError(stored: StoredArt | null): StoredArt | null {
+  return stored !== null && stored.value === 'error' ? null : stored;
+}
