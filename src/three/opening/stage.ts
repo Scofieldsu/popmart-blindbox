@@ -11,12 +11,15 @@ export interface ImplOptions {
 
 /** 舞台用到的外部能力；createOpeningStage 给浏览器实现，测试给假的 */
 export interface StageDeps {
-  /** 建 WebGL 实现；不支持 WebGL 时返回 null。onLost 在 WebGL 上下文丢失时调用 */
+  /**
+   * 建 WebGL 实现；不支持 WebGL 时返回 null。onLost 在 WebGL 上下文丢失时调用：
+   * 可以在返回之后的任何时候调用，也可以在 createWebGL 返回之前同步调用（此时舞台丢弃返回的实现，直接用 2D）
+   */
   createWebGL(host: HTMLElement, options: ImplOptions, onLost: () => void): StageImpl | null;
   createFallback(host: HTMLElement, options: ImplOptions): StageImpl;
   createOverlay(host: HTMLElement): Overlay;
   createLoop(host: HTMLElement, tick: Tick): { setPaused(paused: boolean): void; dispose(): void };
-  /** 订阅舞台尺寸（CSS 像素），立刻回调一次；返回取消订阅 */
+  /** 订阅舞台尺寸（CSS 像素），立刻回调一次；返回取消订阅。宿主还没排版时可能报 0×0，舞台会忽略 */
   watchSize(host: HTMLElement, onResize: (width: number, height: number) => void): () => void;
 }
 
@@ -47,32 +50,55 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
   const phase = random() * 6;
   host.classList.add('mzo-stage');
 
-  let impl: StageImpl = (!options.forceFallback && deps.createWebGL(host, implOptions, contextLost)) || deps.createFallback(host, implOptions);
-  const overlay = deps.createOverlay(host);
   let box: { tier: BoxTier; series: OpeningSeries } | null = null;
   let active: ActiveRun | null = null;
   let frozen: FrozenFrame | null = null;
   /** 截图帧的开盒参数（上下文丢失后要交给新的实现） */
   let frozenRun: ImplRun | null = null;
-  let size = { width: 0, height: 0 };
+  /** 最近一次有效的舞台尺寸；还没有有效尺寸时为 null */
+  let size: { width: number; height: number } | null = null;
   let time = 0;
   let disposed = false;
+  /** createWebGL 还没返回；这期间报告的丢失记在 lostEarly */
+  let building = true;
+  let lostEarly = false;
+
+  const gl = options.forceFallback ? null : deps.createWebGL(host, implOptions, contextLost);
+  building = false;
+  let impl: StageImpl;
+  if (gl && lostEarly) {
+    gl.dispose();
+    impl = deps.createFallback(host, implOptions);
+  } else {
+    impl = gl ?? deps.createFallback(host, implOptions);
+  }
+  const overlay = deps.createOverlay(host);
 
   const loop = deps.createLoop(host, tick);
   const unwatch = deps.watchSize(host, (width, height) => {
+    if (!(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0)) return;
     size = { width, height };
     impl.resize(width, height);
-    if (frozen) drawFrozen();
+    redraw();
   });
 
   function ensureBox(tier: BoxTier, series: OpeningSeries): void {
     if (box && box.tier === tier && sameSeries(box.series, series)) return;
-    box = { tier, series };
     impl.setBox(tier, series);
+    box = { tier, series };
   }
 
+  /** 触感时刻交给调用方；回调抛错不能打断状态机，错误异步再抛出去 */
   function emit(run: ActiveRun, cues: OpeningCue[]): void {
-    for (const cue of cues) run.params.onCue?.(cue);
+    for (const cue of cues) {
+      try {
+        run.params.onCue?.(cue);
+      } catch (e) {
+        queueMicrotask(() => {
+          throw e;
+        });
+      }
+    }
   }
 
   function finishRun(run: ActiveRun): void {
@@ -113,6 +139,12 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
     overlay.update(frozen.overlay);
   }
 
+  /** 渲染循环停着时，尺寸变了或换了实现后补画一次当前画面（不推进 τ、不发触感时刻）；还没有盒子时实现没东西可画 */
+  function redraw(): void {
+    if (frozen) drawFrozen();
+    else if (box) draw();
+  }
+
   function tick(dt: number, now: number): void {
     if (disposed || frozen) return;
     time = now / 1000;
@@ -126,15 +158,19 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
   }
 
   function contextLost(): void {
+    if (building) {
+      lostEarly = true;
+      return;
+    }
     if (disposed || impl.mode === '2d') return;
     const lost = impl;
     impl = deps.createFallback(host, implOptions);
     lost.dispose();
-    impl.resize(size.width, size.height);
+    if (size) impl.resize(size.width, size.height);
     if (box) impl.setBox(box.tier, box.series);
     const run = active?.impl ?? frozenRun;
     if (run) impl.startRun(run);
-    drawFrozen();
+    redraw();
   }
 
   function skip(run: ActiveRun): void {

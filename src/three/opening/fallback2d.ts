@@ -170,6 +170,8 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
   const card = el('div', 'mzo-2d-card');
   const front = el('canvas', 'front') as HTMLCanvasElement;
   const back = el('canvas', 'back') as HTMLCanvasElement;
+  /** 第一次 render 摆好位置之前不显示，免得露出没变换过的卡面 */
+  card.style.display = 'none';
   box.append(body, lid);
   card.append(back, front);
   root.append(pedestal, beamEl, haloEl, box, seam, inner, card, fx);
@@ -258,7 +260,8 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
       const f = fallbackFrame(tier, run?.rarity ?? null, run ? frame : { ...frame, tau: null });
       root.style.background = f.background;
       box.style.transform = f.box;
-      box.style.filter = pedestal.style.filter = `brightness(${f.brightness})`;
+      // 亮度滤镜放在叶子元素上：filter 会让所在元素的 preserve-3d 变成扁平，盒子容器上不能有
+      body.style.filter = lid.style.filter = pedestal.style.filter = `brightness(${f.brightness})`;
       lid.style.transform = f.lid;
       glowStyle(seam, f.glowColor, f.seam.opacity, f.seam.top, 27, 4);
       glowStyle(inner, f.glowColor, f.inner.opacity, f.inner.top, 30, 14);
@@ -273,7 +276,8 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
       beamEl.style.background = `linear-gradient(to top, ${f.glowColor}, ${rgba(f.glowColor, 0.35)} 45%, ${rgba(f.glowColor, 0)})`;
       card.style.display = f.card ? '' : 'none';
       if (f.card) {
-        card.style.opacity = String(f.card.opacity);
+        // 淡入的透明度放在两个面上：opacity < 1 会让所在元素的 preserve-3d 变成扁平，卡片容器上不能有
+        front.style.opacity = back.style.opacity = String(f.card.opacity);
         card.style.transform = f.card.transform;
       }
       drawDots(run ? frame.tau : null);

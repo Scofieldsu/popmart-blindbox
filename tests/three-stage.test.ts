@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FaceArt } from '../src/cards/render';
 import type { BoxTier, Rarity } from '../src/content/types';
 import type { FrameInput, ImplRun, StageImpl } from '../src/three/opening/impl';
@@ -19,8 +19,17 @@ class FakeImpl implements StageImpl {
   calls: Call[] = [];
   frames: FrameInput[] = [];
   disposed = false;
+  /** 下一次 setBox 要抛的错 */
+  setBoxError: Error | null = null;
   constructor(readonly mode: StageMode) {}
-  setBox(tier: BoxTier, series: OpeningSeries) { this.calls.push(['setBox', tier, series.name]); }
+  setBox(tier: BoxTier, series: OpeningSeries) {
+    this.calls.push(['setBox', tier, series.name]);
+    if (this.setBoxError) {
+      const e = this.setBoxError;
+      this.setBoxError = null;
+      throw e;
+    }
+  }
   startRun(run: ImplRun) { this.calls.push(['startRun', run.tier, run.rarity, run.seed]); }
   clearRun() { this.calls.push(['clearRun']); }
   render(frame: FrameInput) { this.frames.push(frame); }
@@ -46,7 +55,14 @@ interface Harness {
   host: { classList: Set<string> };
 }
 
-function harness(options: OpeningOptions = {}, webgl = true): Harness {
+interface HarnessExtra {
+  /** watchSize 立刻回调的尺寸（默认 270×400） */
+  initialSize?: [number, number];
+  /** createWebGL 里同步报告上下文丢失 */
+  lostSync?: boolean;
+}
+
+function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra = {}): Harness {
   let tick: Tick = () => {};
   let onResize: (w: number, h: number) => void = () => {};
   let lost: () => void = () => {};
@@ -67,6 +83,7 @@ function harness(options: OpeningOptions = {}, webgl = true): Harness {
       if (!webgl) return null;
       lost = onLost;
       h.gl = new FakeImpl('webgl');
+      if (extra.lostSync) onLost();
       return h.gl;
     },
     createFallback() {
@@ -81,7 +98,7 @@ function harness(options: OpeningOptions = {}, webgl = true): Harness {
     },
     watchSize(_host, cb) {
       onResize = cb;
-      cb(270, 400);
+      cb(...(extra.initialSize ?? [270, 400]));
       return () => void (unwatched = true);
     },
   };
@@ -144,7 +161,7 @@ describe('开盒舞台：一次开盒', () => {
     const cues: OpeningCue[] = [];
     h.stage.playOpening(params('deluxe', 'sp', cues));
     expect(cues).toEqual(['shake']);
-    h.run(0.49);
+    h.run(0.48);
     expect(cues).toEqual(['shake']);
     h.run(0.03);
     expect(cues).toEqual(['shake', 'unlock']);
@@ -355,7 +372,7 @@ describe('开盒舞台：WebGL 上下文丢失', () => {
     const fb = h.fallbacks[0]!;
     expect(fb.calls).toEqual([['resize', 270, 400], ['setBox', 'deluxe', '橘猫系列'], ['startRun', 'deluxe', 'sp', 500000]]);
     h.tick(1 / 60);
-    expect(fb.frames[0]!.tau).toBeGreaterThan(1);
+    expect(fb.frames[1]!.tau).toBeGreaterThan(1);
     h.run(3);
     expect(cues).toEqual(['shake', 'unlock', 'flash']);
     expect(await settled(run.done)).toBe(true);
@@ -398,5 +415,174 @@ describe('开盒舞台：dispose', () => {
 
   it('debugCardRect 交给渲染实现', () => {
     expect(harness().stage.debugCardRect()).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+  });
+});
+
+describe('开盒舞台：无效尺寸', () => {
+  const resizes = (impl: FakeImpl) => impl.calls.filter(c => c[0] === 'resize');
+
+  it('0、负数、NaN、Infinity 的尺寸不转给渲染实现，也不重画截图帧；保留上一次的好尺寸', () => {
+    const h = harness();
+    h.stage.renderFrame({ ...params('basic', 'r'), tau: 3.6 });
+    const frames = h.gl!.frames.length;
+    for (const [w, hh] of [[0, 0], [0, 400], [270, 0], [-1, 400], [270, -5], [NaN, 400], [270, NaN], [Infinity, 400], [270, Infinity]] as const) h.resize(w, hh);
+    expect(resizes(h.gl!)).toEqual([['resize', 270, 400]]);
+    expect(h.gl!.frames.length).toBe(frames);
+    h.lose();
+    expect(resizes(h.fallbacks[0]!)).toEqual([['resize', 270, 400]]);
+  });
+
+  it('第一个好尺寸到来之前什么都不转；到了以后照常转', () => {
+    const h = harness({}, true, { initialSize: [0, 0] });
+    expect(resizes(h.gl!)).toEqual([]);
+    h.resize(0, 300);
+    expect(resizes(h.gl!)).toEqual([]);
+    h.resize(390, 844);
+    expect(resizes(h.gl!)).toEqual([['resize', 390, 844]]);
+  });
+
+  it('从没有好尺寸就丢上下文：新的 2D 实现也不收到尺寸', () => {
+    const h = harness({}, true, { initialSize: [0, 0] });
+    h.stage.setBox('basic', ORANGE);
+    h.lose();
+    expect(resizes(h.fallbacks[0]!)).toEqual([]);
+  });
+});
+
+describe('开盒舞台：循环停着时不留空白', () => {
+  it('尺寸变了：待机时画一帧当前状态', () => {
+    const h = harness();
+    h.stage.setBox('basic', ORANGE);
+    const count = h.gl!.frames.length;
+    h.resize(390, 844);
+    expect(h.gl!.calls[h.gl!.calls.length - 1]).toEqual(['resize', 390, 844]);
+    expect(h.gl!.frames.length).toBe(count + 1);
+    expect(h.gl!.frames[count]!.tau).toBeNull();
+  });
+
+  it('尺寸变了：开盒中画当前 τ 一帧，τ 不前进、不发触感时刻、叠加层同步', () => {
+    const h = harness();
+    const cues: OpeningCue[] = [];
+    h.stage.playOpening(params('deluxe', 'sp', cues));
+    h.run(0.4);
+    const tau = lastTau(h.gl!)!;
+    const count = h.gl!.frames.length;
+    h.resize(390, 844);
+    expect(h.gl!.frames.length).toBe(count + 1);
+    expect(lastTau(h.gl!)).toBe(tau);
+    expect(h.overlay[h.overlay.length - 1]).toMatchObject({ tau });
+    expect(cues).toEqual(['shake']);
+    h.tick(1 / 60);
+    expect(lastTau(h.gl!)).toBeCloseTo(tau + 1 / 60, 10);
+  });
+
+  it('还没有盒子时尺寸变了不画（渲染实现还没有盒子）', () => {
+    const h = harness();
+    h.resize(390, 844);
+    expect(h.gl!.frames.length).toBe(0);
+  });
+
+  it('丢上下文：开盒中的新 2D 实现立刻画当前 τ 一帧，τ 不前进、不重发触感时刻', () => {
+    const h = harness();
+    const cues: OpeningCue[] = [];
+    h.stage.playOpening(params('deluxe', 'sp', cues));
+    h.run(0.6);
+    const tau = lastTau(h.gl!)!;
+    h.lose();
+    const fb = h.fallbacks[0]!;
+    expect(fb.frames.length).toBe(1);
+    expect(fb.frames[0]!.tau).toBe(tau);
+    expect(h.overlay[h.overlay.length - 1]).toMatchObject({ tau });
+    expect(cues).toEqual(['shake', 'unlock']);
+  });
+
+  it('丢上下文：待机时新的 2D 实现立刻画一帧待机；没有盒子时不画', () => {
+    const h = harness();
+    h.stage.setBox('basic', ORANGE);
+    h.lose();
+    expect(h.fallbacks[0]!.frames).toEqual([{ time: 0, phase: expect.any(Number), tau: null }]);
+    const bare = harness();
+    bare.lose();
+    expect(bare.fallbacks[0]!.frames).toEqual([]);
+  });
+});
+
+describe('开盒舞台：回调出错', () => {
+  const thrown: unknown[] = [];
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    thrown.length = 0;
+  });
+
+  const captureAsync = () => {
+    const queued: (() => void)[] = [];
+    vi.stubGlobal('queueMicrotask', (fn: () => void) => queued.push(fn));
+    return () => {
+      for (const fn of queued.splice(0)) {
+        try {
+          fn();
+        } catch (e) {
+          thrown.push(e);
+        }
+      }
+    };
+  };
+
+  it('playOpening 里 onCue 抛错：照样拿到 { done, skip }，错误异步抛出，这次开盒正常往下走', async () => {
+    const flush = captureAsync();
+    const h = harness();
+    const boom = new Error('boom');
+    const cues: OpeningCue[] = [];
+    const run = h.stage.playOpening({ ...params('basic', 'n'), onCue: c => { cues.push(c); throw boom; } });
+    expect(typeof run.skip).toBe('function');
+    h.run(3.5);
+    expect(cues).toEqual(['shake', 'flash']);
+    expect(await settled(run.done)).toBe(true);
+    flush();
+    expect(thrown).toEqual([boom, boom]);
+  });
+
+  it('tick 里 onCue 抛错：这一帧照样检查 done、照样画', async () => {
+    captureAsync();
+    const h = harness();
+    const run = h.stage.playOpening({ ...params('basic', 'n'), onCue: c => { if (c === 'flash') throw new Error('flash'); } });
+    h.run(2.9);
+    const frames = h.gl!.frames.length;
+    h.tick(0.1);
+    expect(h.gl!.frames.length).toBe(frames + 1);
+    h.run(0.5);
+    expect(await settled(run.done)).toBe(true);
+  });
+
+  it('同一次里一个 cue 抛错不影响别的 cue（skip 也一样）', () => {
+    const flush = captureAsync();
+    const h = harness();
+    const cues: OpeningCue[] = [];
+    const run = h.stage.playOpening({ ...params('deluxe', 'r'), onCue: c => { cues.push(c); throw new Error(c); } });
+    run.skip();
+    expect(cues).toEqual(['shake', 'flash']);
+    flush();
+    expect(thrown.length).toBe(2);
+  });
+
+  it('impl.setBox 抛错：不记成已换好，下一次同样的调用会再试', () => {
+    const h = harness();
+    h.gl!.setBoxError = new Error('texture');
+    expect(() => h.stage.setBox('basic', ORANGE)).toThrow('texture');
+    h.stage.setBox('basic', ORANGE);
+    h.stage.setBox('basic', ORANGE);
+    expect(h.gl!.calls.filter(c => c[0] === 'setBox')).toEqual([['setBox', 'basic', '橘猫系列'], ['setBox', 'basic', '橘猫系列']]);
+  });
+
+  it('WebGL 实现在 createWebGL 里同步报告丢失：直接用 2D，WebGL 实现被释放', () => {
+    const h = harness({}, true, { lostSync: true });
+    expect(h.stage.mode).toBe('2d');
+    expect(h.gl!.disposed).toBe(true);
+    expect(h.fallbacks.length).toBe(1);
+    expect(h.fallbacks[0]!.calls).toEqual([['resize', 270, 400]]);
+    h.stage.playOpening(params('basic', 'n'));
+    h.run(0.1);
+    expect(lastTau(h.fallbacks[0]!)).toBeGreaterThan(0);
   });
 });

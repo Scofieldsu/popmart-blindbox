@@ -64,6 +64,7 @@
   box-shadow: inset 0 -1.2cqh 0 rgba(0, 0, 0, 0.12);
 }
 .mzo-2d-pedestal.ring { outline: 0.6cqh solid #f2c14e; outline-offset: -0.3cqh; }
+/* 盒子和卡片容器是 preserve-3d：它们自己不能有 opacity / filter / clip-path / mix-blend-mode，否则变成扁平；这些都放在里面的画布上 */
 .mzo-2d-box {
   left: 50%;
   top: 44cqh;
