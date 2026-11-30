@@ -36,7 +36,7 @@ for (const shot of SHOTS) {
     const errors = watchErrors(page);
     await page.goto(`/dev/opening.html?${shot.query}`);
     // 实验室画失败时会打上 data-error：看到就带着原因立刻失败，不干等超时
-    await page.locator('#shot[data-ready="true"], #shot[data-error]').waitFor();
+    await page.locator('#shot[data-ready="true"], #shot[data-error]').waitFor({ timeout: 15_000 });
     const error = await page.locator('#shot').getAttribute('data-error');
     if (error !== null) throw new Error(`开盒实验室画不出这一帧：${error}`);
     expect(await page.evaluate(() => window.__openingLab!.stage.mode)).toBe(shot.name.startsWith('fallback-') ? '2d' : 'webgl');
