@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './effects.css';
+import { artFor, type ArtState, type StoredArt } from './art-state';
 import { faceKey, type CardFace } from './face';
 import { maskHole, pctRadius, pctRect, type Rect } from './layout';
 import { getCardFace, type FaceArt } from './render';
@@ -26,34 +27,29 @@ export interface CardViewProps {
   onClick?: () => void;
 }
 
-type ArtState = FaceArt | 'loading' | 'error';
-
 const isArt = (s: ArtState | null): s is FaceArt => s !== null && typeof s === 'object';
 
 function useFaceArt(face: CardFace | undefined): ArtState | null {
   const key = face ? faceKey(face) : null;
-  const [state, setState] = useState<ArtState | null>(face ? 'loading' : null);
+  const [stored, setStored] = useState<StoredArt | null>(null);
   useEffect(() => {
-    if (!face) {
-      setState(null);
-      return;
-    }
+    if (!face || key === null) return;
     let alive = true;
-    setState('loading');
     getCardFace(face).then(
       art => {
-        if (alive) setState(art);
+        if (alive) setStored({ key, value: art });
       },
       err => {
         console.error('卡面绘制失败', err);
-        if (alive) setState('error');
+        if (alive) setStored({ key, value: 'error' });
       },
     );
     return () => {
       alive = false;
     };
   }, [key]);
-  return state;
+  // 渲染时按当前键派生：换卡的第一帧就是 loading，不会带着新 data-face 显示旧卡面
+  return artFor(stored, key);
 }
 
 interface TiltOptions {
