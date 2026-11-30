@@ -270,7 +270,6 @@ tick(now):
 
 ```
 popmart-blindbox/
-  legacy-web/          旧网页版，新版功能覆盖后删除
   android/             Capacitor 生成的 Android 工程
   public/assets/       款式图、毛发图、字体子集
   src/
