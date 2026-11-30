@@ -2,7 +2,7 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片，把喜欢的卡摆上展示墙产出爪爪币。
 
-> **开发中。** 第 1 阶段（游戏逻辑）和第 2 阶段（卡面渲染）已完成，还没有可玩的界面。「卡面画廊」一节是程序实际渲染的截图（桌面 Chrome 里的开发画廊，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1 阶段（游戏逻辑）、第 2 阶段（卡面渲染）和第 3 阶段（3D 开盒动画）已完成，还没有可玩的界面。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
 
 ## 卡面画廊（程序实际渲染，桌面 Chrome 里的开发画廊）
 
@@ -11,6 +11,14 @@
 ![卡面画廊](docs/images/gallery.jpg)
 
 运行 `npm run dev` 后打开 http://localhost:5173/dev/gallery.html ，能看到全部变体、卡背、锁定隐藏款、缺图占位和不同显示尺寸。
+
+## 开盒动画（程序实际渲染，桌面 Chrome 里的开盒实验室）
+
+第 3 阶段的成果：three.js 搭的开盒舞台，三档盒子各有自己的开法（纸盒弹盖、礼盒拆蝴蝶结、宝箱开锁掀盖），光的颜色预示稀有度，卡背朝前飞出后翻面揭晓。下图是豪华盒开出隐藏款的四个时刻。不支持 WebGL（或 WebGL 中途丢失）时自动换成 2D 版本，用同一条时间轴接着播完。
+
+![开盒动画](docs/images/opening.jpg)
+
+运行 `npm run dev` 后打开 http://localhost:5173/dev/opening.html ，可以选系列、盒子和稀有度，开盒、跳过（点舞台）、暂停、强制 2D、模拟 WebGL 上下文丢失，旁边记录每个触感时刻。
 
 ## 预览（设计稿）
 
@@ -57,7 +65,7 @@
 |---|---|---|
 | 1 | 工程脚手架和全部游戏逻辑（抽卡、图鉴、展示墙经济、签到和任务、存档），122 个单测 | 已完成 |
 | 2 | 卡面渲染：Canvas 绘制各版本卡面和卡背，反光、折射、金箔、毛发等效果层，开发画廊；新增 151 个单测（现共 273 个）、16 张卡面截图比对 + 2 项检查 | 已完成 |
-| 3 | 3D 开盒：三档盒子的 three.js 场景，不支持 WebGL 时降级为 2D 翻卡 | 未开始 |
+| 3 | 3D 开盒：三档盒子的 three.js 场景（光柱、粒子、卡片翻面），不支持 WebGL 或上下文丢失时降级为 2D，开盒实验室；新增 169 个单测（现共 442 个）、43 张开盒截图比对 + 3 项检查 | 已完成 |
 | 4 | 界面：Preact 各页面接上游戏逻辑，浏览器里可玩 | 未开始 |
 | 5 | 3D 展示墙 | 未开始 |
 | 6 | 内容生产：全部款式图、毛发图、字体子集 | 未开始 |
@@ -65,8 +73,8 @@
 
 ## 技术栈
 
-- TypeScript + Vite，单测用 Vitest，卡面截图测试用 Playwright（本机 Chrome）
-- 界面 Preact（第 2 阶段先接入卡片组件），3D 场景 three.js（第 3～5 阶段接入）
+- TypeScript + Vite，单测用 Vitest，卡面和开盒截图测试用 Playwright（本机 Chrome）
+- 界面 Preact（第 2 阶段先接入卡片组件），3D 场景 three.js（第 3 阶段开盒，第 5 阶段展示墙）
 - Android 用 Capacitor 打包（第 7 阶段）
 
 游戏逻辑是不依赖界面的纯函数：每个动作接收当前存档、参数和 `{ now, rng }`，返回新存档和事件，不修改传入的存档，所以时间和随机结果在测试里都能固定。所有数值集中在 `src/config/economy.ts`。
@@ -79,13 +87,15 @@
 npm install
 npm test                    # 单元测试
 npm run typecheck           # 类型检查
-npm run dev                 # 浏览器预览；卡面画廊在 /dev/gallery.html
-npm run test:visual         # 卡面截图测试（需要本机装有 Chrome）
-npm run test:visual:update  # 有意改了卡面后重拍基准图
+npm run dev                 # 浏览器预览；卡面画廊在 /dev/gallery.html，开盒实验室在 /dev/opening.html
+npm run test:visual         # 卡面和开盒截图测试（需要本机装有 Chrome）
+npm run test:visual:update  # 有意改了卡面或开盒画面后重拍基准图
 npm run build               # 类型检查 + 构建到 dist/
 ```
 
 本平台还没有基准图时（`tests/visual/__screenshots__/{平台}/`），`npm run test:visual` 第一次运行会写入基准图并报失败；看过图确认没问题后，再运行一次（或运行 `npm run test:visual:update`）。
+
+截图测试默认在 5199 端口起 Vite，端口已经被占着时会直接复用那个服务器（可能是另一份检出）。同时开着别的开发服务器时换一个端口：PowerShell 里先 `$env:MZ_VISUAL_PORT = 5287`，再运行上面的命令。
 
 重新生成 README 里的画廊图 `docs/images/gallery.jpg`（PowerShell；先在 5199 端口起 Vite，等所有卡都画好再截图，拍完关掉服务）：
 
@@ -98,6 +108,18 @@ npx playwright screenshot --channel chrome --viewport-size "1240, 660" --wait-fo
 taskkill /PID $server.Id /T /F
 ```
 
+开盒动画图 `docs/images/opening.jpg` 同理（`$port` 换成没被占用的端口）：
+
+```powershell
+$port = 5199
+$server = Start-Process npx.cmd -ArgumentList 'vite', '--port', $port, '--strictPort' -PassThru -WindowStyle Hidden
+for ($i = 0; $i -lt 60; $i++) {
+  try { Invoke-WebRequest "http://localhost:$port/dev/opening.html" -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 }
+}
+npx playwright screenshot --channel chrome --viewport-size "1040, 430" --wait-for-selector "[data-all-ready='true']" "http://localhost:$port/dev/opening.html?view=readme" docs/images/opening.jpg
+taskkill /PID $server.Id /T /F
+```
+
 ## 目录结构
 
 ```
@@ -107,9 +129,10 @@ src/
   config/       economy.ts：价格、概率、产量、奖励等全部数值
   engine/       纯逻辑：抽卡、图鉴、展示墙、每日、玩家动作
   save/         存档校验、版本迁移、主存档 + 备份 + 恢复位读写
-dev/            开发画廊（只在 npm run dev 下使用，不进构建）
+  three/        3D 场景：opening/ 是开盒舞台（three.js）和不支持 WebGL 时的 2D 降级
+dev/            开发画廊和开盒实验室（只在 npm run dev 下使用，不进构建）
 tests/          Vitest 单测
-  visual/       Playwright 卡面截图测试和基准图
+  visual/       Playwright 卡面和开盒截图测试和基准图
 docs/
   images/       README 用图
   superpowers/  设计文档、各阶段实现计划、设计稿源文件
