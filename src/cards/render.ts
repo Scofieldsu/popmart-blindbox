@@ -22,8 +22,11 @@ export interface FaceArt {
   /** 和效果表一样是全局共享的表项，只读 */
   readonly layout: Readonly<CardLayout>;
   readonly effects: Readonly<EffectSpec>;
-  /** 金箔遮罩的 blob URL，只有带金箔流光的卡有 */
-  readonly goldMaskUrl: string | null;
+  /**
+   * 金箔遮罩画布（金箔元素的白色剪影），只有带金箔流光的卡有。
+   * 和 canvas 一样只能复制或当贴图用；DOM 流光层要的 URL 用 goldMaskUrl(art) 按需生成
+   */
+  readonly goldMask: HTMLCanvasElement | null;
   /** 毛发图 URL（毛发视差层用），缺图时为 null */
   readonly furUrl: string | null;
   /** 照片缺失，照片窗画的是占位 */
@@ -79,25 +82,56 @@ export async function renderCardFace(face: CardFace, deps: RenderDeps): Promise<
   } else {
     paintBack(target, { edition: r.edition, series: r.series, layout });
   }
-  return {
+  const art: FaceArt = {
     key: faceKey(face),
     canvas,
     frame,
     layout,
     effects,
-    // 遮罩编码失败只丢流光层，卡面本身照常可用
-    goldMaskUrl: goldCanvas ? await deps.toUrl(goldCanvas).catch(() => null) : null,
+    goldMask: goldCanvas,
     furUrl: assets.furUrl,
     placeholder: r.kind === 'card' && assets.photo === null,
   };
+  if (goldCanvas) encoders.set(art, deps.toUrl);
+  return art;
+}
+
+/** 每张带遮罩的卡面用哪个 toUrl 编码（画它的那套依赖） */
+const encoders = new WeakMap<FaceArt, RenderDeps['toUrl']>();
+/** 已经开始生成的遮罩 URL：每张卡面只编码一次 */
+const maskUrls = new WeakMap<FaceArt, Promise<string | null>>();
+/** 已被缓存淘汰的卡面：URL 已释放，不再生成新的（否则没人释放） */
+const evicted = new WeakSet<FaceArt>();
+
+/**
+ * 金箔遮罩的 blob URL（给 CSS mask-image 用），第一次调用时才编码，之后返回同一个 Promise。
+ * 没有遮罩、编码失败、或卡面已被缓存淘汰时得到 null；不会 reject，也不打日志（只是没有流光层）
+ */
+export function goldMaskUrl(art: FaceArt): Promise<string | null> {
+  const known = maskUrls.get(art);
+  if (known) return known;
+  const encode = encoders.get(art);
+  if (!art.goldMask || !encode || evicted.has(art)) return Promise.resolve(null);
+  const p = encode(art.goldMask).catch(() => null);
+  maskUrls.set(art, p);
+  return p;
+}
+
+/** 淘汰时释放已经生成（或正在生成）的 URL；没请求过 URL 的卡面什么都不用做 */
+function releaseMask(art: FaceArt): void {
+  evicted.add(art);
+  const p = maskUrls.get(art);
+  if (!p) return;
+  maskUrls.delete(art);
+  void p.then(url => {
+    if (url) URL.revokeObjectURL(url);
+  });
 }
 
 /** 卡面缓存容量；每张约 1.9 MiB 画布，预算在第 4 阶段定 */
 export const FACE_CACHE_CAPACITY = 64;
 
-const cache = new FaceCache<FaceArt>(FACE_CACHE_CAPACITY, art => {
-  if (art.goldMaskUrl) URL.revokeObjectURL(art.goldMaskUrl);
-});
+const cache = new FaceCache<FaceArt>(FACE_CACHE_CAPACITY, releaseMask);
 
 /**
  * 取一面（带缓存）：同一张卡并发请求只画一次，最多缓存 FACE_CACHE_CAPACITY 张。
@@ -107,7 +141,7 @@ export function getCardFace(face: CardFace, deps: RenderDeps = browserDeps): Pro
   return cache.get(faceKey(face), () => renderCardFace(face, deps));
 }
 
-/** 清空卡面缓存并释放金箔遮罩 URL */
+/** 清空卡面缓存并释放已生成的金箔遮罩 URL */
 export function clearCardFaces(): void {
   cache.clear();
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { artFor, forgetError, type StoredArt } from '../src/cards/art-state';
+import { artFor, forgetError, maskFor, needsMask, type StoredArt } from '../src/cards/art-state';
+import type { FaceArt } from '../src/cards/render';
 
 // 只测纯派生逻辑：不需要 DOM，也不引入 CSS
 const art = { key: 'a' } as never;
@@ -61,5 +62,46 @@ describe('换卡序列', () => {
     const late: StoredArt = { key: 'a', value: art };
     expect(artFor(late, 'b')).toBe('loading');
     expect(artFor({ key: 'a', value: 'error' }, 'b')).toBe('loading');
+  });
+});
+
+// 金箔遮罩 URL：挂了流光层才要；结果属于当前卡面才算就绪
+describe('金箔遮罩状态', () => {
+  const mask = {} as HTMLCanvasElement;
+  const shimmer = (goldMask: HTMLCanvasElement | null = mask) =>
+    ({ key: 'gold', goldMask, effects: { shimmer: true } }) as unknown as FaceArt;
+  const plain = { key: 'plain', goldMask: null, effects: { shimmer: false } } as unknown as FaceArt;
+
+  it('只有画好的、带金箔流光、有遮罩画布、并且挂了效果层的卡面才需要遮罩', () => {
+    const gold = shimmer();
+    expect(needsMask(gold, true)).toBe(true);
+    expect(needsMask(gold, false)).toBe(false);
+    expect(needsMask(plain, true)).toBe(false);
+    expect(needsMask(shimmer(null), true)).toBe(false);
+    expect(needsMask('loading', true)).toBe(false);
+    expect(needsMask('error', true)).toBe(false);
+    expect(needsMask(null, true)).toBe(false);
+  });
+
+  it('不需要遮罩时直接就绪，没有 URL', () => {
+    expect(maskFor(null, plain, true)).toEqual({ url: null, settled: true });
+    expect(maskFor(null, shimmer(), false)).toEqual({ url: null, settled: true });
+    expect(maskFor(null, 'loading', true)).toEqual({ url: null, settled: true });
+  });
+
+  it('需要遮罩但还没有结果时没就绪', () => {
+    expect(maskFor(null, shimmer(), true)).toEqual({ url: null, settled: false });
+  });
+
+  it('结果属于当前卡面时就绪；编码失败（url 为 null）也算就绪', () => {
+    const gold = shimmer();
+    expect(maskFor({ art: gold, url: 'blob:x' }, gold, true)).toEqual({ url: 'blob:x', settled: true });
+    expect(maskFor({ art: gold, url: null }, gold, true)).toEqual({ url: null, settled: true });
+  });
+
+  it('换了一张卡面后，旧卡面的遮罩结果不算数', () => {
+    const a = shimmer();
+    const b = shimmer();
+    expect(maskFor({ art: a, url: 'blob:a' }, b, true)).toEqual({ url: null, settled: false });
   });
 });

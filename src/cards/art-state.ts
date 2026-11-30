@@ -18,3 +18,20 @@ export function artFor(stored: StoredArt | null, key: string | null): ArtState |
 export function forgetError(stored: StoredArt | null): StoredArt | null {
   return stored !== null && stored.value === 'error' ? null : stored;
 }
+
+/** 这一面要不要金箔遮罩 URL：画好了、带金箔流光、有遮罩画布，并且挂了效果层 */
+export function needsMask(art: ArtState | null, effects: boolean): art is FaceArt {
+  return effects && art !== null && typeof art === 'object' && art.effects.shimmer && art.goldMask !== null;
+}
+
+/** 遮罩 URL 的结果连同它所属的卡面一起存 */
+export interface StoredMask {
+  art: FaceArt;
+  url: string | null;
+}
+
+/** 渲染时派生遮罩状态：不需要遮罩 → 已就绪；结果属于当前卡面 → 已就绪（url 可能是 null，表示编码失败）；否则还在等 */
+export function maskFor(stored: StoredMask | null, art: ArtState | null, effects: boolean): { url: string | null; settled: boolean } {
+  if (!needsMask(art, effects)) return { url: null, settled: true };
+  return stored !== null && stored.art === art ? { url: stored.url, settled: true } : { url: null, settled: false };
+}

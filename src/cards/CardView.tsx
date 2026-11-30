@@ -1,10 +1,10 @@
 import type { CSSProperties, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './effects.css';
-import { artFor, forgetError, type ArtState, type StoredArt } from './art-state';
+import { artFor, forgetError, maskFor, needsMask, type ArtState, type StoredArt, type StoredMask } from './art-state';
 import { faceKey, type CardFace } from './face';
 import { PX_PER_CQW, STICKER_RADIUS, maskHole, pctRadius, pctRect, type Rect } from './layout';
-import { getCardFace, type FaceArt } from './render';
+import { getCardFace, goldMaskUrl, type FaceArt } from './render';
 import { idlePoint, phaseOf, pointFromOrientation, tiltFromPoint, tiltVars, type Point } from './tilt';
 
 export interface CardViewProps {
@@ -52,6 +52,23 @@ function useFaceArt(face: CardFace | undefined): ArtState | null {
   }, [key]);
   // 渲染时按当前键派生：换卡的第一帧就是 loading，不会带着新 data-face 显示旧卡面
   return artFor(stored, key);
+}
+
+/** 挂流光层时才请求金箔遮罩 URL；settled 表示已经有结果（失败时 url 是 null，只是没有流光） */
+function useMaskUrl(art: ArtState | null, effects: boolean): { url: string | null; settled: boolean } {
+  const [stored, setStored] = useState<StoredMask | null>(null);
+  const wanted = needsMask(art, effects) ? art : null;
+  useEffect(() => {
+    if (!wanted) return;
+    let alive = true;
+    void goldMaskUrl(wanted).then(url => {
+      if (alive) setStored({ art: wanted, url });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [wanted]);
+  return maskFor(stored, art, effects);
 }
 
 interface TiltOptions {
@@ -153,8 +170,8 @@ function box(r: Rect, radius: number, extra: CSSProperties = {}): CSSProperties 
   return { ...pctRect(r), borderRadius: pctRadius(radius, r), ...extra };
 }
 
-/** 按 EffectSpec 叠动态效果层（顺序就是叠放顺序） */
-function Layers({ art }: { art: FaceArt }) {
+/** 按 EffectSpec 叠动态效果层（顺序就是叠放顺序）；maskUrl 是金箔遮罩，还没生成或生成失败时为 null */
+function Layers({ art, maskUrl }: { art: FaceArt; maskUrl: string | null }) {
   const { effects: fx, layout } = art;
   const prizm: CSSProperties = { opacity: fx.prizm };
   [layout.photo, layout.plate].filter((r): r is Rect => r !== null).forEach((r, i) => {
@@ -171,7 +188,7 @@ function Layers({ art }: { art: FaceArt }) {
       )}
       {fx.fur && layout.fur && <div class="mz-rect mz-fur-sheen" style={box(layout.fur, layout.photoRadius)} />}
       {fx.sticker && layout.sticker && <div class="mz-rect mz-sticker" style={box(layout.sticker, STICKER_RADIUS)} />}
-      {fx.shimmer && art.goldMaskUrl && <div class="mz-full mz-shimmer" style={{ '--mz-gold-mask': `url("${art.goldMaskUrl}")` }} />}
+      {fx.shimmer && maskUrl && <div class="mz-full mz-shimmer" style={{ '--mz-gold-mask': `url("${maskUrl}")` }} />}
       {fx.holo > 0 && <div class="mz-full mz-holo" style={{ opacity: fx.holo }} />}
       {fx.edge && <div class={`mz-full mz-edge mz-edge-${fx.edge.palette}`} style={{ '--mz-edge': `${+(fx.edge.width / PX_PER_CQW).toFixed(3)}cqw` }} />}
       {fx.pulse && <div class="mz-full mz-pulse" />}
@@ -180,7 +197,14 @@ function Layers({ art }: { art: FaceArt }) {
   );
 }
 
-function FaceSide({ art, effects, back = false }: { art: ArtState | null; effects: boolean; back?: boolean }) {
+interface FaceSideProps {
+  art: ArtState | null;
+  effects: boolean;
+  maskUrl: string | null;
+  back?: boolean;
+}
+
+function FaceSide({ art, effects, maskUrl, back = false }: FaceSideProps) {
   const side = back ? ' mz-back' : '';
   if (!isArt(art)) {
     return (
@@ -192,7 +216,7 @@ function FaceSide({ art, effects, back = false }: { art: ArtState | null; effect
   return (
     <div class={`mz-face${side}${art.effects.thick ? ' mz-thick' : ''}`} style={{ borderRadius: pctRadius(art.layout.radius) }} data-face={art.key}>
       <ArtCanvas art={art} />
-      {effects && <Layers art={art} />}
+      {effects && <Layers art={art} maskUrl={maskUrl} />}
     </div>
   );
 }
@@ -203,9 +227,12 @@ export function CardView(props: CardViewProps): JSX.Element {
   const key = faceKey(face);
   const front = useFaceArt(face);
   const rear = useFaceArt(back);
+  const frontMask = useMaskUrl(front, effects);
+  const rearMask = useMaskUrl(rear, effects);
   const root = useRef<HTMLDivElement>(null);
   useTilt(root, { key, interactive, idle, gyro, fixedPoint });
-  const ready = isArt(front) && (back === undefined || isArt(rear));
+  // 带流光的卡要等遮罩 URL 有了结果才算画好，截图不会拍到还没有流光层的一帧
+  const ready = isArt(front) && frontMask.settled && (back === undefined || (isArt(rear) && rearMask.settled));
   const classes = `mz-card${interactive ? ' mz-interactive' : ''}${flipped ? ' mz-flipped' : ''}`;
   return (
     <div
@@ -218,8 +245,8 @@ export function CardView(props: CardViewProps): JSX.Element {
     >
       <div class="mz-tilt">
         <div class="mz-flip">
-          <FaceSide art={front} effects={effects} />
-          {back && <FaceSide art={rear} effects={effects} back />}
+          <FaceSide art={front} effects={effects} maskUrl={frontMask.url} />
+          {back && <FaceSide art={rear} effects={effects} maskUrl={rearMask.url} back />}
         </div>
       </div>
     </div>

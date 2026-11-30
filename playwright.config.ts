@@ -1,5 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
+/**
+ * 截图测试用的 Vite 端口。reuseExistingServer 会直接复用已经占着这个端口的服务器（可能是另一份检出），
+ * 所以同时开着别的开发服务器时用 MZ_VISUAL_PORT 换一个端口
+ */
+const port = Number(process.env.MZ_VISUAL_PORT ?? 5199);
+
 /** 卡面截图测试：用本机 Chrome 打开开发画廊的单卡模式，和 tests/visual/__screenshots__ 里的基准图比对 */
 export default defineConfig({
   testDir: 'tests/visual',
@@ -13,7 +19,7 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, threshold: 0.2, animations: 'disabled', caret: 'hide' },
   },
   use: {
-    baseURL: 'http://localhost:5199',
+    baseURL: `http://localhost:${port}`,
     channel: 'chrome',
     viewport: { width: 420, height: 560 },
     deviceScaleFactor: 1,
@@ -23,8 +29,8 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: {
-    command: 'npx vite --port 5199 --strictPort',
-    url: 'http://localhost:5199/dev/gallery.html',
+    command: `npx vite --port ${port} --strictPort`,
+    url: `http://localhost:${port}/dev/gallery.html`,
     reuseExistingServer: true,
     timeout: 60_000,
   },
