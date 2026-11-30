@@ -17,7 +17,10 @@ export const defaultResolve: AssetResolver = path => `${import.meta.env.BASE_URL
 
 let resolver: AssetResolver = defaultResolve;
 
-/** 换资源解析方式（开发画廊用设计稿照片顶替）；传 null 恢复默认 */
+/**
+ * 换资源解析方式（开发画廊用设计稿照片顶替）；传 null 恢复默认。
+ * 只能在启动时、第一次 getCardFace 之前配置一次：它不会让已缓存的卡面和已加载的图片失效
+ */
 export function setAssetResolver(r: AssetResolver | null): void {
   resolver = r ?? defaultResolve;
 }

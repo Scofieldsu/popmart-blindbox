@@ -3,7 +3,7 @@ import type { CardImage } from '../src/cards/assets';
 import { backLayout, layoutOf } from '../src/cards/layout';
 import { paintBack, paintLocked } from '../src/cards/paint';
 import type { CardFace } from '../src/cards/face';
-import { clearCardFaces, getCardFace, renderCardFace, type RenderDeps } from '../src/cards/render';
+import { FACE_CACHE_CAPACITY, clearCardFaces, getCardFace, renderCardFace, type RenderDeps } from '../src/cards/render';
 import { SERIES } from '../src/content';
 import { EDITIONS, VARIANTS, type Edition, type Rarity, type Variant } from '../src/content/types';
 import { expectHygiene, fakeCanvas, fakeImage, fakeTarget, type FakeContext } from './canvas-fake';
@@ -141,8 +141,7 @@ describe('卡面渲染', () => {
 });
 
 describe('金箔遮罩 blob URL 的生命周期', () => {
-  /** render.ts 里 FaceCache 的容量（设计文档：最多缓存 64 张；常量没导出，这里照抄） */
-  const CAPACITY = 64;
+  const CAPACITY = FACE_CACHE_CAPACITY;
   const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
   const foil = (serial: number): CardFace => ({ kind: 'card', styleId: 'cat-orange-01', variant: 'shine_gold', serial });
   /** 没有金箔的日常款；serial 不同 key 就不同，用来填满缓存 */
@@ -259,16 +258,21 @@ describe('金箔遮罩 blob URL 的生命周期', () => {
       expect(revoke.mock.calls.map(c => c[0])).toEqual(['blob:gold-mask-1']);
     });
 
-    it('toUrl 自己 reject：没有 URL，不进缓存，清空时也没有东西可释放', async () => {
+    it('toUrl 自己 reject 不算渲染失败：卡面照常返回，只是没有遮罩 URL，会进缓存，清空时没有东西可释放', async () => {
       const broken = urlDeps({ toUrl: async () => { throw new Error('toBlob failed'); } });
-      await expect(getCardFace(foil(1), broken.deps)).rejects.toThrow('toBlob failed');
+      const art = await getCardFace(foil(1), broken.deps);
+      expect(art.goldMaskUrl).toBeNull();
+      expect([art.canvas.width, art.canvas.height]).toEqual([600, 840]);
+      expect(art.effects.shimmer).toBe(true);
+
+      // 已缓存：换成好的依赖也直接命中，不会重画
+      const good = urlDeps();
+      expect(await getCardFace(foil(1), good.deps)).toBe(art);
+      expect([good.canvases.length, good.made]).toEqual([0, []]);
+
       clearCardFaces();
       await flush();
       expect(revoke).not.toHaveBeenCalled();
-
-      const good = urlDeps();
-      await getCardFace(foil(1), good.deps);
-      expect(good.made).toEqual(['blob:gold-mask-1']);
     });
 
     it('一张失败不影响别的金箔卡面的释放', async () => {

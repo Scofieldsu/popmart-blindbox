@@ -11,7 +11,19 @@ export interface Rect {
   h: number;
 }
 
+/** 卡面像素 → cqw 的换算：1cqw = 卡宽的 1%，也就是 CARD_W / 100 个卡面像素 */
+export const PX_PER_CQW = CARD_W / 100;
+
+/** 签名贴纸的圆角（画布和 DOM 反光层共用） */
+export const STICKER_RADIUS = 16;
+
 export const FULL: Rect = { x: 0, y: 0, w: CARD_W, h: CARD_H };
+
+/** 连同嵌套的矩形、边框描述一起冻结：共享表被改动时立刻抛错，而不是悄悄影响所有同卡框的卡 */
+function frozen<T extends object>(value: T): Readonly<T> {
+  for (const v of Object.values(value)) if (v !== null && typeof v === 'object') frozen(v);
+  return Object.freeze(value);
+}
 
 /** 卡框：日常版按稀有度分三档（拍立得 / 收藏闪卡 / 圆角全图），其他变体各一种 */
 export type FrameKind = 'polaroid' | 'rare' | 'hidden' | 'shine_silver' | 'shine_gold' | 'tr_base' | 'tr_fur' | 'tr_auto' | 'tr_one';
@@ -46,7 +58,7 @@ function pct(left: number, top: number, width: number, height: number): Rect {
 const BLANK = { photo: null, photoRadius: 0, plate: null, fur: null, sticker: null };
 const treasurePhoto = (height: number): Rect => pct(11, 14.5, 78, height);
 
-const LAYOUTS: Record<FrameKind, CardLayout> = {
+const LAYOUTS: Record<FrameKind, Readonly<CardLayout>> = frozen({
   polaroid: { ...BLANK, radius: 13, photo: pct(7, 6, 86, 70) },
   rare: { ...BLANK, radius: 40, photo: pct(7, 11, 86, 60), photoRadius: 25, plate: pct(7, 74.5, 86, 21.5) },
   hidden: { ...BLANK, radius: 55, photo: { x: 10, y: 10, w: 580, h: 820 }, photoRadius: 45, plate: { x: 30, y: 656.4, w: 540, h: 150 } },
@@ -56,9 +68,9 @@ const LAYOUTS: Record<FrameKind, CardLayout> = {
   tr_fur: { ...BLANK, radius: 31, photo: treasurePhoto(47), photoRadius: 16, fur: pct(12, 66, 38, 19) },
   tr_auto: { ...BLANK, radius: 31, photo: treasurePhoto(45), photoRadius: 16, sticker: pct(11, 63.5, 78, 21) },
   tr_one: { ...BLANK, radius: 31, photo: treasurePhoto(45), photoRadius: 16, fur: pct(13, 63.5, 30, 21), sticker: pct(47, 63.5, 40, 21) },
-};
+});
 
-export function layoutOf(frame: FrameKind): CardLayout {
+export function layoutOf(frame: FrameKind): Readonly<CardLayout> {
   return LAYOUTS[frame];
 }
 
@@ -66,9 +78,9 @@ export function layoutOf(frame: FrameKind): CardLayout {
  * 卡背版式：圆角和同版本同稀有度的正面一致，翻面时卡的形状不变。
  * 开盒时光柱颜色已经预示了稀有度，卡背圆角跟着变不算剧透。
  */
-export function backLayout(edition: Edition, rarity: Rarity): CardLayout {
+export function backLayout(edition: Edition, rarity: Rarity): Readonly<CardLayout> {
   const front = edition === 'daily' ? DAILY_FRAME[rarity] : edition === 'shine' ? 'shine_silver' : 'tr_base';
-  return { ...BLANK, radius: LAYOUTS[front].radius };
+  return frozen({ ...BLANK, radius: LAYOUTS[front].radius });
 }
 
 /** 转动的流光边：宽度是卡面像素 */
@@ -101,12 +113,12 @@ export interface EffectSpec {
   pulse: boolean;
 }
 
-const NO_EFFECTS: EffectSpec = {
+const NO_EFFECTS: Readonly<EffectSpec> = frozen({
   glare: true, holo: 0, photoHolo: 0, prizm: 0, shimmer: false, fur: false, sticker: false, edge: null, thick: false, pulse: false,
-};
-const TREASURE: EffectSpec = { ...NO_EFFECTS, photoHolo: 0.14, shimmer: true, thick: true };
+});
+const TREASURE: Readonly<EffectSpec> = { ...NO_EFFECTS, photoHolo: 0.14, shimmer: true, thick: true };
 
-const EFFECTS: Record<FrameKind, EffectSpec> = {
+const EFFECTS: Record<FrameKind, Readonly<EffectSpec>> = frozen({
   polaroid: NO_EFFECTS,
   rare: { ...NO_EFFECTS, holo: 0.3 },
   hidden: { ...NO_EFFECTS, holo: 0.34, edge: { width: 10, palette: 'rainbow' } },
@@ -116,17 +128,17 @@ const EFFECTS: Record<FrameKind, EffectSpec> = {
   tr_fur: { ...TREASURE, fur: true },
   tr_auto: { ...TREASURE, sticker: true },
   tr_one: { ...TREASURE, holo: 0.22, fur: true, sticker: true, edge: { width: 10.4, palette: 'gold' } },
-};
+});
 
-export function effectsOf(frame: FrameKind): EffectSpec {
+export function effectsOf(frame: FrameKind): Readonly<EffectSpec> {
   return EFFECTS[frame];
 }
 
 /** 图鉴里没开出的隐藏款：隐藏款卡框的彩虹边 + 镭射 + 问号光晕 */
-export const LOCKED_EFFECTS: EffectSpec = { ...NO_EFFECTS, holo: 0.25, edge: { width: 10, palette: 'rainbow' }, pulse: true };
+export const LOCKED_EFFECTS: Readonly<EffectSpec> = frozen({ ...NO_EFFECTS, holo: 0.25, edge: { width: 10, palette: 'rainbow' }, pulse: true });
 
-export function backEffects(edition: Edition): EffectSpec {
-  return { ...NO_EFFECTS, thick: edition === 'treasure' };
+export function backEffects(edition: Edition): Readonly<EffectSpec> {
+  return frozen({ ...NO_EFFECTS, thick: edition === 'treasure' });
 }
 
 /** CSS linear-gradient(角度) 铺在矩形 r 上的起止点（0deg 朝上，顺时针） */

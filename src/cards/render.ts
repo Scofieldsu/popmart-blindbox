@@ -11,19 +11,23 @@ import { roundRectPath } from './paint/common';
 
 /** 画好的一面：静态卡面画布 + DOM 效果层要用的信息 */
 export interface FaceArt {
-  key: string;
-  /** 600×840 卡面；第 3、5 阶段直接当 three.js 贴图 */
-  canvas: HTMLCanvasElement;
+  readonly key: string;
+  /**
+   * 600×840 卡面；第 3、5 阶段直接当 three.js 贴图。
+   * 它是缓存里共享的同一张画布：只能复制或当贴图用，不能往上画
+   */
+  readonly canvas: HTMLCanvasElement;
   /** 正面的卡框；锁定卡和卡背为 null */
-  frame: FrameKind | null;
-  layout: CardLayout;
-  effects: EffectSpec;
+  readonly frame: FrameKind | null;
+  /** 和效果表一样是全局共享的表项，只读 */
+  readonly layout: Readonly<CardLayout>;
+  readonly effects: Readonly<EffectSpec>;
   /** 金箔遮罩的 blob URL，只有带金箔流光的卡有 */
-  goldMaskUrl: string | null;
+  readonly goldMaskUrl: string | null;
   /** 毛发图 URL（毛发视差层用），缺图时为 null */
-  furUrl: string | null;
+  readonly furUrl: string | null;
   /** 照片缺失，照片窗画的是占位 */
-  placeholder: boolean;
+  readonly placeholder: boolean;
 }
 
 /** 浏览器相关的依赖，测试时换成假的 */
@@ -81,17 +85,24 @@ export async function renderCardFace(face: CardFace, deps: RenderDeps): Promise<
     frame,
     layout,
     effects,
-    goldMaskUrl: goldCanvas ? await deps.toUrl(goldCanvas) : null,
+    // 遮罩编码失败只丢流光层，卡面本身照常可用
+    goldMaskUrl: goldCanvas ? await deps.toUrl(goldCanvas).catch(() => null) : null,
     furUrl: assets.furUrl,
     placeholder: r.kind === 'card' && assets.photo === null,
   };
 }
 
-const cache = new FaceCache<FaceArt>(64, art => {
+/** 卡面缓存容量；每张约 1.9 MiB 画布，预算在第 4 阶段定 */
+export const FACE_CACHE_CAPACITY = 64;
+
+const cache = new FaceCache<FaceArt>(FACE_CACHE_CAPACITY, art => {
   if (art.goldMaskUrl) URL.revokeObjectURL(art.goldMaskUrl);
 });
 
-/** 取一面（带缓存）：同一张卡并发请求只画一次，最多缓存 64 张 */
+/**
+ * 取一面（带缓存）：同一张卡并发请求只画一次，最多缓存 FACE_CACHE_CAPACITY 张。
+ * 缓存只按卡面 key，所以 `deps` 只在缓存未命中时才用到
+ */
 export function getCardFace(face: CardFace, deps: RenderDeps = browserDeps): Promise<FaceArt> {
   return cache.get(faceKey(face), () => renderCardFace(face, deps));
 }
