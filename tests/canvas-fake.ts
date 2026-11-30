@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import type { CardImage } from '../src/cards/assets';
 import { resolveFace } from '../src/cards/face';
 import { layoutOf } from '../src/cards/layout';
@@ -176,4 +177,14 @@ export function fakeCanvas(width: number, height: number): { canvas: HTMLCanvasE
   const fake = fakeContext();
   const canvas = { width, height, getContext: (type: string) => (type === '2d' ? fake.ctx : null) } as unknown as HTMLCanvasElement;
   return { canvas, fake };
+}
+
+/** 画完之后：save / restore 成对、栈回到 0、绘图状态回到新画布的默认值（requireSave: false 允许一次 save 都没有，如只往遮罩里写一行字的画布） */
+export function expectHygiene(fake: FakeContext, { requireSave = true }: { requireSave?: boolean } = {}): void {
+  const saves = fake.calls.filter(c => c.op === 'save').length;
+  const restores = fake.calls.filter(c => c.op === 'restore').length;
+  if (requireSave) expect(saves).toBeGreaterThan(0);
+  expect(restores).toBe(saves);
+  expect(fake.depth()).toBe(0);
+  expect(fake.drawState()).toEqual(DEFAULT_DRAWING_STATE);
 }

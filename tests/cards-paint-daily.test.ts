@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSeries } from '../src/content';
 import { paintHidden, paintPolaroid, paintRare } from '../src/cards/paint/daily';
 import { paintFur, placeholderPalette } from '../src/cards/paint/photo';
-import { DEFAULT_DRAWING_STATE, fakeContext, fakeImage, fakeTarget, paintInput, type Call, type FakeContext } from './canvas-fake';
+import { expectHygiene, fakeContext, fakeImage, fakeTarget, paintInput, type Call, type FakeContext } from './canvas-fake';
 
 const count = (list: string[], text: string) => list.filter(t => t === text).length;
 
@@ -10,16 +10,6 @@ const count = (list: string[], text: string) => list.filter(t => t === text).len
 const indicesOf = (calls: Call[], pred: (c: Call) => boolean): number[] => calls.flatMap((c, i) => (pred(c) ? [i] : []));
 const textIndices = (calls: Call[], text: string) => indicesOf(calls, c => c.op === 'fillText' && c.args[0] === text);
 const setIndices = (calls: Call[], prop: string, value: unknown) => indicesOf(calls, c => c.op === 'set:' + prop && c.args[0] === value);
-
-/** 画完之后：save / restore 成对、栈回到 0、绘图状态回到新画布的默认值 */
-function expectHygiene(fake: FakeContext): void {
-  const saves = fake.calls.filter(c => c.op === 'save').length;
-  const restores = fake.calls.filter(c => c.op === 'restore').length;
-  expect(saves).toBeGreaterThan(0);
-  expect(restores).toBe(saves);
-  expect(fake.depth()).toBe(0);
-  expect(fake.drawState()).toEqual(DEFAULT_DRAWING_STATE);
-}
 
 /** 照片（或缺图占位）在名字、台词之前画好 */
 function expectPhotoBeforeCaption(face: FakeContext, name: string, quote: string, withPhoto: boolean): void {
