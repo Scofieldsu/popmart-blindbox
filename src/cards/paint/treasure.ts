@@ -1,5 +1,5 @@
 import type { Rarity } from '../../content/types';
-import { CARD_H, CARD_W, FULL, inset, type Rect } from '../layout';
+import { CARD_H, CARD_W, FULL, STICKER_RADIUS, inset, type Rect } from '../layout';
 import { RARITY_BADGE, formatSerial, styleNoLabel } from '../text';
 import {
   PINK_BLUE, RAINBOW, conic, dotGrid, drawGoldText, drawPaw, drawText, fillRoundRect, goldShape, goldWindow, linear, pill, rad,
@@ -138,9 +138,9 @@ interface StickerOpts {
 
 /** 爪印签名贴纸：粉色印泥爪印、毛笔签名、签名花线（可选）、认证小字、镭射防伪圆标 */
 function paintSticker(ctx: CanvasRenderingContext2D, s: Rect, c: CardPaintInput, o: StickerOpts): void {
-  withShadow(ctx, { color: 'rgba(0, 0, 0, 0.45)', blur: 15.7, y: 5.2 }, () => fillRoundRect(ctx, s, 16, linear(ctx, 160, s, [[0, '#FFFFFF'], [1, '#F2EEE6']])));
+  withShadow(ctx, { color: 'rgba(0, 0, 0, 0.45)', blur: 15.7, y: 5.2 }, () => fillRoundRect(ctx, s, STICKER_RADIUS, linear(ctx, 160, s, [[0, '#FFFFFF'], [1, '#F2EEE6']])));
   ctx.save();
-  roundRectPath(ctx, s, 16);
+  roundRectPath(ctx, s, STICKER_RADIUS);
   ctx.clip();
   ctx.globalAlpha = 0.9;
   drawPaw(ctx, s.x + s.w * 0.06, s.y + s.h * 0.08, s.w * 0.34, -16, '#E8508A');
@@ -163,7 +163,7 @@ function paintSticker(ctx: CanvasRenderingContext2D, s: Rect, c: CardPaintInput,
   ctx.lineWidth = 2.6;
   ctx.stroke();
   ctx.restore();
-  strokeRoundRect(ctx, inset(s, 1.3), 16 - 1.3, 'rgba(255, 255, 255, 0.7)', 2.6);
+  strokeRoundRect(ctx, inset(s, 1.3), STICKER_RADIUS - 1.3, 'rgba(255, 255, 255, 0.7)', 2.6);
 }
 
 /** 签名下面的花线（原型 SVG，viewBox 200×40），(x, y) 是左上角 */

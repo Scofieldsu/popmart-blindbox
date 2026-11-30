@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './effects.css';
 import { artFor, forgetError, type ArtState, type StoredArt } from './art-state';
 import { faceKey, type CardFace } from './face';
-import { maskHole, pctRadius, pctRect, type Rect } from './layout';
+import { PX_PER_CQW, STICKER_RADIUS, maskHole, pctRadius, pctRect, type Rect } from './layout';
 import { getCardFace, type FaceArt } from './render';
 import { idlePoint, phaseOf, pointFromOrientation, tiltFromPoint, tiltVars, type Point } from './tilt';
 
@@ -121,7 +121,7 @@ function useTilt(ref: { current: HTMLDivElement | null }, o: TiltOptions): void 
   }, [o.key, o.interactive, o.idle, o.gyro, fx, fy]);
 }
 
-/** 缓存里的卡面画布可能同时用在好几处，所以按显示尺寸 × 设备像素比复制一份 */
+/** 缓存里的卡面画布可能同时用在好几处，所以按显示尺寸 × 设备像素比复制一份；不超过卡面本身的分辨率，更大的部分由 CSS 放大 */
 function ArtCanvas({ art }: { art: FaceArt }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -129,8 +129,8 @@ function ArtCanvas({ art }: { art: FaceArt }) {
     if (!canvas) return;
     let size = '';
     const draw = () => {
-      const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
-      const h = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio));
+      const w = Math.max(1, Math.min(art.canvas.width, Math.round(canvas.clientWidth * devicePixelRatio)));
+      const h = Math.max(1, Math.min(art.canvas.height, Math.round(canvas.clientHeight * devicePixelRatio)));
       if (`${w}x${h}` === size) return;
       size = `${w}x${h}`;
       canvas.width = w;
@@ -170,10 +170,10 @@ function Layers({ art }: { art: FaceArt }) {
         <div class="mz-rect mz-fur" style={box(layout.fur, layout.photoRadius, { backgroundImage: `url("${art.furUrl}")` })} />
       )}
       {fx.fur && layout.fur && <div class="mz-rect mz-fur-sheen" style={box(layout.fur, layout.photoRadius)} />}
-      {fx.sticker && layout.sticker && <div class="mz-rect mz-sticker" style={box(layout.sticker, 16)} />}
+      {fx.sticker && layout.sticker && <div class="mz-rect mz-sticker" style={box(layout.sticker, STICKER_RADIUS)} />}
       {fx.shimmer && art.goldMaskUrl && <div class="mz-full mz-shimmer" style={{ '--mz-gold-mask': `url("${art.goldMaskUrl}")` }} />}
       {fx.holo > 0 && <div class="mz-full mz-holo" style={{ opacity: fx.holo }} />}
-      {fx.edge && <div class={`mz-full mz-edge mz-edge-${fx.edge.palette}`} style={{ '--mz-edge': `${+(fx.edge.width / 6).toFixed(3)}cqw` }} />}
+      {fx.edge && <div class={`mz-full mz-edge mz-edge-${fx.edge.palette}`} style={{ '--mz-edge': `${+(fx.edge.width / PX_PER_CQW).toFixed(3)}cqw` }} />}
       {fx.pulse && <div class="mz-full mz-pulse" />}
       {fx.glare && <div class="mz-full mz-glare" />}
     </>
