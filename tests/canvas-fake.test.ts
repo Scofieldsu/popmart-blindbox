@@ -57,4 +57,16 @@ describe('假 canvas context', () => {
     expect(depth()).toBe(1);
     expect(drawState()).not.toEqual(DEFAULT_DRAWING_STATE);
   });
+
+  it('没登记的方法和属性一律抛错，登记过的照常记录', () => {
+    const { ctx, calls } = fakeContext();
+    const loose = ctx as unknown as Record<string, unknown>;
+    expect(() => (loose.noSuchMethod as () => void)()).toThrow(/noSuchMethod/);
+    expect(() => (loose.roundRect as () => void)()).toThrow(/roundRect/);
+    expect(() => { loose.noSuchProp = 1; }).toThrow(/noSuchProp/);
+    expect(calls).toEqual([]);
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.lineWidth = 3;
+    expect(calls.map(c => c.op)).toEqual(['fillRect', 'set:lineWidth']);
+  });
 });

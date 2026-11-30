@@ -62,7 +62,28 @@ const DEFAULTS: Record<string, unknown> = {
   lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic',
   shadowColor: 'rgba(0, 0, 0, 0)', shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, filter: 'none',
   imageSmoothingEnabled: true, imageSmoothingQuality: 'low',
+  miterLimit: 10, lineDashOffset: 0, direction: 'inherit',
 };
+
+/**
+ * 画家允许用的 2D 方法。不在名单里的一律抛错：Node 里没有真 canvas，名单外的新 API 也能"通过"测试，
+ * 却可能在 Android WebView 上不存在；要用新 API 先确认 WebView 下限再加进来
+ */
+const METHODS: ReadonlySet<string> = new Set([
+  'save', 'restore', 'translate', 'scale', 'rotate', 'transform', 'setTransform', 'resetTransform',
+  'beginPath', 'closePath', 'moveTo', 'lineTo', 'bezierCurveTo', 'quadraticCurveTo', 'arc', 'arcTo', 'ellipse', 'rect',
+  'fill', 'stroke', 'clip', 'fillRect', 'strokeRect', 'clearRect',
+  'fillText', 'strokeText', 'measureText',
+  'drawImage', 'setLineDash', 'getLineDash',
+  'createLinearGradient', 'createRadialGradient', 'createConicGradient', 'createPattern',
+]);
+
+/** 测试框架打印、比较对象时会探测的名字，返回 undefined 即可 */
+const PROBES: ReadonlySet<string> = new Set(['then', 'toJSON', 'asymmetricMatch', 'nodeType', 'constructor']);
+
+function unknownMember(prop: string, action: string): never {
+  throw new Error(`假 canvas context 没有登记的成员 "${prop}"（${action}）：确认它在 Android WebView 上可用后，加进 tests/canvas-fake.ts 的 METHODS 或 DEFAULTS`);
+}
 
 /** 记录所有调用的假 CanvasRenderingContext2D */
 export function fakeContext(): FakeContext {
@@ -111,8 +132,9 @@ export function fakeContext(): FakeContext {
   };
   const ctx = new Proxy({} as Record<string, unknown>, {
     get(_, prop) {
-      if (typeof prop !== 'string' || prop === 'then') return undefined;
+      if (typeof prop !== 'string' || PROBES.has(prop)) return undefined;
       if (prop in state) return state[prop];
+      if (!METHODS.has(prop)) unknownMember(prop, '读取或调用');
       return (...args: unknown[]) => {
         calls.push({ op: prop, args });
         return special[prop]?.(...args);
@@ -120,6 +142,7 @@ export function fakeContext(): FakeContext {
     },
     set(_, prop, value) {
       if (typeof prop === 'string') {
+        if (!(prop in DEFAULTS)) unknownMember(prop, '赋值');
         state[prop] = value;
         calls.push({ op: `set:${prop}`, args: [value] });
       }

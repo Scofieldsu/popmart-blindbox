@@ -50,12 +50,14 @@ export function paintShine(p: PaintTarget, c: CardPaintInput): void {
   drawText(ctx, `${c.series.name} · ${c.style.quote}`, 66, 760.6, { role: 'sans', size: 26.4, color: 'rgba(255, 255, 255, 0.7)', maxWidth: 468 });
 }
 
+/** 折射纹的色带顺序；effects.css 的 .mz-prizm 要和它同色同序 */
+export const PRISM_COLORS: readonly string[] = ['#FF4FB8', '#4FD8FF', '#FFE94F', '#7CFF9E', '#B07CFF'];
+
 /** 静态折射纹：重复的彩色锥形色带（每 6° 一种颜色）+ 两组细斜线，用 overlay 叠在金属底上 */
 export function paintPrism(ctx: CanvasRenderingContext2D, alpha: number): void {
-  const colors = ['#FF4FB8', '#4FD8FF', '#FFE94F', '#7CFF9E', '#B07CFF'];
   const stops: [number, string][] = [];
   for (let i = 0; i < 60; i++) {
-    const color = colors[i % colors.length]!;
+    const color = PRISM_COLORS[i % PRISM_COLORS.length]!;
     stops.push([i / 60, color], [(i + 1) / 60, color]);
   }
   ctx.save();

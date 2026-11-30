@@ -10,6 +10,10 @@ import { paintFur, paintPhoto } from './photo';
 const DOTS = 'rgba(240, 200, 110, 0.1)';
 const DIM_GOLD = 'rgba(240, 200, 110, 0.7)';
 const GOLD_PILL: Stops = [[0, '#E9C468'], [1, '#B9852A']];
+/** 至尊卡的彩虹金外圈；effects.css 的 .mz-edge-gold 要和它同色 */
+export const GOLD_EDGE: Stops = [
+  [0, '#FFE9A8'], [1 / 6, '#E2B04A'], [2 / 6, '#FFF6D8'], [3 / 6, '#FFA6DA'], [4 / 6, '#C48A2C'], [5 / 6, '#A6E6FF'], [1, '#FFE9A8'],
+];
 /** 底栏（名字 + 编号小牌）的竖直中线 */
 const BAR_Y = 782;
 
@@ -36,9 +40,7 @@ function background(ctx: CanvasRenderingContext2D, radius: number, one: boolean)
     dotGrid(ctx, FULL, 23.5, 3, DOTS, 11.75);
     return;
   }
-  fillRoundRect(ctx, FULL, radius, conic(ctx, 0, CARD_W / 2, CARD_H / 2, [
-    [0, '#FFE9A8'], [1 / 6, '#E2B04A'], [2 / 6, '#FFF6D8'], [3 / 6, '#FFA6DA'], [4 / 6, '#C48A2C'], [5 / 6, '#A6E6FF'], [1, '#FFE9A8'],
-  ]));
+  fillRoundRect(ctx, FULL, radius, conic(ctx, 0, CARD_W / 2, CARD_H / 2, GOLD_EDGE));
   const inner = inset(FULL, 10.4);
   fillRoundRect(ctx, inner, 23.5, radial(ctx, CARD_W / 2, inner.y, Math.hypot(inner.w / 2, inner.h), [[0, '#2A2236'], [0.65, '#0F0B16'], [1, '#0F0B16']]));
   ctx.save();
