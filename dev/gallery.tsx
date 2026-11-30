@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { setAssetResolver } from '../src/cards/assets';
 import { CardView } from '../src/cards/CardView';
 import { backFace, type CardFace } from '../src/cards/face';
@@ -152,8 +152,24 @@ function ShotView({ id }: { id: string }) {
 
 /** ?view=readme：README 展示图，两行六张，每张光点稍有不同 */
 function ReadmeSheet() {
+  const ref = useRef<HTMLDivElement>(null);
+  // 所有卡都画好后给容器打上 data-all-ready，截图命令等这个属性，不会只等到第一张
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => {
+      const cards = el.querySelectorAll('.mz-card');
+      const ok = cards.length === README_SHOTS.length && el.querySelector('.mz-card:not([data-ready="true"])') === null;
+      if (ok) el.setAttribute('data-all-ready', 'true');
+      else el.removeAttribute('data-all-ready');
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-ready'] });
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div class="gl-readme">
+    <div class="gl-readme gl-frozen" ref={ref}>
       {README_SHOTS.map((id, i) => {
         const shot = SHOTS.find(s => s.id === id)!;
         return (
