@@ -1,0 +1,88 @@
+body {
+  margin: 0;
+  background: #FBF7F1;
+  color: #3D2B1F;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.gl {
+  padding: 0 28px 60px;
+}
+
+.gl-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 14px 0 10px;
+  background: rgba(251, 247, 241, 0.94);
+  border-bottom: 1px solid #EFE4D6;
+}
+
+.gl-head h1 {
+  margin: 0 12px 0 0;
+  font-size: 20px;
+}
+
+.gl-head label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.gl-hint {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: #9A8A78;
+}
+
+.gl h2 {
+  margin: 28px 0 14px;
+  font-size: 16px;
+  color: #8A5A2C;
+}
+
+.gl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 28px 24px;
+}
+
+.gl-tile,
+.gl-readme figure {
+  margin: 0;
+}
+
+.gl-tile figcaption,
+.gl-readme figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: #8A7360;
+}
+
+.gl-shot-mode {
+  background: #F4F1EC;
+}
+
+#shot {
+  display: inline-block;
+  padding: 28px 28px 52px;
+}
+
+.gl-readme {
+  display: grid;
+  grid-template-columns: repeat(6, 180px);
+  gap: 26px 20px;
+  padding: 30px 30px 44px;
+}
+
+.gl-missing {
+  padding: 20px;
+  color: #B04A3A;
+}

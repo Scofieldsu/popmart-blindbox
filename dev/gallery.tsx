@@ -1,0 +1,181 @@
+import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { setAssetResolver } from '../src/cards/assets';
+import { CardView } from '../src/cards/CardView';
+import { backFace, type CardFace } from '../src/cards/face';
+import { EDITION_NAME, RARITY_BADGE, VARIANT_NAME } from '../src/cards/text';
+import { SERIES } from '../src/content';
+import { EDITIONS, VARIANTS, type Variant } from '../src/content/types';
+import { devResolve } from './devAssets';
+import './gallery.css';
+import { README_SHOTS, SHOT_POINT, SHOTS } from './shots';
+
+declare global {
+  interface Window {
+    /** 截图测试核对用的卡面 id 列表 */
+    __SHOT_IDS__?: string[];
+  }
+}
+
+setAssetResolver(devResolve);
+window.__SHOT_IDS__ = SHOTS.map(s => s.id);
+
+/** 限量变体在画廊里用的示例编号 */
+const DEMO_SERIAL: Partial<Record<Variant, number>> = { shine_gold: 23, tr_fur: 12, tr_auto: 8, tr_one: 1 };
+
+/** 缺图占位：暹罗猫系列一张照片都没有，布偶猫只有 01，毛发图只有橘猫 */
+const PLACEHOLDERS: readonly { caption: string; face: CardFace }[] = [
+  { caption: '暹罗 · 日常版普通', face: { kind: 'card', styleId: 'cat-siamese-01', variant: 'daily' } },
+  { caption: '暹罗 · 日常版稀有', face: { kind: 'card', styleId: 'cat-siamese-03', variant: 'daily' } },
+  { caption: '暹罗 · 日常版隐藏', face: { kind: 'card', styleId: 'cat-siamese-sp', variant: 'daily' } },
+  { caption: '暹罗 · 闪耀版银色', face: { kind: 'card', styleId: 'cat-siamese-02', variant: 'shine_silver' } },
+  { caption: '暹罗 · 毛毛卡（毛发图也缺）', face: { kind: 'card', styleId: 'cat-siamese-03', variant: 'tr_fur', serial: 5 } },
+  { caption: '布偶 · 至尊 1/1', face: { kind: 'card', styleId: 'cat-ragdoll-03', variant: 'tr_one', serial: 1 } },
+];
+
+interface TileProps {
+  caption: string;
+  face: CardFace;
+  back?: CardFace;
+  width?: number;
+  effects: boolean;
+  idle: boolean;
+}
+
+function Tile({ caption, face, back, width = 200, effects, idle }: TileProps) {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <figure class="gl-tile" style={{ width: `${width}px` }}>
+      <CardView
+        face={face}
+        back={back}
+        flipped={flipped}
+        effects={effects}
+        idle={idle}
+        interactive
+        onClick={back ? () => setFlipped(f => !f) : undefined}
+      />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
+
+function Gallery() {
+  const [seriesId, setSeriesId] = useState('cat-orange');
+  const [effects, setEffects] = useState(true);
+  const [idle, setIdle] = useState(true);
+  const series = SERIES.find(s => s.id === seriesId) ?? SERIES[0]!;
+  const picks = (['n', 'r', 'sp'] as const).map(r => series.styles.find(s => s.rarity === r)!);
+  const showcase: CardFace = { kind: 'card', styleId: 'cat-orange-sp', variant: 'tr_one', serial: 1 };
+  return (
+    <main class="gl">
+      <header class="gl-head">
+        <h1>萌爪卡盒 · 卡面画廊</h1>
+        <label>
+          系列
+          <select value={seriesId} onChange={e => setSeriesId(e.currentTarget.value)}>
+            {SERIES.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={effects} onChange={e => setEffects(e.currentTarget.checked)} />
+          动态效果
+        </label>
+        <label>
+          <input type="checkbox" checked={idle} onChange={e => setIdle(e.currentTarget.checked)} />
+          自动摆动
+        </label>
+        <span class="gl-hint">鼠标移到卡上会倾斜，点一下翻到卡背。照片暂用设计稿里 AI 生成的图，没有照片的款式显示系列色占位。</span>
+      </header>
+      {VARIANTS.map(v => (
+        <section key={v}>
+          <h2>{VARIANT_NAME[v]}</h2>
+          <div class="gl-row">
+            {picks.map(style => (
+              <Tile
+                key={`${style.id}:${v}`}
+                caption={`${style.name} · ${RARITY_BADGE[style.rarity]}`}
+                face={{ kind: 'card', styleId: style.id, variant: v, serial: DEMO_SERIAL[v] }}
+                back={backFace({ styleId: style.id, variant: v }, [])}
+                effects={effects}
+                idle={idle}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      <section>
+        <h2>卡背</h2>
+        <div class="gl-row">
+          {EDITIONS.map(ed => (
+            <Tile key={ed} caption={`通用卡背 · ${EDITION_NAME[ed]}`} face={{ kind: 'back', edition: ed, rarity: 'n' }} effects={effects} idle={idle} />
+          ))}
+          {SERIES.map(s => (
+            <Tile key={s.id} caption={`限定卡背 · ${s.name}`} face={{ kind: 'back', edition: 'daily', rarity: 'n', seriesId: s.id }} effects={effects} idle={idle} />
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2>图鉴 · 未开出的隐藏款</h2>
+        <div class="gl-row">
+          {SERIES.map(s => <Tile key={s.id} caption={s.name} face={{ kind: 'locked', seriesId: s.id }} effects={effects} idle={idle} />)}
+        </div>
+      </section>
+      <section>
+        <h2>缺图占位</h2>
+        <div class="gl-row">
+          {PLACEHOLDERS.map(p => <Tile key={p.caption} caption={p.caption} face={p.face} effects={effects} idle={idle} />)}
+        </div>
+      </section>
+      <section>
+        <h2>显示尺寸</h2>
+        <div class="gl-row">
+          <Tile caption="84px 列表（无效果层）" face={showcase} width={84} effects={false} idle={false} />
+          <Tile caption="120px 图鉴格子（无效果层）" face={showcase} width={120} effects={false} idle={false} />
+          <Tile caption="300px 详情页" face={showcase} width={300} effects={effects} idle={idle} />
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/** ?shot=<id>：一张 240px 的卡，固定光点，给截图测试用 */
+function ShotView({ id }: { id: string }) {
+  const shot = SHOTS.find(s => s.id === id);
+  if (!shot) return <p class="gl-missing">没有这张截图：{id}</p>;
+  return (
+    <div id="shot">
+      <CardView face={shot.face} width={240} fixedPoint={SHOT_POINT} />
+    </div>
+  );
+}
+
+/** ?view=readme：README 展示图，两行六张，每张光点稍有不同 */
+function ReadmeSheet() {
+  return (
+    <div class="gl-readme">
+      {README_SHOTS.map((id, i) => {
+        const shot = SHOTS.find(s => s.id === id)!;
+        return (
+          <figure key={id}>
+            <CardView face={shot.face} width={180} fixedPoint={{ x: 0.5 + 0.22 * Math.sin(i * 1.7), y: 0.42 + 0.16 * Math.cos(i * 1.7) }} />
+            <figcaption>{shot.caption}</figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
+const params = new URLSearchParams(location.search);
+const shotId = params.get('shot');
+const readme = params.get('view') === 'readme';
+if (shotId !== null || readme) document.body.classList.add('gl-shot-mode');
+
+function App() {
+  if (shotId !== null) return <ShotView id={shotId} />;
+  if (readme) return <ReadmeSheet />;
+  return <Gallery />;
+}
+
+render(<App />, document.getElementById('gallery')!);
