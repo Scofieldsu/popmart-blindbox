@@ -1,0 +1,206 @@
+/* 图鉴：照 screens-v1.html 的图鉴，按 390px 宽放大约 1.3 倍；缩略图是卡面（设计文档 §4.5），所以格子是 5:7 */
+.mz-dex-tabs {
+  flex: none;
+  padding: 0 16px;
+}
+.mz-dex-banner {
+  background: linear-gradient(135deg, #FFE3C4, #FFD0A1);
+  border-radius: 18px;
+  padding: 12px 14px 10px;
+  margin-bottom: 12px;
+}
+.mz-dex-banner .bt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mz-dex-banner .bt b {
+  font-size: 18px;
+}
+.mz-dex-banner .bt span {
+  flex: 1;
+  text-align: right;
+  font-size: 13px;
+  color: #A0703F;
+}
+.mz-dex-badge {
+  align-self: center;
+  flex: none;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #5A3A0A;
+  background: radial-gradient(circle at 35% 30%, #FFF6C8, #E9B949 55%, #A87420);
+  box-shadow: 0 2px 5px rgba(140, 90, 10, 0.35), inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+.mz-dex-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.mz-dex-prog label {
+  width: 44px;
+  color: #8A5A2C;
+  font-weight: 700;
+}
+.mz-dex-bar {
+  flex: 1;
+  height: 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+.mz-dex-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: #F08A38;
+}
+.mz-dex-bar.alt i {
+  background: linear-gradient(90deg, #F08A38, #E9B949, #6A5ACD);
+}
+.mz-dex-prog span {
+  width: 40px;
+  text-align: right;
+  font-weight: 800;
+  color: #8A5A2C;
+  font-variant-numeric: tabular-nums;
+}
+.mz-dex-banner .reward {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  color: #8A5A2C;
+}
+.mz-dex-banner .reward b {
+  color: #D2691E;
+}
+
+.mz-dex-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 10px;
+}
+.mz-dex-cell {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.mz-dex-cell:disabled {
+  cursor: default;
+}
+.mz-dex-thumb {
+  position: relative;
+  width: 100%;
+}
+.mz-dex-cell.none .mz-dex-thumb > .mz-card {
+  filter: grayscale(1) contrast(0.9);
+  opacity: 0.38;
+}
+.mz-dex-none {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #8A7A6A;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 1px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.mz-dex-tag {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 7px;
+  color: #fff;
+}
+.mz-dex-tag.rare {
+  left: -3px;
+  top: -4px;
+  background: #E9A93A;
+}
+.mz-dex-tag.dup {
+  right: -3px;
+  top: -4px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.mz-dex-tag.full {
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #E9B949, #B07A1C);
+  white-space: nowrap;
+}
+.mz-dex-name {
+  max-width: 100%;
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5A4636;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mz-dex-cell.none .mz-dex-name {
+  color: #A8988A;
+}
+.mz-pips {
+  display: flex;
+  gap: 4px;
+}
+.mz-pips i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  width: 20px;
+  height: 17px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: #CDBFB1;
+  box-shadow: inset 0 0 0 1px #E6D9CB;
+}
+.mz-pips i.d.on {
+  background: #F6C99A;
+  color: #8A4A16;
+  box-shadow: none;
+}
+.mz-pips i.s.on {
+  background: linear-gradient(135deg, #F4F7FB, #A7B2C0 50%, #E3E8EE);
+  color: #3A4350;
+  box-shadow: none;
+}
+.mz-pips i.s.gold {
+  background: linear-gradient(135deg, #FFF4C2, #D7A23A 50%, #F5D77E);
+  color: #5A3A0A;
+}
+.mz-pips i.t.on {
+  background: linear-gradient(135deg, #2A2462, #4A4392);
+  color: #F5D98A;
+  box-shadow: none;
+}
+.mz-dex-pity {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--mz-muted);
+  text-align: center;
+  background: #fff;
+  border-radius: 13px;
+  padding: 7px;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+}
+.mz-dex-pity b {
+  color: var(--mz-purple);
+}
