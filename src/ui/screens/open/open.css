@@ -1,0 +1,155 @@
+/* 开盒页：整屏是 3D 舞台，界面浮在上面（舞台底色同普通盒的舞台，加载期间不闪） */
+.mz-screen.mz-open {
+  background: #F6F1EA;
+}
+.mz-stage-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.mz-stage-host {
+  width: 100%;
+  height: 100%;
+}
+.mz-open-ui {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  box-sizing: border-box;
+  padding-bottom: var(--mz-nav-h);
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.25s ease;
+}
+.mz-open-tabs {
+  padding: 0 16px;
+}
+.mz-swipe {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  touch-action: pan-y;
+}
+.mz-stage-error {
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--mz-muted);
+  font-size: 14px;
+}
+
+/* 档位标签 */
+.mz-tiers {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+}
+.mz-tiers button {
+  position: relative;
+  flex: 1;
+  border: 0;
+  border-radius: 14px;
+  padding: 7px 0 6px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--mz-muted);
+}
+.mz-tiers button b {
+  font-size: 15px;
+  font-weight: 800;
+}
+.mz-tiers button.on {
+  background: #fff;
+  color: var(--mz-text);
+  box-shadow: inset 0 0 0 2px var(--mz-accent), 0 3px 8px rgba(150, 90, 30, 0.12);
+}
+.mz-tiers .price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mz-tiers .price .mz-ci {
+  width: 16px;
+  height: 16px;
+}
+.mz-tiers .price .mz-ci svg {
+  width: 10px;
+  height: 10px;
+}
+.mz-tiers .ticket {
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #EE4D3D;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* 底部：保底进度、新手提示、开盒按钮 */
+.mz-open-foot {
+  padding: 0 22px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.mz-pity {
+  margin: 0;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  color: var(--mz-muted);
+}
+.mz-pity b {
+  color: var(--mz-purple);
+}
+.mz-hint {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--mz-text);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  animation: mz-hint-bob 1.6s ease-in-out infinite;
+}
+.mz-hint::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--mz-text);
+}
+@keyframes mz-hint-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-hint {
+    animation: none;
+  }
+}
+.mz-btn.mz-open-btn {
+  flex: none;
+  width: 100%;
+  padding: 15px 0;
+  border-radius: 18px;
+  font-size: 18px;
+}

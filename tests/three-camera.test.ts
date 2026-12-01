@@ -1,7 +1,7 @@
 import { Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BASE_FOV, CAMERA_POSITION, CAMERA_TARGET, fitCamera } from '../src/three/opening/camera';
-import { cardPose } from '../src/three/opening/timeline';
+import { boxShake, cardPose } from '../src/three/opening/timeline';
 
 /** 卡片 0.9 × 1.26（世界单位，同原型） */
 const CARD_W = 0.9;
@@ -85,5 +85,42 @@ describe('相机适配舞台宽高比', () => {
   it.each([0.46, 0.55, 0.66, 0.75, 0.9])('竖屏 %s：翻面后的卡片宽度至少占画面 40%', aspect => {
     const qs = cardCorners(3.6).map(p => ndc(camera(aspect), p));
     expect((Math.max(...qs.map(q => q.x)) - Math.min(...qs.map(q => q.x))) / 2).toBeGreaterThan(0.4);
+  });
+});
+
+/** 开盒页：舞台铺满 390×844 的手机屏，界面浮在上面（src/ui/screens/open/open.css） */
+const PHONE = { width: 390, height: 844 };
+/** 顶栏、系列标签、档位标签的下沿和保底进度的上沿（像素，截图 app-open-new.png 量的） */
+const OPEN_UI = { top: 152, foot: 636 };
+const toPxY = (q: Vector3) => ((1 - q.y) / 2) * PHONE.height;
+
+describe('开盒页的手机全屏舞台', () => {
+  const cam = camera(PHONE.width / PHONE.height);
+
+  it('待机的盒子摆到哪都在档位标签和开盒按钮之间，不被界面挡住', () => {
+    const ys = boxCorners().map(p => toPxY(ndc(cam, p)));
+    expect(Math.min(...ys)).toBeGreaterThan(OPEN_UI.top);
+    expect(Math.max(...ys)).toBeLessThan(OPEN_UI.foot);
+  });
+
+  it('卡片从盒子里升起、飞到镜头前的途中（τ 1.45–3.4）一直完整在画面里', () => {
+    for (let tau = 1.45; tau <= 3.4; tau += 0.05) {
+      for (const q of cardCorners(tau).map(p => ndc(cam, p))) {
+        expect(Math.abs(q.x), `τ ${tau.toFixed(2)}`).toBeLessThan(1);
+        expect(Math.abs(q.y), `τ ${tau.toFixed(2)}`).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('摇晃（隐藏款幅度最大）时盒子也在档位标签和开盒按钮之间', () => {
+    for (let tau = 0; tau <= 0.9; tau += 0.05) {
+      const s = boxShake(tau, 'sp');
+      const ys = boxCorners().map(p => {
+        const q = p.clone().applyAxisAngle(new Vector3(0, 0, 1), s.roll).add(new Vector3(0, s.lift, 0));
+        return toPxY(ndc(cam, q));
+      });
+      expect(Math.min(...ys)).toBeGreaterThan(OPEN_UI.top);
+      expect(Math.max(...ys)).toBeLessThan(OPEN_UI.foot);
+    }
   });
 });
