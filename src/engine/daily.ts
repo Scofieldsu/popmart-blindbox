@@ -17,6 +17,14 @@ export function canCheckin(state: SaveState, now: number): boolean {
   return last === null || localDateKey(now) > last;
 }
 
+/**
+ * 下一次签到领第几天的奖励（0 起）。存档里的下标先对循环长度取模：以后改循环天数时，
+ * 旧存档里超出范围的下标不会让存档失效或崩溃。签到动作和任务页都用它
+ */
+export function nextCheckinIndex(state: SaveState): number {
+  return state.checkin.dayIndex % ECONOMY.checkin.length;
+}
+
 export interface TaskStatus extends DailyTaskDef {
   progress: number;
   done: boolean;

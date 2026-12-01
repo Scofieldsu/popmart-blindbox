@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCheckin, dailyTasks, rollDaily } from '../src/engine/daily';
+import { canCheckin, dailyTasks, nextCheckinIndex, rollDaily } from '../src/engine/daily';
 import { localDateKey } from '../src/engine/time';
 import { T0, days, freshState } from './helpers';
 
@@ -61,5 +61,13 @@ describe('每日任务进度', () => {
     const t = dailyTasks(s, T0 + days(1));
     expect(t.every(x => x.progress === 0 && !x.claimed)).toBe(true);
     expect(s.daily.opened).toBe(3);
+  });
+});
+
+describe('下一次签到的下标', () => {
+  it('按循环长度取模：旧存档里超出范围的下标也落在 0–6', () => {
+    for (const [dayIndex, idx] of [[0, 0], [6, 6], [7, 0], [13, 6], [15, 1]] as const) {
+      expect(nextCheckinIndex(freshState({ checkin: { lastDate: null, dayIndex } })), String(dayIndex)).toBe(idx);
+    }
   });
 });
