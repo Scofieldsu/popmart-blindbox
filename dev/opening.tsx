@@ -93,9 +93,9 @@ function Lab() {
     startRef.current = performance.now();
     const run = stage.playOpening({ tier, rarity, series: toSeries(series), ...art, resultTitle: labTitle(seriesId, rarity), onCue: c => note(c) });
     runRef.current = run;
-    // 被重置、换盒子、下一次开盒打断时 done 也会完成，这些不记
-    void run.done.then(() => {
-      if (runRef.current === run) note('done');
+    // 被重置、换盒子、下一次开盒打断时 done 以 interrupted 完成，这些不记
+    void run.done.then(end => {
+      if (end === 'completed') note('done');
     });
   }
 

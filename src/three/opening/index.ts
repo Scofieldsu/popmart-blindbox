@@ -7,7 +7,7 @@ import { createStage, type StageDeps } from './stage';
 import type { OpeningOptions, OpeningStage } from './types';
 
 export type {
-  IdleFrame, OpeningCue, OpeningOptions, OpeningParams, OpeningRun, OpeningSeries, OpeningStage, RunFrame, ScreenRect, StageMode,
+  IdleFrame, OpeningCue, OpeningEnd, OpeningOptions, OpeningParams, OpeningRun, OpeningSeries, OpeningStage, RunFrame, ScreenRect, StageMode,
 } from './types';
 
 const browserDeps: StageDeps = {

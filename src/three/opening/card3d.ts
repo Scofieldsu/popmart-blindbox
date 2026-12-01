@@ -62,6 +62,8 @@ export interface CardParams {
 /** 开盒里的那张卡：正反两面 + 稀有 / 隐藏款的镭射罩 + 珍藏版的金色厚边。几何体、材质、贴图都归这张卡，dispose 时释放 */
 export class Card3D {
   readonly group = new THREE.Group();
+  /** 这张卡自己的贴图（正反面、镭射罩），开盒前预先传上 GPU 用 */
+  readonly textures: THREE.Texture[] = [];
   private readonly owned: { dispose(): void }[] = [];
   private readonly holoTexture: THREE.Texture | null;
 
@@ -70,11 +72,15 @@ export class Card3D {
       this.owned.push(x);
       return x;
     };
+    const texture = <T extends THREE.Texture>(t: T): T => {
+      this.textures.push(t);
+      return own(t);
+    };
     const thick = front.effects.thick;
     const half = (thick ? THICK_DEPTH : 0.008) / 2;
     const r = cardRadius(front);
     const geometry = own(roundedRectGeometry(CARD_SIZE.w, CARD_SIZE.h, r));
-    const face = (art: FaceArt) => own(new THREE.MeshBasicMaterial({ map: own(faceTexture(art)), alphaTest: 0.5, toneMapped: false }));
+    const face = (art: FaceArt) => own(new THREE.MeshBasicMaterial({ map: texture(faceTexture(art)), alphaTest: 0.5, toneMapped: false }));
 
     const frontMesh = new THREE.Mesh(geometry, face(front));
     frontMesh.name = 'front';
@@ -98,7 +104,7 @@ export class Card3D {
 
     this.holoTexture = null;
     if (HOLO_OPACITY[rarity] > 0) {
-      const t = own(holo.clone());
+      const t = texture(holo.clone());
       t.needsUpdate = true;
       this.holoTexture = t;
       const material = own(new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: HOLO_OPACITY[rarity], blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));

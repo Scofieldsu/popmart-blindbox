@@ -24,9 +24,12 @@ export interface OpeningParams {
   onCue?: (cue: OpeningCue) => void;
 }
 
+/** 一次开盒怎么结束的：播到 τ ≥ 3.4 是 completed；被 setBox、reset、renderFrame、下一次开盒、dispose 打断，或者根本没开起来，是 interrupted */
+export type OpeningEnd = 'completed' | 'interrupted';
+
 export interface OpeningRun {
-  /** τ ≥ 3.4（界面该显示按钮了）时完成；被 reset、下一次开盒或 dispose 打断时也完成 */
-  done: Promise<void>;
+  /** τ ≥ 3.4（界面该显示按钮了）时以 completed 完成；被打断时以 interrupted 完成。不会 reject */
+  done: Promise<OpeningEnd>;
   /** 直接跳到 τ = 2.97（翻面闪爆）；已经过了这个时刻就什么都不做 */
   skip(): void;
 }
@@ -66,15 +69,18 @@ export interface ScreenRect {
 export interface OpeningStage {
   /** 当前用的是 WebGL 还是 2D 降级；WebGL 上下文丢失后会变成 '2d' */
   readonly mode: StageMode;
-  /** 换成某一档、某个系列的待机盒子（在展台上轻轻摆动） */
+  /** 换成某一档、某个系列的待机盒子（在展台上轻轻摆动）。建盒子失败时抛错，原来的盒子不变 */
   setBox(tier: BoxTier, series: OpeningSeries): void;
-  /** 播放一次开盒；正在播的上一次直接结束 */
+  /** 播放一次开盒；正在播的上一次直接结束。不抛错：建盒子或卡片失败时错误异步抛出，返回的 done 立刻以 interrupted 完成 */
   playOpening(params: OpeningParams): OpeningRun;
   /** 回到待机的盒子 */
   reset(): void;
-  /** 暂停时不渲染，开盒的 τ 也不前进 */
+  /** 暂停时不渲染，开盒的 τ 也不前进；暂停期间 setBox、playOpening、skip、reset 仍会各画一帧，画面不会停在旧状态 */
   setPaused(paused: boolean): void;
-  /** 截图用：只画这一帧。时间相关的效果全部由 τ、time 和固定种子决定；之后渲染循环不再画，直到下一次 setBox、playOpening 或 reset */
+  /**
+   * 只画这一帧（截图测试、系统开了「减少动态效果」时的静止盒子）。时间相关的效果全部由 τ、time 和固定种子决定；
+   * 之后渲染循环不再画，直到下一次 setBox、playOpening 或 reset
+   */
   renderFrame(frame: IdleFrame | RunFrame): void;
   /** 卡片当前在舞台上占的矩形；没有卡片时为 null。开发页显示卡面分辨率用 */
   debugCardRect(): ScreenRect | null;

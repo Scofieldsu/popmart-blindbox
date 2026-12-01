@@ -3,7 +3,7 @@ import type { FrameInput, ImplRun, StageImpl } from './impl';
 import type { Tick } from './loop';
 import type { Overlay, OverlayState } from './overlay';
 import { CueTracker, FRAME_SEED, MAX_STEP, TAU_DONE, TAU_FLASH, frameTime } from './timeline';
-import type { IdleFrame, OpeningCue, OpeningOptions, OpeningParams, OpeningRun, OpeningSeries, OpeningStage, RunFrame, ScreenRect, StageMode } from './types';
+import type { IdleFrame, OpeningCue, OpeningEnd, OpeningOptions, OpeningParams, OpeningRun, OpeningSeries, OpeningStage, RunFrame, ScreenRect, StageMode } from './types';
 
 export interface ImplOptions {
   pixelRatioCap: number;
@@ -28,9 +28,12 @@ interface ActiveRun {
   impl: ImplRun;
   tau: number;
   tracker: CueTracker;
-  finish: () => void;
+  finish: (end: OpeningEnd) => void;
   finished: boolean;
 }
+
+/** 开不了盒时给的 run：done 立刻以 interrupted 完成，skip 什么都不做 */
+const deadRun = (): OpeningRun => ({ done: Promise.resolve('interrupted'), skip() {} });
 
 /** 截图帧：画好后渲染循环不再画，尺寸变了就重画同一帧 */
 interface FrozenFrame {
@@ -88,29 +91,34 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
     box = { tier, series };
   }
 
-  /** 触感时刻交给调用方；回调抛错不能打断状态机，错误异步再抛出去 */
+  /** 回调或渲染实现抛的错不能打断状态机：异步再抛出去，交给全局错误处理 */
+  function rethrow(e: unknown): void {
+    queueMicrotask(() => {
+      throw e;
+    });
+  }
+
+  /** 触感时刻交给调用方 */
   function emit(run: ActiveRun, cues: OpeningCue[]): void {
     for (const cue of cues) {
       try {
         run.params.onCue?.(cue);
       } catch (e) {
-        queueMicrotask(() => {
-          throw e;
-        });
+        rethrow(e);
       }
     }
   }
 
-  function finishRun(run: ActiveRun): void {
+  function finishRun(run: ActiveRun, end: OpeningEnd): void {
     if (run.finished) return;
     run.finished = true;
-    run.finish();
+    run.finish(end);
   }
 
-  /** 结束当前开盒（done 照样完成），收起卡片 */
+  /** 打断当前开盒（done 以 interrupted 完成），收起卡片 */
   function endRun(): void {
     if (!active) return;
-    finishRun(active);
+    finishRun(active, 'interrupted');
     active = null;
     impl.clearRun();
   }
@@ -139,20 +147,25 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
     overlay.update(frozen.overlay);
   }
 
-  /** 渲染循环停着时，尺寸变了或换了实现后补画一次当前画面（不推进 τ、不发触感时刻）；还没有盒子时实现没东西可画 */
+  /**
+   * 补画一次当前画面（不推进 τ、不发触感时刻）：尺寸变了、换了实现、换盒子、开盒、跳过、回到待机之后都画，
+   * 渲染循环停着（暂停、不可见）时画面也是对的；循环在跑时只是多画一帧。还没有盒子时实现没东西可画
+   */
   function redraw(): void {
     if (frozen) drawFrozen();
     else if (box) draw();
   }
 
-  function tick(dt: number, now: number): void {
+  function tick(dt: number): void {
     if (disposed || frozen) return;
-    time = now / 1000;
+    // 舞台时钟只按帧间隔走：暂停或切到后台回来时 dt 是 0，摆动、宝石呼吸这些不会跳一下
+    const step = Math.min(dt, MAX_STEP);
+    time += step;
     const run = active;
     if (run) {
-      run.tau += Math.min(dt, MAX_STEP);
+      run.tau += step;
       emit(run, run.tracker.advance(run.tau));
-      if (active === run && run.tau >= TAU_DONE) finishRun(run);
+      if (active === run && run.tau >= TAU_DONE) finishRun(run, 'completed');
     }
     if (!disposed && !frozen) draw();
   }
@@ -177,6 +190,7 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
     if (disposed || run !== active || run.tau >= TAU_FLASH) return;
     run.tau = TAU_FLASH;
     emit(run, run.tracker.skipTo(TAU_FLASH));
+    redraw();
   }
 
   return {
@@ -188,12 +202,12 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
       endRun();
       unfreeze();
       ensureBox(tier, series);
+      redraw();
     },
     playOpening(params): OpeningRun {
-      if (disposed) return { done: Promise.resolve(), skip() {} };
+      if (disposed) return deadRun();
       endRun();
       unfreeze();
-      ensureBox(params.tier, params.series);
       const implRun: ImplRun = {
         tier: params.tier,
         rarity: params.rarity,
@@ -202,18 +216,29 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
         cardBack: params.cardBack,
         seed: Math.floor(random() * 1e6),
       };
-      impl.startRun(implRun);
-      let finish!: () => void;
-      const done = new Promise<void>(resolve => (finish = resolve));
+      try {
+        ensureBox(params.tier, params.series);
+        impl.startRun(implRun);
+      } catch (e) {
+        // 建盒子或卡片失败（比如内存紧张拿不到画布）：不抛给调用方，界面照样能显示结果
+        impl.clearRun();
+        rethrow(e);
+        redraw();
+        return deadRun();
+      }
+      let finish!: (end: OpeningEnd) => void;
+      const done = new Promise<OpeningEnd>(resolve => (finish = resolve));
       const run: ActiveRun = { params, impl: implRun, tau: 0, tracker: new CueTracker(params.tier), finish, finished: false };
       active = run;
       emit(run, run.tracker.advance(0));
+      if (active === run) redraw();
       return { done, skip: () => skip(run) };
     },
     reset() {
       if (disposed) return;
       endRun();
       unfreeze();
+      redraw();
     },
     setPaused(paused) {
       if (!disposed) loop.setPaused(paused);

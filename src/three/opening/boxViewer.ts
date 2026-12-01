@@ -7,6 +7,7 @@ import { fitCamera } from './camera';
 import { CARD_SIZE, Card3D } from './card3d';
 import type { FrameInput, ImplRun, StageImpl } from './impl';
 import { STAGE_LOOK, lightLevels, omenColor, stageBackground } from './look';
+import { TierShelf } from './shelf';
 import { PEDESTAL_H, buildTier, type TierModel } from './tiers';
 import { CARD_REST, beam, beamSpin, boxShake, cardPose, halo, idleSway, innerLight, sceneDim, seamGlow } from './timeline';
 import type { OpeningSeries, ScreenRect } from './types';
@@ -37,7 +38,8 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
   };
   canvas.addEventListener('webglcontextlost', handleLost);
 
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, pixelRatioCap));
+  const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, pixelRatioCap);
+  renderer.setPixelRatio(pixelRatio());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -84,7 +86,6 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
 
   const additive = { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false } as const;
   const glowMaterial = own(new THREE.MeshBasicMaterial({ ...additive }));
-  let glow: THREE.Mesh | null = null;
   const inner = new THREE.PointLight(0xffffff, 0, 5, 1.2);
   const beamGeometry = own(new THREE.CylinderGeometry(0.78, 0.3, 2.8, 48, 1, true));
   beamGeometry.translate(0, 1.4, 0);
@@ -97,7 +98,28 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
   for (const b of bursts) own(b);
   scene.add(inner, beamMesh, haloSprite, ...bursts.map(b => b.points));
 
-  let model: TierModel | null = null;
+  // 三档盒子各建一次，切档只换显示；每个模型带一块自己尺寸的盒缝漏光
+  const shelf = new TierShelf<TierModel>({
+    build(tier, series) {
+      const m = buildTier(tier, series, { createCanvas: browserCanvas, spark: fx.spark });
+      m.group.position.y = PEDESTAL_H;
+      const [gw, gh, gd, gy] = m.dims.seam;
+      const glow = new THREE.Mesh(own(new THREE.BoxGeometry(gw, gh, gd)), glowMaterial);
+      glow.position.y = gy;
+      m.group.add(glow);
+      m.group.visible = false;
+      scene.add(m.group);
+      return m;
+    },
+    show(m) {
+      m.group.visible = true;
+      inner.position.y = PEDESTAL_H + m.dims.lightY;
+      beamMesh.position.y = PEDESTAL_H + m.dims.topY - 0.08;
+    },
+    hide(m) {
+      m.group.visible = false;
+    },
+  });
   let card: Card3D | null = null;
   let run: ImplRun | null = null;
   let size = { width: 0, height: 0 };
@@ -108,6 +130,22 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
     scene.remove(card.group);
     card.dispose();
     card = null;
+  }
+
+  /**
+   * 开盒前把卡片和粒子的着色器编好、卡面贴图传上 GPU。three 只在物体第一次可见地画出来时才编译、上传，
+   * 不预热的话第一次开盒正好卡在卡片出盒（τ≈1.4）那一下；compile 只看可见物体，所以先临时显示出来
+   */
+  function warmUp(c: Card3D): void {
+    if (lost) return;
+    const hidden = [c.group, ...bursts.map(b => b.points)].filter(o => !o.visible);
+    for (const o of hidden) o.visible = true;
+    try {
+      renderer.compile(scene, camera);
+      for (const t of c.textures) renderer.initTexture(t);
+    } finally {
+      for (const o of hidden) o.visible = false;
+    }
   }
 
   function dim(k: number): void {
@@ -126,33 +164,17 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
   return {
     mode: 'webgl',
     setBox(tier, series: OpeningSeries) {
+      shelf.put(tier, series);
       setTier(tier);
-      if (model && model.tier === tier) {
-        model.setSeries(series);
-        return;
-      }
-      if (model) {
-        scene.remove(model.group);
-        model.dispose();
-        glow?.geometry.dispose();
-      }
-      model = buildTier(tier, series, { createCanvas: browserCanvas, spark: fx.spark });
-      model.group.position.y = PEDESTAL_H;
-      const [gw, gh, gd, gy] = model.dims.seam;
-      glow = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), glowMaterial);
-      glow.position.y = gy;
-      model.group.add(glow);
-      scene.add(model.group);
-      inner.position.y = PEDESTAL_H + model.dims.lightY;
-      beamMesh.position.y = PEDESTAL_H + model.dims.topY - 0.08;
     },
     startRun(r) {
       dropCard();
       run = r;
       card = new Card3D({ front: r.cardFront, back: r.cardBack, rarity: r.rarity, holo: fx.holo });
       scene.add(card.group);
-      const top = PEDESTAL_H + (model?.dims.topY ?? 1);
+      const top = PEDESTAL_H + (shelf.current?.dims.topY ?? 1);
       burstSpecs(r.rarity, top, CARD_REST, r.seed).forEach((spec, i) => bursts[i]!.setup(spec, r.rarity));
+      warmUp(card);
     },
     clearRun() {
       dropCard();
@@ -160,9 +182,9 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
       for (const b of bursts) b.clear();
     },
     render({ time, phase, tau }: FrameInput) {
-      if (!model || lost || !size.width || !size.height) return;
+      const B = shelf.current;
+      if (!B || lost || !size.width || !size.height) return;
       const sway = idleSway(time, phase);
-      const B = model;
       if (!run || tau === null) {
         background.set(stageBackground(B.tier, 0));
         dim(0);
@@ -205,6 +227,8 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
     resize(width, height) {
       size = { width, height };
       if (!width || !height) return;
+      // 窗口挪到另一块屏幕、浏览器缩放都会改设备像素比
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(width, height, false);
       const fit = fitCamera(width / height);
       camera.aspect = width / height;
@@ -215,6 +239,8 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
     },
     cardRect(): ScreenRect | null {
       if (!card || !card.group.visible || !size.width) return null;
+      // 还没渲染过新相机位置（比如刚 resize）时，相机的世界矩阵是旧的
+      camera.updateMatrixWorld();
       card.group.updateMatrixWorld();
       const xs: number[] = [];
       const ys: number[] = [];
@@ -230,8 +256,7 @@ export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost
     dispose() {
       canvas.removeEventListener('webglcontextlost', handleLost);
       dropCard();
-      if (model) model.dispose();
-      glow?.geometry.dispose();
+      shelf.dispose();
       for (const x of owned) x.dispose();
       renderer.dispose();
       if (!lost) renderer.forceContextLoss();

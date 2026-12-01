@@ -21,6 +21,8 @@ class FakeImpl implements StageImpl {
   disposed = false;
   /** 下一次 setBox 要抛的错 */
   setBoxError: Error | null = null;
+  /** 下一次 startRun 要抛的错 */
+  startRunError: Error | null = null;
   constructor(readonly mode: StageMode) {}
   setBox(tier: BoxTier, series: OpeningSeries) {
     this.calls.push(['setBox', tier, series.name]);
@@ -30,7 +32,14 @@ class FakeImpl implements StageImpl {
       throw e;
     }
   }
-  startRun(run: ImplRun) { this.calls.push(['startRun', run.tier, run.rarity, run.seed]); }
+  startRun(run: ImplRun) {
+    this.calls.push(['startRun', run.tier, run.rarity, run.seed]);
+    if (this.startRunError) {
+      const e = this.startRunError;
+      this.startRunError = null;
+      throw e;
+    }
+  }
   clearRun() { this.calls.push(['clearRun']); }
   render(frame: FrameInput) { this.frames.push(frame); }
   resize(w: number, h: number) { this.calls.push(['resize', w, h]); }
@@ -46,6 +55,8 @@ interface Harness {
   /** 推进 seconds 秒，每帧 dt（默认 60fps） */
   run(seconds: number, dt?: number): void;
   tick(dt: number): void;
+  /** rAF 时间戳往前跳（模拟暂停或切到后台），不调 tick */
+  jump(seconds: number): void;
   paused: boolean[];
   resize(w: number, h: number): void;
   lose(): void;
@@ -116,6 +127,7 @@ function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra
       for (let t = 0; t < seconds - 1e-9; t += dt) step(dt);
     },
     tick: step,
+    jump: seconds => void (now += seconds * 1000),
     resize: (w, hh) => onResize(w, hh),
     lose: () => lost(),
     loopDisposed: () => loopDisposed,
@@ -129,7 +141,7 @@ function params(tier: BoxTier, rarity: Rarity, cues: OpeningCue[] = [], series =
   return { tier, rarity, series, cardFront: front, cardBack: back, resultTitle: '★★ 稀有款  测试', onCue: c => cues.push(c) };
 }
 
-const settled = async (p: Promise<void>) => {
+const settled = async (p: Promise<unknown>) => {
   let done = false;
   void p.then(() => (done = true));
   await Promise.resolve();
@@ -584,5 +596,101 @@ describe('开盒舞台：回调出错', () => {
     h.stage.playOpening(params('basic', 'n'));
     h.run(0.1);
     expect(lastTau(h.fallbacks[0]!)).toBeGreaterThan(0);
+  });
+});
+
+describe('开盒舞台：第 4 阶段补强', () => {
+  const thrown: unknown[] = [];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    thrown.length = 0;
+  });
+  const captureAsync = () => {
+    const queued: (() => void)[] = [];
+    vi.stubGlobal('queueMicrotask', (fn: () => void) => queued.push(fn));
+    return () => {
+      for (const fn of queued.splice(0)) {
+        try {
+          fn();
+        } catch (e) {
+          thrown.push(e);
+        }
+      }
+    };
+  };
+  const lastTime = (impl: FakeImpl) => impl.frames[impl.frames.length - 1]!.time;
+
+  it('舞台时钟按帧间隔走：暂停或切到后台回来（dt = 0）不跳；卡顿一帧最多走 0.1 秒', () => {
+    const h = harness();
+    h.stage.setBox('basic', ORANGE);
+    h.run(1);
+    const t = lastTime(h.gl!);
+    expect(t).toBeCloseTo(1, 6);
+    h.jump(600);
+    h.tick(0);
+    expect(lastTime(h.gl!)).toBeCloseTo(t, 10);
+    h.tick(3);
+    expect(lastTime(h.gl!)).toBeCloseTo(t + 0.1, 10);
+  });
+
+  it('暂停时 setBox、playOpening、skip、reset 各画一帧，画面不停在旧状态', () => {
+    const h = harness();
+    h.stage.setPaused(true);
+    h.stage.setBox('basic', ORANGE);
+    expect(h.gl!.frames).toEqual([{ time: 0, phase: expect.any(Number), tau: null }]);
+    const run = h.stage.playOpening(params('basic', 'r'));
+    expect(lastTau(h.gl!)).toBe(0);
+    run.skip();
+    expect(lastTau(h.gl!)).toBe(TAU_FLASH);
+    expect(h.overlay[h.overlay.length - 1]).toMatchObject({ tau: TAU_FLASH });
+    h.stage.reset();
+    expect(lastTau(h.gl!)).toBeNull();
+    expect(h.gl!.frames.length).toBe(4);
+  });
+
+  it('done 说明结束原因：播完是 completed；reset、setBox、下一次开盒、截图帧、dispose 打断是 interrupted', async () => {
+    const h = harness();
+    const done = h.stage.playOpening(params('basic', 'r'));
+    h.run(3.5);
+    expect(await done.done).toBe('completed');
+    const interrupted: Promise<unknown>[] = [];
+    const cut = (fn: () => void) => {
+      interrupted.push(h.stage.playOpening(params('basic', 'r')).done);
+      fn();
+    };
+    cut(() => h.stage.reset());
+    cut(() => h.stage.setBox('premium', ORANGE));
+    cut(() => h.stage.playOpening(params('basic', 'n')));
+    cut(() => h.stage.renderFrame({ tier: 'basic', series: ORANGE }));
+    cut(() => h.stage.dispose());
+    expect(await Promise.all(interrupted)).toEqual(Array(5).fill('interrupted'));
+    expect(await h.stage.playOpening(params('basic', 'r')).done).toBe('interrupted');
+  });
+
+  it('跳过后播完仍是 completed', async () => {
+    const h = harness();
+    const run = h.stage.playOpening(params('basic', 'n'));
+    run.skip();
+    h.run(0.5);
+    expect(await run.done).toBe('completed');
+  });
+
+  it.each(['startRun', 'setBox'] as const)('playOpening 时 impl.%s 抛错：不抛给调用方，done 立刻 interrupted，错误异步抛出，舞台照常能用', async which => {
+    const flush = captureAsync();
+    const h = harness();
+    const boom = new Error(which);
+    if (which === 'startRun') h.gl!.startRunError = boom;
+    else h.gl!.setBoxError = boom;
+    const cues: OpeningCue[] = [];
+    const run = h.stage.playOpening(params('basic', 'r', cues));
+    expect(await run.done).toBe('interrupted');
+    expect(cues).toEqual([]);
+    run.skip();
+    flush();
+    expect(thrown).toEqual([boom]);
+    const again = h.stage.playOpening(params('basic', 'r', cues));
+    h.run(3.5);
+    expect(await again.done).toBe('completed');
+    expect(cues).toEqual(['shake', 'flash']);
   });
 });
