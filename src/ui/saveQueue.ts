@@ -39,10 +39,16 @@ export class SaveQueue {
       this.pending = null;
       let ok = true;
       try {
-        await this.write(state);
+        // 包一层 async：write 同步抛错也变成 rejected promise，drain 一定会在这里让出一次，
+        // 不会在 `this.running ??= this.drain()` 赋值之前就把 running 清掉；而 write 仍然同步开始
+        await (async () => this.write(state))();
       } catch (e) {
         ok = false;
-        this.onError(e);
+        try {
+          this.onError(e);
+        } catch {
+          // onError 自己出错不能影响队列：save 承诺不 reject
+        }
       }
       for (const resolve of waiters) resolve(ok);
     }

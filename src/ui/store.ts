@@ -93,6 +93,8 @@ export const ERROR_TEXT: Record<GameError, string> = {
   already_claimed: '已经领过了',
 };
 
+const SAVE_FAILED_TEXT = '保存失败';
+
 const TIER_NAME: Record<BoxTier, string> = { basic: '普通盒', premium: '精品盒', deluxe: '豪华盒' };
 const COIN_SOURCE: Record<Extract<GameEvent, { type: 'coinsGained' }>['source'], string> = {
   collect: '收取',
@@ -196,7 +198,7 @@ export class Store {
       this.publishedSeq = seq;
       this.patch({ game: result.state });
     }
-    if (!saved) this.toast('保存失败', 'error');
+    if (!saved) this.saveFailedToast();
     const { toasts, celebrations } = feedbackFor(result.events);
     for (const text of toasts) this.toast(text);
     if (celebrations.length) this.patch({ celebrations: [...this.snap.celebrations, ...celebrations.map(c => ({ ...c, id: this.nextId++ }))] });
@@ -206,7 +208,7 @@ export class Store {
   /** 不经过动作把当前存档写一次（启动时新开了局或换用了备份，让它成为主存档）；写失败提示「保存失败」 */
   async persist(): Promise<boolean> {
     const saved = await this.deps.save(this.latest);
-    if (!saved) this.toast('保存失败', 'error');
+    if (!saved) this.saveFailedToast();
     return saved;
   }
 
@@ -251,6 +253,11 @@ export class Store {
     this.answers.delete(id);
     this.patch({ dialogs: this.snap.dialogs.filter(d => d.id !== id) });
     resolve?.(value);
+  }
+
+  /** 几次动作合并成一次写入、一起失败时只提示一次：已经有一条「保存失败」在显示就不再加，关掉之后再失败才会再弹 */
+  private saveFailedToast(): void {
+    if (!this.snap.toasts.some(t => t.text === SAVE_FAILED_TEXT)) this.toast(SAVE_FAILED_TEXT, 'error');
   }
 
   private patch(p: Partial<Snapshot>): void {

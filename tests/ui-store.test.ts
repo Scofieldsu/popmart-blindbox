@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { breakdownValue } from '../src/engine/collection';
+import { getSeries } from '../src/content';
 import { mulberry32 } from '../src/engine/rng';
 import type { SaveState } from '../src/engine/state';
+import { SaveQueue } from '../src/ui/saveQueue';
 import { Store, feedbackFor } from '../src/ui/store';
-import { T0, card, freshState } from './helpers';
+import { T0, card, freshState, seq } from './helpers';
 
 /** 存档写入可以手动放行的假 save */
 function deferredSave() {
@@ -111,6 +113,68 @@ describe('界面状态：派发动作', () => {
     expect(t.snapshot.toasts.map(x => x.text)).toEqual(['最后一张不能分解']);
   });
 
+  it('几次动作合并成一次失败的写入：只弹一条「保存失败」；关掉之后再失败会再弹', async () => {
+    const d = deferredSave();
+    const s = store(freshState(), d.save);
+    const open = () => s.dispatch({ type: 'openBox', seriesId: 'cat-orange', tier: 'basic', useTicket: true });
+    const failedToasts = () => s.snapshot.toasts.filter(t => t.text === '保存失败');
+    const a = open();
+    const b = open();
+    await d.finish(false);
+    await d.finish(false);
+    await Promise.all([a, b]);
+    expect(failedToasts()).toHaveLength(1);
+    expect(failedToasts()[0]!.tone).toBe('error');
+
+    s.dismissToast(failedToasts()[0]!.id);
+    expect(failedToasts()).toHaveLength(0);
+    const c = open();
+    await d.finish(false);
+    await c;
+    expect(failedToasts()).toHaveLength(1);
+  });
+
+  it('persist 写失败时也不重复弹「保存失败」', async () => {
+    const s = store(freshState(), async () => false);
+    await s.dispatch({ type: 'updateSettings', patch: { haptics: false } });
+    expect(await s.persist()).toBe(false);
+    expect(s.snapshot.toasts.filter(t => t.text === '保存失败')).toHaveLength(1);
+  });
+
+  it('接真的 SaveQueue：三次连点，中间的合并；每次都拿到覆盖它的那次写入的结果；界面停在最新状态', async () => {
+    const written: number[] = [];
+    const gates: ((ok: boolean) => void)[] = [];
+    const queue = new SaveQueue(
+      st =>
+        new Promise<void>((resolve, reject) => {
+          written.push(st.tickets.basic);
+          gates.push(ok => (ok ? resolve() : reject(new Error('disk full'))));
+        }),
+    );
+    const s = store(freshState(), st => queue.save(st));
+    const flush = async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    const open = () => s.dispatch({ type: 'openBox', seriesId: 'cat-orange', tier: 'basic', useTicket: true });
+    const a = open();
+    const b = open();
+    const c = open();
+    await flush();
+    expect(written).toEqual([2]); // 第一次立刻写，后两次排队
+    gates[0]!(true);
+    await flush();
+    expect(written).toEqual([2, 0]); // 第二次写的是最新那份，中间那份被跳过
+    expect(s.snapshot.game.tickets.basic).toBe(2); // 最新那次还没写完，界面先停在第一次的结果
+    gates[1]!(false);
+    const [ra, rb, rc] = await Promise.all([a, b, c]);
+    await queue.idle();
+    expect([ra, rb, rc].map(r => r.ok && r.saved)).toEqual([true, false, false]);
+    expect(written).toEqual([2, 0]);
+    expect(s.snapshot.game.tickets.basic).toBe(0);
+    expect(s.snapshot.game.cards).toHaveLength(3);
+    expect(s.snapshot.toasts.filter(t => t.text === '保存失败')).toHaveLength(1);
+  });
+
   it('persist 不经过动作写一次当前存档；写失败提示', async () => {
     const saves: SaveState[] = [];
     const game = freshState();
@@ -147,13 +211,37 @@ describe('界面状态：事件反馈', () => {
     });
   });
 
-  it('签到第 7 天得精品盒券；庆祝弹窗排队，关掉一个少一个', async () => {
+  it('签到第 7 天得精品盒券，弹提示；关掉提示后提示列表清空', async () => {
     const s = store(freshState({ checkin: { lastDate: null, dayIndex: 6 } }));
     await s.dispatch({ type: 'checkin' });
     expect(s.snapshot.game.tickets.premium).toBe(1);
     expect(s.snapshot.toasts.map(t => t.text)).toEqual(['获得精品盒免费券 ×1']);
     s.dismissToast(s.snapshot.toasts[0]!.id);
     expect(s.snapshot.toasts).toEqual([]);
+  });
+
+  it('集齐弹庆祝：连着集齐两个系列，庆祝按顺序排队、id 不同；关掉哪个就只少哪个', async () => {
+    // 两个系列各缺最后一款日常版（07）；稀有度 n → 普通款第 5 个（07）→ 日常版，和 actions.test.ts 的开盒用例同一组随机数
+    const missing = (seriesId: string) => `${seriesId}-07`;
+    const owned = ['cat-orange', 'cat-ragdoll'].flatMap(id => getSeries(id)!.styles.filter(x => x.id !== missing(id)).map(x => card(x.id)));
+    const game = freshState({ cards: owned, coins: 1000 });
+    const s = new Store(game, { now: () => T0, rng: seq(0, 0.9, 0, 0, 0.9, 0), save: async () => true });
+    expect(s.snapshot.celebrations).toEqual([]);
+
+    await s.dispatch({ type: 'openBox', seriesId: 'cat-orange', tier: 'basic', useTicket: false });
+    expect(s.snapshot.celebrations).toMatchObject([{ kind: 'daily', seriesId: 'cat-orange', coins: 500 }]);
+    await s.dispatch({ type: 'openBox', seriesId: 'cat-ragdoll', tier: 'basic', useTicket: false });
+    const [first, second] = s.snapshot.celebrations;
+    expect(s.snapshot.celebrations).toHaveLength(2);
+    expect([first!.seriesId, second!.seriesId]).toEqual(['cat-orange', 'cat-ragdoll']);
+    expect(typeof first!.id).toBe('number');
+    expect(typeof second!.id).toBe('number');
+    expect(first!.id).not.toBe(second!.id);
+
+    s.dismissCelebration(first!.id);
+    expect(s.snapshot.celebrations).toEqual([second]);
+    s.dismissCelebration(second!.id);
+    expect(s.snapshot.celebrations).toEqual([]);
   });
 });
 

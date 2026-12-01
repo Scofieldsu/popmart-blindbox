@@ -75,10 +75,53 @@ describe('存档写入队列', () => {
     expect(idle).toBe(true);
   });
 
-  it('写入同步抛错也算写失败', async () => {
-    const q = new SaveQueue(() => {
-      throw new Error('sync');
+  it('写入同步抛错也算写失败；之后的存档照常写，并且立刻开始写', async () => {
+    const written: number[] = [];
+    let first = true;
+    const q = new SaveQueue((s: SaveState): Promise<void> => {
+      written.push(s.coins);
+      if (first) {
+        first = false;
+        throw new Error('sync');
+      }
+      return Promise.resolve();
     });
-    expect(await q.save(state(1))).toBe(false);
+    const a = q.save(state(1));
+    expect(written).toEqual([1]); // 写入同步开始，没有被推迟到微任务
+    expect(await a).toBe(false);
+    await q.idle();
+    const b = q.save(state(2));
+    expect(written).toEqual([1, 2]);
+    expect(await b).toBe(true);
+    expect(written).toEqual([1, 2]);
+  });
+
+  it('onError 自己抛错也不影响：存档仍然返回 false，队列不卡死，没有未处理的 rejection', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (e: unknown) => void unhandled.push(e);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const written: number[] = [];
+      let failing = true;
+      const q = new SaveQueue(
+        (s: SaveState): Promise<void> => {
+          written.push(s.coins);
+          if (failing) return Promise.reject(new Error('disk full'));
+          return Promise.resolve();
+        },
+        () => {
+          throw new Error('onError boom');
+        },
+      );
+      expect(await q.save(state(1))).toBe(false);
+      await q.idle();
+      failing = false;
+      expect(await q.save(state(2))).toBe(true);
+      expect(written).toEqual([1, 2]);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
   });
 });
