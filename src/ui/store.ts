@@ -106,13 +106,19 @@ const COIN_SOURCE: Record<Extract<GameEvent, { type: 'coinsGained' }>['source'],
   task: '领取',
 };
 
-/** 事件该给的反馈：得币、得券弹提示；集齐弹庆祝。抽到卡由开盒页自己显示，不在这里 */
+/** 事件该给的反馈：得币、得券弹提示（一次动作里同一来源的得币合成一条，如一次分解好几张）；集齐弹庆祝。抽到卡由开盒页自己显示，不在这里 */
 export function feedbackFor(events: readonly GameEvent[]): { toasts: string[]; celebrations: Omit<Celebration, 'id'>[] } {
   const toasts: string[] = [];
   const celebrations: Omit<Celebration, 'id'>[] = [];
+  const coinToast = new Map<keyof typeof COIN_SOURCE, { index: number; amount: number }>();
   for (const e of events) {
-    if (e.type === 'coinsGained') toasts.push(`${COIN_SOURCE[e.source]} +${e.amount} 爪爪币`);
-    else if (e.type === 'ticketGained') toasts.push(`获得${TIER_NAME[e.tier]}免费券 ×1`);
+    if (e.type === 'coinsGained') {
+      const prev = coinToast.get(e.source);
+      const index = prev ? prev.index : toasts.push('') - 1;
+      const amount = (prev?.amount ?? 0) + e.amount;
+      coinToast.set(e.source, { index, amount });
+      toasts[index] = `${COIN_SOURCE[e.source]} +${amount} 爪爪币`;
+    } else if (e.type === 'ticketGained') toasts.push(`获得${TIER_NAME[e.tier]}免费券 ×1`);
     else if (e.type === 'setCompleted') celebrations.push({ kind: e.kind, seriesId: e.seriesId, coins: e.coins });
   }
   return { toasts, celebrations };

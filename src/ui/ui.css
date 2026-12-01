@@ -31,7 +31,8 @@ body {
   user-select: none;
 }
 
-.mz-app button {
+/* :where 不占优先级：各处按钮自己的字号、颜色（.mz-btn、.mz-gear…）都能盖过这里 */
+:where(.mz-app) button {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -607,7 +608,7 @@ body {
   padding: 0;
   font-size: 15px;
   font-weight: 700;
-  color: var(--mz-soft) !important;
+  color: var(--mz-soft);
 }
 .mz-menu-veil {
   position: fixed;

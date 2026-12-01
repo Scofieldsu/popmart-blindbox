@@ -1,0 +1,114 @@
+/* 款式详情：照 screens-v1.html，按 390px 宽放大约 1.3 倍 */
+.mz-style-stage {
+  position: relative;
+  margin: 0 -16px;
+  padding: 18px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: radial-gradient(circle at 50% 45%, #FFF1D6, #FFF8F0 70%);
+}
+.mz-style-card {
+  position: relative;
+  width: 224px;
+}
+.mz-style-stage.none .mz-style-card > .mz-card {
+  filter: grayscale(1) contrast(0.9);
+  opacity: 0.45;
+}
+.mz-style-none {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 15px;
+  font-weight: 800;
+  color: #8A7A6A;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 4px 14px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.mz-style-pager {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--mz-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mz-style-pager button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  line-height: 1;
+  color: #8A5A2C;
+  box-shadow: 0 2px 6px rgba(150, 90, 30, 0.16);
+}
+.mz-style-pager button:disabled {
+  color: #D6C8BA;
+  cursor: default;
+}
+.mz-eds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.mz-ed {
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 4px 7px;
+  text-align: center;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--mz-line);
+  font-size: 13px;
+  color: var(--mz-muted);
+  line-height: 1.4;
+}
+.mz-ed b {
+  display: block;
+  font-size: 15px;
+  color: var(--mz-text);
+}
+.mz-ed.on {
+  box-shadow: inset 0 0 0 2px #E9A93A;
+  background: #FFF6E2;
+}
+.mz-ed.lock b {
+  color: #BFAF9F;
+}
+.mz-ed .ok {
+  color: #3BAA6B;
+  font-weight: 800;
+}
+.mz-info {
+  background: #fff;
+  border-radius: 16px;
+  padding: 4px 14px;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+}
+.mz-info div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--mz-line);
+}
+.mz-info div:last-child {
+  border: 0;
+}
+.mz-info span {
+  color: var(--mz-muted);
+  flex: none;
+}
+.mz-info b {
+  font-weight: 800;
+  text-align: right;
+}
