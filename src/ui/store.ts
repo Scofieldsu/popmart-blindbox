@@ -96,6 +96,9 @@ export const ERROR_TEXT: Record<GameError, string> = {
 
 const SAVE_FAILED_TEXT = '保存失败';
 
+/** 提示条最多同时留几条；再来新的，最老的一条直接丢掉（不会等别的关了再冒出来） */
+export const MAX_TOASTS = 3;
+
 const COIN_SOURCE: Record<Extract<GameEvent, { type: 'coinsGained' }>['source'], string> = {
   collect: '收取',
   breakdown: '分解获得',
@@ -225,7 +228,7 @@ export class Store {
   }
 
   toast(text: string, tone: Toast['tone'] = 'info'): void {
-    this.patch({ toasts: [...this.snap.toasts, { id: this.nextId++, text, tone }] });
+    this.patch({ toasts: [...this.snap.toasts, { id: this.nextId++, text, tone }].slice(-MAX_TOASTS) });
   }
 
   dismissToast(id: number): void {

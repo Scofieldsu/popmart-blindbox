@@ -134,6 +134,24 @@ describe('界面状态：派发动作', () => {
     expect(failedToasts()).toHaveLength(1);
   });
 
+  it('提示条最多留 3 条：第 4 条来了，最老的一条就彻底丢掉，关掉别的也不会再冒出来', () => {
+    const s = store();
+    for (const text of ['一', '二', '三', '四']) s.toast(text);
+    expect(s.snapshot.toasts.map(t => t.text)).toEqual(['二', '三', '四']);
+    s.dismissToast(s.snapshot.toasts[2]!.id);
+    expect(s.snapshot.toasts.map(t => t.text)).toEqual(['二', '三']);
+  });
+
+  it('被挤掉的「保存失败」不再挡着新的：后面再失败会再弹', async () => {
+    const s = store(freshState(), async () => false);
+    expect(await s.persist()).toBe(false);
+    expect(s.snapshot.toasts.map(t => t.text)).toEqual(['保存失败']);
+    for (const text of ['一', '二', '三']) s.toast(text);
+    expect(s.snapshot.toasts.map(t => t.text)).toEqual(['一', '二', '三']);
+    expect(await s.persist()).toBe(false);
+    expect(s.snapshot.toasts.map(t => t.text)).toEqual(['二', '三', '保存失败']);
+  });
+
   it('persist 写失败时也不重复弹「保存失败」', async () => {
     const s = store(freshState(), async () => false);
     await s.dispatch({ type: 'updateSettings', patch: { haptics: false } });

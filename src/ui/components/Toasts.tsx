@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { useServices, useSnapshot } from '../hooks';
-import type { Toast } from '../store';
+import { MAX_TOASTS, type Toast } from '../store';
 
 /** 提示条显示多久 */
 export const TOAST_MS = 2400;
@@ -15,7 +15,7 @@ function ToastItem({ toast }: { toast: Toast }) {
 }
 
 export function Toasts() {
-  const toasts = useSnapshot().toasts.slice(-3);
+  const toasts = useSnapshot().toasts.slice(-MAX_TOASTS);
   return (
     <div class="mz-toasts" role="status" aria-live="polite">
       {toasts.map(t => (
