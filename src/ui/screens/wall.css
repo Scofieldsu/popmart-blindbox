@@ -1,0 +1,278 @@
+/* 展示墙（CSS 网格版，第 5 阶段换成 3D）：照 screens-v1.html，按 390px 宽放大约 1.3 倍 */
+.mz-income {
+  border-radius: 18px;
+  padding: 12px 15px;
+  background: linear-gradient(135deg, #FFB45E, #F08A38);
+  color: #fff;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 10px rgba(240, 138, 56, 0.3);
+}
+.mz-income .r1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mz-income .rate {
+  font-size: 14px;
+  opacity: 0.92;
+}
+.mz-income .rate b {
+  display: block;
+  font-size: 26px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.mz-collect {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: #fff;
+  color: var(--mz-accent-dark);
+  font-weight: 900;
+  font-size: 17px;
+  padding: 7px 15px 7px 7px;
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgba(120, 50, 0, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+.mz-collect:disabled {
+  color: #C9A88A;
+  box-shadow: none;
+  cursor: default;
+}
+.mz-income .offl {
+  margin-top: 8px;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mz-income .offl .bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+.mz-income .offl .bar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  border-radius: 9px;
+}
+
+.mz-wall {
+  position: relative;
+  border-radius: 20px;
+  padding: 28px 13px 14px;
+  background: repeating-linear-gradient(90deg, #F6E7D6 0 18px, #F2DFCB 18px 36px);
+  box-shadow: inset 0 0 0 1px #EAD3BA, inset 0 -18px 26px rgba(150, 100, 60, 0.08);
+}
+.mz-wall::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 8px;
+  background: linear-gradient(180deg, #B07A4A, #8A5A30);
+  box-shadow: 0 2px 3px rgba(80, 40, 10, 0.3);
+}
+.mz-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 13px;
+}
+.mz-slot {
+  position: relative;
+  box-sizing: border-box;
+  aspect-ratio: 5 / 7;
+  min-width: 0;
+}
+.mz-slot .lamp {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: -22%;
+  height: 70%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 240, 200, 0.9), transparent 70%);
+  pointer-events: none;
+}
+.mz-slot-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  filter: drop-shadow(0 4px 6px rgba(80, 40, 10, 0.3));
+}
+.mz-bubble {
+  position: absolute;
+  right: -8px;
+  top: -15px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: #fff;
+  border-radius: 999px;
+  padding: 2px 8px 2px 3px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--mz-accent-dark);
+  box-shadow: 0 2px 5px rgba(120, 60, 10, 0.25);
+  animation: mz-bob 2s ease-in-out infinite;
+}
+.mz-bubble .mz-ci {
+  width: 17px;
+  height: 17px;
+}
+.mz-bubble .mz-ci svg {
+  width: 10px;
+  height: 10px;
+}
+@keyframes mz-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-bubble {
+    animation: none;
+  }
+}
+.mz-slot.empty,
+.mz-slot.lock {
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 0;
+}
+.mz-slot.empty {
+  border: 2px dashed #D9B994;
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--mz-soft);
+}
+.mz-slot.empty b {
+  display: block;
+  font-size: 29px;
+  line-height: 1;
+  font-weight: 400;
+}
+.mz-slot.lock {
+  background: rgba(120, 90, 60, 0.12);
+  color: #A08060;
+  box-shadow: inset 0 0 0 1px rgba(150, 110, 70, 0.2);
+}
+.mz-slot.lock.next {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--mz-accent-dark);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px #F0C9A0;
+}
+.mz-slot.lock:disabled {
+  cursor: default;
+}
+.mz-slot.lock svg {
+  width: 23px;
+  height: 23px;
+  display: block;
+  margin: 0 auto 3px;
+}
+.mz-bonus {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.mz-bonus span {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+  color: #8A5A2C;
+}
+.mz-bonus span b {
+  color: var(--mz-accent);
+}
+.mz-bonus span.hint {
+  font-weight: 500;
+  color: var(--mz-muted);
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+/* 选卡面板 */
+.mz-veil.mz-sheet-veil {
+  place-items: end stretch;
+  padding: 0;
+}
+.mz-sheet {
+  max-height: 78%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  border-radius: 22px 22px 0 0;
+  background: #fff;
+  padding: 18px 16px 22px;
+  box-shadow: 0 -10px 30px rgba(60, 30, 0, 0.25);
+}
+.mz-sheet h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.mz-sheet .mz-btns {
+  margin-top: 12px;
+}
+.mz-sheet-sub {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  color: var(--mz-muted);
+}
+.mz-sheet-empty {
+  margin: 18px 0 8px;
+  text-align: center;
+  color: var(--mz-muted);
+}
+.mz-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px 8px;
+}
+.mz-pick {
+  position: relative;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.mz-pick span {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--mz-accent-dark);
+}
+.mz-pick i {
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
