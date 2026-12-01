@@ -1,11 +1,10 @@
-const app = document.getElementById('app');
-if (app) {
-  app.textContent = '萌爪卡盒 · 开发中';
-  if (import.meta.env.DEV) {
-    const link = document.createElement('a');
-    link.href = '/dev/gallery.html';
-    link.textContent = '卡面画廊';
-    link.style.marginLeft = '12px';
-    app.append(link);
-  }
+import { cryptoRng } from './engine/rng';
+import { webHaptics } from './native/haptics';
+import { appStorage } from './native/storage';
+import { startApp } from './ui/boot';
+import { browserProbe } from './ui/webview';
+
+const root = document.getElementById('app');
+if (root) {
+  void startApp(root, { kv: appStorage(), now: () => Date.now(), rng: cryptoRng(), haptics: webHaptics(), probe: browserProbe() });
 }

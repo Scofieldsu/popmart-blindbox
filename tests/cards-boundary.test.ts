@@ -44,7 +44,7 @@ const intoDev = (target: string, spec: string): boolean =>
   target === '../dev' || target.startsWith('../dev/') || spec === '/dev' || spec.startsWith('/dev/');
 
 describe('src 不依赖 dev', () => {
-  it('src/**/*.{ts,tsx} 的所有 import 都不指向 dev/（main.ts 里的 /dev/gallery.html 只是 href 字符串，不算）', () => {
+  it('src/**/*.{ts,tsx} 的所有 import 都不指向 dev/', () => {
     const bad: string[] = [];
     let total = 0;
     for (const [file, source] of Object.entries(srcFiles)) {
@@ -54,10 +54,10 @@ describe('src 不依赖 dev', () => {
       }
     }
     expect(bad).toEqual([]);
-    // 防空转：扫描必须看到足够多的文件和 import，并且真的读到了 main.ts 里那个 href
+    // 防空转：扫描必须看到足够多的文件和 import，并且真的读到了入口 main.ts
     expect(Object.keys(srcFiles).length).toBeGreaterThanOrEqual(30);
     expect(total).toBeGreaterThanOrEqual(60);
-    expect(srcFiles['../src/main.ts']).toContain('/dev/gallery.html');
+    expect(srcFiles['../src/main.ts']).toContain("from './ui/boot'");
   });
 });
 

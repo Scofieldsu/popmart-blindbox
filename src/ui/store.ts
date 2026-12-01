@@ -4,6 +4,7 @@ import * as actions from '../engine/actions';
 import type { ActionResult, Ctx, GameError, GameEvent } from '../engine/actions';
 import type { Rng } from '../engine/rng';
 import type { SaveState } from '../engine/state';
+import { TIER_NAME } from './model/format';
 
 /** 界面能派发的动作（设计文档 §8.5：界面只通过这里改存档） */
 export type Action =
@@ -95,7 +96,6 @@ export const ERROR_TEXT: Record<GameError, string> = {
 
 const SAVE_FAILED_TEXT = '保存失败';
 
-const TIER_NAME: Record<BoxTier, string> = { basic: '普通盒', premium: '精品盒', deluxe: '豪华盒' };
 const COIN_SOURCE: Record<Extract<GameEvent, { type: 'coinsGained' }>['source'], string> = {
   collect: '收取',
   breakdown: '分解获得',
@@ -201,7 +201,7 @@ export class Store {
     if (!saved) this.saveFailedToast();
     const { toasts, celebrations } = feedbackFor(result.events);
     for (const text of toasts) this.toast(text);
-    if (celebrations.length) this.patch({ celebrations: [...this.snap.celebrations, ...celebrations.map(c => ({ ...c, id: this.nextId++ }))] });
+    for (const c of celebrations) this.celebrate(c);
     return { ok: true, state: result.state, events: result.events, saved };
   }
 
@@ -230,6 +230,11 @@ export class Store {
 
   dismissToast(id: number): void {
     this.patch({ toasts: this.snap.toasts.filter(t => t.id !== id) });
+  }
+
+  /** 排一个庆祝弹窗（集齐奖励由 dispatch 自动排；开发页也直接调） */
+  celebrate(c: Omit<Celebration, 'id'>): void {
+    this.patch({ celebrations: [...this.snap.celebrations, { ...c, id: this.nextId++ }] });
   }
 
   dismissCelebration(id: number): void {

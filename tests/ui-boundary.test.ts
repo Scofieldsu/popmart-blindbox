@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const uiFiles = import.meta.glob<string>('../src/ui/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' });
@@ -99,6 +100,21 @@ describe('界面模块边界', () => {
     for (const [file, source] of Object.entries({ ...uiFiles, ...nativeFiles })) {
       expect([...source.matchAll(IMPORT)].length, file).toBe(source.match(STATEMENT)?.length ?? 0);
     }
+  });
+
+  it('界面标签上的 class 不和卡片组件、开盒舞台样式里的类名重名（重名会被套上卡片的样式，比如 mz-back 会被翻转 180°）', () => {
+    // Vitest 不处理 CSS（?raw 也是空串），直接读文件
+    const componentCss = ['cards', 'three'].flatMap(dir => {
+      const root = new URL(`../src/${dir}/`, import.meta.url);
+      return readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.css')).map(f => readFileSync(new URL(f.replaceAll('\\', '/'), root), 'utf8'));
+    });
+    const taken = new Set(componentCss.flatMap(css => [...css.matchAll(/\.(mzo?-[\w-]+)/g)].map(m => m[1]!)));
+    const used = Object.values(uiFiles).flatMap(source =>
+      [...source.matchAll(/\bclass=(?:"([^"]*)"|\{`([^`]*)`\})/g)].flatMap(m => (m[1] ?? m[2]!).replace(/\$\{[^}]*\}/g, ' ').split(/\s+/).filter(Boolean)),
+    );
+    expect(taken.size).toBeGreaterThanOrEqual(20);
+    expect(used.length).toBeGreaterThanOrEqual(20);
+    expect(used.filter(c => taken.has(c))).toEqual([]);
   });
 
   it('规则本身：动态 import 的识别', () => {
