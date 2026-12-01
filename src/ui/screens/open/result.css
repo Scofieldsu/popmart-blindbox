@@ -1,0 +1,125 @@
+/* 开盒动画和结果页期间（immersive）：藏起开盒页自己的界面，只留舞台 */
+.mz-app.immersive .mz-open-ui {
+  opacity: 0;
+  pointer-events: none;
+}
+.mz-skip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.mz-result {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.mz-result-card {
+  position: absolute;
+}
+.mz-new {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #FF6B5A, #E8432F);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  transform: rotate(8deg);
+  box-shadow: 0 3px 8px rgba(150, 30, 10, 0.35), 0 0 0 2px #fff;
+}
+.mz-result-info {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.mz-result-info b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  font-size: 20px;
+  font-weight: 900;
+}
+.mz-result-info span {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  color: #6A5444;
+}
+.mz-pity-tag {
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--mz-purple);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mz-result-foot {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 22px;
+}
+.mz-result-foot .mz-btn {
+  padding: 14px 0;
+  font-size: 15px;
+}
+/* 关闭按钮放在结果标题（舞台 top:4cqh）下面，长标题不会压到它 */
+.mz-result-close {
+  position: absolute;
+  top: 84px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--mz-muted);
+  box-shadow: 0 2px 6px rgba(60, 30, 0, 0.18);
+}
+
+/* 不播动画时结果页自己的标题：位置、字号、颜色同舞台的结果标题（opening.css 的 .mzo-title） */
+.mz-result-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4%;
+  text-align: center;
+  font-weight: 900;
+  font-size: clamp(14px, 4.3vh, 30px);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.mz-result-title.n {
+  color: #fff1d6;
+  text-shadow: 0 1px 2px rgba(40, 24, 8, 0.7), 0 0 10px rgba(40, 24, 8, 0.55);
+}
+.mz-result-title.r {
+  color: #e09a10;
+  text-shadow: 0 0 12px rgba(255, 200, 80, 0.9);
+}
+.mz-result-title.sp {
+  background: linear-gradient(90deg, #ff5fc0, #3fc3ff, #ffc93f, #ff5fc0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95));
+}
+/* 不播动画时舞台没有变暗，给结果页垫一层暗底，暖白的普通款标题才看得清 */
+.mz-result[data-veiled="true"] {
+  background: radial-gradient(circle at 50% 44%, rgba(40, 24, 10, 0.35), rgba(40, 24, 10, 0.6));
+}
