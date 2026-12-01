@@ -27,8 +27,24 @@ export function idlePoint(t: number, phase: number): Point {
 }
 
 /** 陀螺仪（deviceorientation 的 beta 前后、gamma 左右，单位度）→ 光点；rest 是开始时的手机姿态，偏 ±20° 到边 */
-export function pointFromOrientation(beta: number, gamma: number, rest: { beta: number; gamma: number }): Point {
+export function pointFromOrientation(beta: number, gamma: number, rest: Orientation): Point {
   return { x: clamp01(0.5 + (gamma - rest.gamma) / 40), y: clamp01(0.5 + (beta - rest.beta) / 40) };
+}
+
+export interface Orientation {
+  beta: number;
+  gamma: number;
+}
+
+/** 陀螺仪基准跟着当前姿态慢慢走（时间常数 tau 秒，dt 是距上一次事件的秒数）：换个姿势拿手机后，卡片几秒内回到居中 */
+export function recalibrate(rest: Orientation, current: Orientation, dt: number, tau = 4): Orientation {
+  const k = 1 - Math.exp(-Math.max(0, dt) / tau);
+  return { beta: rest.beta + (current.beta - rest.beta) * k, gamma: rest.gamma + (current.gamma - rest.gamma) * k };
+}
+
+/** 系统开了「减少动态效果」时不自动摆动、不跟陀螺仪；手指拖动是用户自己动的，照常 */
+export function motionInputs(o: { idle: boolean; gyro: boolean }, reducedMotion: boolean): { idle: boolean; gyro: boolean } {
+  return reducedMotion ? { idle: false, gyro: false } : { idle: o.idle, gyro: o.gyro };
 }
 
 /** 写到 .mz-card 上的 CSS 变量 */

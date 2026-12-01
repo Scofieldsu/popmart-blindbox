@@ -1,5 +1,7 @@
 import { ECONOMY } from '../config/economy';
+import { getSeries, getStyle } from '../content';
 import type { Edition, Rarity, Style, Variant } from '../content/types';
+import type { CardFace } from './face';
 
 export const RARITY_BADGE: Record<Rarity, string> = { n: '★ 普通', r: '★★ 稀有', sp: '✦ 隐藏' };
 
@@ -26,6 +28,24 @@ export function formatSerial(variant: Variant, serial: number | undefined): stri
   const max = ECONOMY.serialMax[variant];
   if (max === undefined || serial === undefined) return null;
   return `${String(serial).padStart(String(max).length, '0')}/${max}`;
+}
+
+/** 读屏用的卡片说明（CardView 的 aria-label），如「歪头杀 · 闪耀版 · 金色限量 23/50」；查不到内容数据时只写「卡片」，不抛错 */
+export function faceLabel(face: CardFace): string {
+  switch (face.kind) {
+    case 'card': {
+      const found = getStyle(face.styleId);
+      if (!found) return '卡片';
+      const serial = formatSerial(face.variant, face.serial);
+      return `${found.style.name} · ${VARIANT_NAME[face.variant]}${serial ? ` ${serial}` : ''}`;
+    }
+    case 'locked':
+      return `${getSeries(face.seriesId)?.name ?? ''}隐藏款 · 还没开出`;
+    case 'back': {
+      const series = face.seriesId ? getSeries(face.seriesId) : undefined;
+      return series ? `卡背 · ${series.name}限定 · ${EDITION_NAME[face.edition]}` : `卡背 · ${EDITION_NAME[face.edition]}`;
+    }
+  }
 }
 
 /** 量文字宽度：(文字, 字号) → 像素宽 */

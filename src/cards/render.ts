@@ -128,17 +128,37 @@ function releaseMask(art: FaceArt): void {
   });
 }
 
-/** 卡面缓存容量；每张约 1.9 MiB 画布，预算在第 4 阶段定 */
+/** 卡面缓存容量；每张约 1.9 MiB 画布。被占住的卡面不算在淘汰里，真机内存预算在第 8 阶段测后定 */
 export const FACE_CACHE_CAPACITY = 64;
 
 const cache = new FaceCache<FaceArt>(FACE_CACHE_CAPACITY, releaseMask);
 
 /**
- * 取一面（带缓存）：同一张卡并发请求只画一次，最多缓存 FACE_CACHE_CAPACITY 张。
+ * 取一面（带缓存）：同一张卡并发请求只画一次，最多缓存 FACE_CACHE_CAPACITY 张（被占住的除外）。
  * 缓存只按卡面 key，所以 `deps` 只在缓存未命中时才用到
  */
 export function getCardFace(face: CardFace, deps: RenderDeps = browserDeps): Promise<FaceArt> {
   return cache.get(faceKey(face), () => renderCardFace(face, deps));
+}
+
+/** 已经画好的这一面（同步取，不排队）；还没画好、画失败或已被淘汰时为 null。CardView 命中缓存时用它，免掉一帧骨架 */
+export function peekCardFace(face: CardFace): FaceArt | null {
+  return cache.peek(faceKey(face)) ?? null;
+}
+
+/**
+ * 占住这一面：占住期间不会被缓存淘汰，金箔遮罩 URL 也不会被释放（CardView 挂载期间占住自己的正反面）。
+ * 可以在 getCardFace 之前调用；返回放开的函数，多次调用只放开一次
+ */
+export function retainCardFace(face: CardFace): () => void {
+  const key = faceKey(face);
+  cache.retain(key);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    cache.release(key);
+  };
 }
 
 /** 清空卡面缓存并释放已生成的金箔遮罩 URL */

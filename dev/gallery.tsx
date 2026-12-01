@@ -8,17 +8,19 @@ import { SERIES } from '../src/content';
 import { EDITIONS, VARIANTS, type Variant } from '../src/content/types';
 import { devResolve } from './devAssets';
 import './gallery.css';
-import { README_SHOTS, SHOT_POINT, SHOTS } from './shots';
+import { BROKEN_FACE, README_SHOTS, SHOT_POINT, SHOTS, VARIANT_SHOTS } from './shots';
 
 declare global {
   interface Window {
     /** 截图测试核对用的卡面 id 列表 */
     __SHOT_IDS__?: string[];
+    __VARIANT_SHOT_IDS__?: string[];
   }
 }
 
 setAssetResolver(devResolve);
 window.__SHOT_IDS__ = SHOTS.map(s => s.id);
+window.__VARIANT_SHOT_IDS__ = VARIANT_SHOTS.map(v => v.id);
 
 /** 限量变体在画廊里用的示例编号 */
 const DEMO_SERIAL: Partial<Record<Variant, number>> = { shine_gold: 23, tr_fur: 12, tr_auto: 8, tr_one: 1 };
@@ -139,13 +141,23 @@ function Gallery() {
   );
 }
 
-/** ?shot=<id>：一张 240px 的卡，固定光点，给截图测试用 */
+/** ?shot=<id>：一张 240px 的卡，固定光点，给截图测试用；id 可以是 SHOTS、VARIANT_SHOTS 里的，或者 error */
 function ShotView({ id }: { id: string }) {
-  const shot = SHOTS.find(s => s.id === id);
+  if (id === 'error') {
+    return (
+      <div id="shot">
+        <CardView face={BROKEN_FACE} width={240} fixedPoint={SHOT_POINT} />
+      </div>
+    );
+  }
+  const variant = VARIANT_SHOTS.find(v => v.id === id);
+  const shot = SHOTS.find(s => s.id === (variant?.base ?? id));
   if (!shot) return <p class="gl-missing">没有这张截图：{id}</p>;
+  const face = shot.face;
+  const back = variant?.flip && face.kind === 'card' ? backFace(face, []) : undefined;
   return (
     <div id="shot">
-      <CardView face={shot.face} width={240} fixedPoint={SHOT_POINT} />
+      <CardView face={face} back={back} flipped={back !== undefined} effects={variant?.effects ?? true} width={240} fixedPoint={SHOT_POINT} />
     </div>
   );
 }

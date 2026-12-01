@@ -30,6 +30,24 @@ export const SHOTS: readonly Shot[] = [
   { id: 'placeholder-fur', caption: '缺图占位 · 毛毛卡', face: card('cat-siamese-03', 'tr_fur', 5) },
 ];
 
+/** 在 SHOTS 的某一张上换个显示方式：翻到卡背（卡背按 backFace 选）或关掉动态效果层 */
+export interface VariantShot {
+  id: string;
+  base: string;
+  flip?: boolean;
+  effects?: boolean;
+}
+
+export const VARIANT_SHOTS: readonly VariantShot[] = [
+  { id: 'flip-daily-n', base: 'daily-n', flip: true },
+  { id: 'flip-shine-gold', base: 'shine-gold', flip: true },
+  { id: 'nofx-shine-gold', base: 'shine-gold', effects: false },
+  { id: 'nofx-tr-one', base: 'tr-one', effects: false },
+];
+
+/** ?shot=error 用的卡面：款式不存在，画不出来，显示「卡面加载失败」 */
+export const BROKEN_FACE: CardFace = card('cat-orange-99', 'daily');
+
 /** 截图时的固定光点：偏左上，反光和镭射都看得出来 */
 export const SHOT_POINT: Point = { x: 0.35, y: 0.3 };
 

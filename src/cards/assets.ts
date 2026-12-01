@@ -29,10 +29,15 @@ export function resolveAsset(path: string): string {
   return resolver(path);
 }
 
+/** 加载完先在后台解码（img.decode），画卡面时 drawImage 不用在主线程上解码；解码失败照样用这张图 */
 export const loadImageElement: ImageLoader = url => new Promise(resolve => {
   const img = new Image();
   img.decoding = 'async';
-  img.onload = () => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight });
+  img.onload = () => {
+    const done = () => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight });
+    if (typeof img.decode === 'function') img.decode().then(done, done);
+    else done();
+  };
   img.onerror = () => resolve(null);
   img.src = url;
 });
