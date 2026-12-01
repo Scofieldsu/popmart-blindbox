@@ -4,6 +4,7 @@
 - 项目：popmart-blindbox 重做为 Android 单机 App「萌爪卡盒」
 - 状态：玩法、视觉、架构、错误处理与测试已与用户逐节确认
 - 原型：`docs/superpowers/specs/2026-11-30-mengzhua-prototypes/`（见第 13 节）
+- 补充设计：Q 版漫画系列和宠物之家见 [2026-12-01-mengzhua-pets-design.md](2026-12-01-mengzhua-pets-design.md)（2026-12-01 确认）
 
 ## 1. 背景与目标
 
@@ -13,6 +14,7 @@
 - 开盒要有 **3D 效果**：3D 盒子摇晃、漏光、开盖、光柱，卡片背面朝上升起后翻面揭晓。
 - 先做猫，后续扩展狗、小宠等，数据结构从第一天就按多动物设计。
 - 单机离线，玩家靠展示墙产币、签到、每日任务、分解重复卡、集齐奖励赚爪爪币买盒。
+- 除写实照片系列外，还有 Q 版漫画风格的主题系列。集齐一个系列可以领养一只对应的 Q 版宠物，在「家」里养，到宠物商店买衣服、玩具、零食提升亲密度（见补充设计文档）。
 
 ## 2. 已确认的关键决策
 
@@ -26,16 +28,18 @@
 | 每盒内容 | 每盒 1 张卡；三种盒子款式概率相同，贵盒只决定版本更华丽 |
 | 产币 | 卡片展示墙：上墙的卡按小时产爪爪币，离线最多累计 8 小时 |
 | 技术路线 | TypeScript + three.js + HTML/CSS，用 Capacitor 打包成 Android APK |
+| Q 版系列 | 3 套主题系列（日系软萌厚涂、国风水墨 Q 版、美式粗描边卡通），规则与写实系列相同（补充设计文档第 3 节） |
+| 宠物之家 | 9 款日常版集齐可领养该系列的宠物；亲密度只升不降、10 级；商店卖衣服、玩具、零食；宠物用代码绘制的矢量 Q 版形象（补充设计文档第 4–7 节） |
 
 ## 3. 内容与数据模型
 
 ### 3.1 结构
 
-动物 → 系列（一个品种一个系列）→ 款式。每个系列 8 个常规款（5 普通款 + 3 稀有款）+ 1 个隐藏款。每个款式一张照片；每个系列一张毛发特写图（毛毛卡用）。新增动物 = 新增一份数据 + 一组图片，不改代码。
+动物 → 系列（写实系列一个品种一个系列，Q 版系列一个主题一个系列）→ 款式。每个系列 8 个常规款（5 普通款 + 3 稀有款）+ 1 个隐藏款。每个款式一张照片；每个系列一张毛发特写图（毛毛卡用）。新增动物 = 新增一份数据 + 一组图片，不改代码。
 
-### 3.2 第一季：猫（4 个系列，共 36 款）
+### 3.2 第一季：猫（7 个系列，共 63 款）
 
-款式名为初稿，生成图片时可微调。`n` = 普通款，`r` = 稀有款，`sp` = 隐藏款。
+下表是 4 个写实系列；另有 3 个 Q 版系列（喵喵甜品屋、喵侠传、喵喵上班族），款式表见补充设计文档 3.2。款式名为初稿，生成图片时可微调。`n` = 普通款，`r` = 稀有款，`sp` = 隐藏款。
 
 | 系列 | 主色 | 款式 |
 |---|---|---|
@@ -44,7 +48,7 @@
 | 英短蓝猫系列 | `#6F93C9` | 01 抬头等零食 n · 02 圆脸包子 n · 03 戴围巾 r · 04 打哈欠 n · 05 趴桌看书 n · 06 舔爪子 r · 07 罐头守卫 n · 08 胖胖坐 r · 隐藏 蓝猫宇航员 |
 | 暹罗猫系列 | `#8C6A54` | 01 小煤球脸 n · 02 蓝宝石眼 n · 03 傲娇回头 r · 04 钻被窝 n · 05 踩奶 n · 06 毛衣小绅士 r · 07 好奇伸爪 n · 08 优雅蹲坐 r · 隐藏 暹罗小魔术师 |
 
-已有图片：橘猫系列 9 张全部完成、布偶「纸箱探头」、英短「抬头等零食」、橘猫毛发特写。其余 25 张款式图和 3 张毛发图在实现阶段用同一画风（以已有图为参考图）生成。
+已有图片：橘猫系列 9 张全部完成、布偶「纸箱探头」、英短「抬头等零食」、橘猫毛发特写。其余 25 张款式图和 3 张毛发图在内容生产阶段用同一画风（以已有图为参考图）生成；Q 版系列的 27 张插画和 3 张花纹特写也在同一阶段生成。
 
 ### 3.3 后续扩展顺序（不在第一版）
 
@@ -65,6 +69,7 @@ interface Animal { id: string; name: string; status: 'live' | 'coming' }
 interface Style  { id: string; no: number; name: string; quote: string; rarity: Rarity; image: string; signName: string }
 interface Series {
   id: string; animalId: string; name: string;
+  art: 'photo' | 'chibi';                                     // 写实 / Q 版（只影响「Q版」角标和出图画风）
   color: string; colorDark: string; tape: [string, string];   // 主色、深色、拍立得胶带两色
   furImage: string; styles: Style[];                          // 8 常规 + 1 隐藏
 }
@@ -151,7 +156,7 @@ interface CardInstance { id: string; styleId: string; variant: Variant; serial?:
 
 ### 5.3 开盒页
 
-- 顶部：动物 + 系列选择（橘猫 / 布偶 / 英短蓝猫 / 暹罗）。
+- 顶部：动物 + 系列选择（橘猫 / 布偶 / 英短蓝猫 / 暹罗 / 喵喵甜品屋 / 喵侠传 / 喵喵上班族，横向滑动；Q 版系列带「Q版」角标）。
 - 中间：一个 3D 舞台，显示当前选中档位的盒子；左右滑动或点下方三个档位标签切换盒子。
 - 下方：开盒按钮「开盒 · 100 爪爪币」；有对应免费券时变成「用免费券开盒（剩 N）」；币不够时按钮置灰并显示「还差 N 爪爪币」。
 - 按钮上方小字显示该系列隐藏款保底进度（「再开 N 盒必出」）。
@@ -200,7 +205,7 @@ interface CardInstance { id: string; styleId: string; variant: Variant; serial?:
 
 ### 6.3 集齐奖励（自动发放并弹出庆祝）
 
-- 某系列 9 款都有日常版：500 爪爪币 + 该系列限定卡背。
+- 某系列 9 款都有日常版：500 爪爪币 + 该系列限定卡背 + 领养该系列宠物的资格（补充设计文档 4.2）。
 - 某系列 27 个版本格全部点亮：5,000 爪爪币 + 金色系列徽章（显示在图鉴横幅上）。
 
 ## 7. 展示墙与经济
@@ -273,21 +278,24 @@ popmart-blindbox/
   android/             Capacitor 生成的 Android 工程
   public/assets/       款式图、毛发图、字体子集
   src/
-    content/           动物、系列、款式数据
-    config/            economy.ts（全部数值）
+    content/           动物、系列、款式数据；pets.ts（宠物定义）、shop.ts（商品）
+    config/            economy.ts（全部数值，含宠物和商店）
     engine/            纯逻辑，无 DOM、无时间、无随机源依赖
       rng.ts           可注入的随机数（mulberry32）
       gacha.ts         抽卡：稀有度、款式、变体、编号、保底、1/1 唯一
       wall.ts          产量、加成、tick、收取、放卡取卡、解锁
       daily.ts         签到、每日任务、本地日期计算
       collection.ts    图鉴进度、集齐判定、重复判定、分解
+      pets.ts          领养、亲密度、等级礼物、换装、每日次数
+      shop.ts          宠物商店购买
       actions.ts       对外动作：每个动作 (state, 参数, ctx) → { state, events } 或错误
     save/              schema.ts、migrate.ts、storage.ts
     cards/             render.ts（画卡面 → FaceArt）、paint/（按版本分文件：back、daily、photo、shine、treasure、locked）、face.ts、layout.ts、text.ts、fonts.ts、color.ts、assets.ts、cache.ts、CardView.tsx、effects.css、tilt.ts、art-state.ts
     three/
       opening/         BoxViewer、tiers/（普通 / 精品 / 豪华）、burst、timeline、2D 降级
       wall/            WallScene
-    ui/                app.tsx、store.ts、screens/（开盒、图鉴、详情、展示墙、任务、设置）、components/
+    pets/              矢量 Q 版宠物：动作模板、品种、衣服和玩具画法、PetView、行为、房间
+    ui/                app.tsx、store.ts、screens/（开盒、图鉴、详情、展示墙、家、换装、商店、领养、任务、设置）、components/
     native/            Capacitor 封装：存储、震动、前后台
   tests/               单测；visual/ 截图测试
   scripts/             字体子集化、图片转 WebP
@@ -299,9 +307,12 @@ popmart-blindbox/
 - **save/** 只负责把 `SaveState` 存取到 Capacitor Preferences（浏览器开发时退化为 localStorage），以及校验和版本迁移。
 - **cards/** 输入卡片实例，输出卡面图和带效果的组件。只能 import `content/`、`config/economy.ts`（只用 `ECONOMY.serialMax`）、`engine/state.ts` 里的类型（只能 `import type`）、`preact` 和 `preact/hooks`；由 `tests/cards-boundary.test.ts` 检查。`src/` 下任何文件都不 import `dev/`（开发画廊），同一个测试也检查。
 - **three/** 只接收卡面图和动画参数，不读存档。开盒模块通过舞台对象提供：`createOpeningStage(host, options)` 返回带 `mode`（`'webgl'` / `'2d'`）、`setBox`、`playOpening`、`reset`、`setPaused`、`renderFrame`、`dispose` 的对象（另有开发页用的 `debugCardRect`）。`playOpening({ tier, rarity, series: { name, color, colorDark }, cardFront, cardBack, resultTitle, onCue? }) → { done: Promise<void>, skip(): void }`；`colorDark` 是普通盒的问号和盖侧字用的系列深色。`onCue(cue)` 是震动等触感的时刻回调，每次开盒每个最多一次：`shake`（τ 0）、`unlock`（τ 0.5，只有豪华盒）、`flash`（τ 2.97）。`skip()` 把动画直接跳到 τ = 2.97（翻面闪爆）并补发 `flash`。
+- **pets/** 只能 import `content/`、`engine/state.ts` 的类型（只能 `import type`）、`preact` 和 `preact/hooks`，由 `tests/pets-boundary.test.ts` 检查（补充设计文档 8.4）。
 - **ui/** 通过 `store.ts` 调用 `engine/actions.ts`，拿到新状态后交给 `save/` 存档，再刷新界面。
 
 ### 8.4 存档结构
+
+下面是第 1 版。第 6 阶段升到第 2 版：新增 `pets`（已领养的宠物、背包、每日次数），其余字段不变，结构和迁移见补充设计文档 8.2。
 
 ```ts
 interface SaveState {
@@ -368,6 +379,7 @@ interface SaveState {
 - 开盒动画用固定 τ 截图（三档 × 三种稀有度，取 τ = 0.6 / 1.2 / 1.9 / 3.6）。
 - 每个卡面变体固定倾斜角截图。
 - 图鉴、详情、展示墙、任务页用固定存档截图。
+- 宠物画廊和宠物相关页面的截图见补充设计文档 9.2。
 - 基准图按平台存放在 `tests/visual/__screenshots__/{platform}/`；没有本平台基准图时，第一次运行会写入基准图并报失败，看过图后再跑一次。
 
 ### 10.3 真机
