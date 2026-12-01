@@ -1,6 +1,6 @@
 import { defaultResolve, type AssetResolver } from '../src/cards/assets';
 
-/** 设计稿里 AI 生成的照片（第 6 阶段出正式 WebP 之前只有这 12 张） */
+/** 设计稿里 AI 生成的照片（第 7 阶段出正式 WebP 之前只有这 12 张） */
 const PROTOTYPES = import.meta.glob<string>('../docs/superpowers/specs/2026-11-30-mengzhua-prototypes/*.jpg', {
   eager: true,
   query: '?url',

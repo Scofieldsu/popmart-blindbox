@@ -1,5 +1,5 @@
 /**
- * 卡面字体。第 6 阶段把霞鹜文楷、马善政的子集字体文件写进 FONT_FILES，
+ * 卡面字体。第 7 阶段把霞鹜文楷、马善政的子集字体文件写进 FONT_FILES，
  * 这里是唯一要改的地方；字体栈已经把它们排在最前，没有时用系统字体。
  */
 export type FontRole = 'sans' | 'kai' | 'brush';
@@ -22,7 +22,7 @@ export interface FontFile {
   weight?: string;
 }
 
-/** 第 6 阶段的子集字体；现在为空，卡面用系统字体 */
+/** 第 7 阶段的子集字体；现在为空，卡面用系统字体 */
 export const FONT_FILES: readonly FontFile[] = [];
 
 const PROBE: Record<FontRole, string> = { sans: '萌爪卡盒 No.01 ★', kai: '揣手面包', brush: '小国王' };
