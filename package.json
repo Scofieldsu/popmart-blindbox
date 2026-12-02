@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual:update": "playwright test --update-snapshots",
+    "test:visual:preview": "node scripts/visual-preview.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

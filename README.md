@@ -2,7 +2,20 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片和 Q 版漫画卡片，把喜欢的卡摆上展示墙产出爪爪币；集齐一个系列就能领养一只 Q 版宠物，在家里养。
 
-> **开发中。** 第 1 阶段（游戏逻辑）、第 2 阶段（卡面渲染）和第 3 阶段（3D 开盒动画）已完成，还没有可玩的界面。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1～4 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面）已完成，可以在电脑浏览器里玩（见「试玩」）；展示墙暂时是平面网格（第 5 阶段换成 3D），宠物之家还是占位页（第 6 阶段）。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+
+## 试玩
+
+第 4 阶段的成果：开盒、图鉴、款式详情、展示墙、任务、设置都接上了游戏逻辑和存档，底部导航五个入口（开盒、图鉴、展示墙、家、任务），设置在每页右上角的齿轮里。运行 `npm run dev` 后打开 http://localhost:5173/dev/app.html ，用的是设计稿里的照片和一份玩了一阵的存档（1 万多爪爪币、展示墙上 6 张卡）；存档只在内存里，刷新就回到开头。
+
+地址后面可以加参数换存档和环境（多个参数用 `&` 连起来）：
+
+- `?save=new` 新玩家（第一次打开），`?save=corrupt` 主存档和备份都坏了、`?save=backup` 主存档坏了但备份完好、`?save=future` 存档来自更新的版本
+- `?kv=local` 用浏览器真正的 localStorage 存档，刷新后还在（这时忽略 `save`）
+- `?route=dex`、`wall`、`tasks`、`settings`、`style:cat-orange-01` 直接打开某一页
+- `?gl=0` 开盒舞台用 2D 版本，`?seed=1` 固定开盒结果，`?now=fixed` 把时间固定在 2026-12-01 10:00
+
+`npm run dev` 后直接打开 http://localhost:5173/ 是正式入口：存档在 localStorage 里，但正式的猫咪照片第 7 阶段才有，卡面先显示系列色占位。
 
 ## 卡面画廊（程序实际渲染，桌面 Chrome 里的开发画廊）
 
@@ -73,7 +86,7 @@
 | 1 | 工程脚手架和全部游戏逻辑（抽卡、图鉴、展示墙经济、签到和任务、存档），122 个单测 | 已完成 |
 | 2 | 卡面渲染：Canvas 绘制各版本卡面和卡背，反光、折射、金箔、毛发等效果层，开发画廊；新增 151 个单测（现共 273 个）、16 张卡面截图比对 + 2 项检查 | 已完成 |
 | 3 | 3D 开盒：三档盒子的 three.js 场景（光柱、粒子、卡片翻面），不支持 WebGL 或上下文丢失时降级为 2D，开盒实验室；新增 173 个单测（现共 446 个）、43 张开盒截图比对 + 3 项检查 | 已完成 |
-| 4 | 界面：Preact 各页面接上游戏逻辑，浏览器里可玩 | 未开始 |
+| 4 | 界面：Preact 外壳和五个入口，开盒（结果页、跳过、震动）、图鉴、款式详情、展示墙（先用 CSS 网格）、任务、设置、集齐庆祝弹窗，接上存档，浏览器里可玩；家是占位页；新增 135 个单测（现共 581 个）、18 张页面和卡面截图比对 + 40 项检查 | 已完成 |
 | 5 | 3D 展示墙 | 未开始 |
 | 6 | 宠物之家：Q 版系列数据、领养和亲密度、宠物商店、矢量 Q 版宠物、家和换装页面 | 未开始 |
 | 7 | 内容生产：全部款式图（含 Q 版插画）、毛发图和花纹特写、字体子集 | 未开始 |
@@ -81,8 +94,8 @@
 
 ## 技术栈
 
-- TypeScript + Vite，单测用 Vitest，卡面和开盒截图测试用 Playwright（本机 Chrome）
-- 界面 Preact（第 2 阶段先接入卡片组件），3D 场景 three.js（第 3 阶段开盒，第 5 阶段展示墙），宠物是 SVG + CSS 动画（第 6 阶段）
+- TypeScript + Vite，单测用 Vitest，卡面、开盒和页面截图测试用 Playwright（本机 Chrome）
+- 界面 Preact（第 4 阶段），3D 场景 three.js（第 3 阶段开盒，第 5 阶段展示墙；只在开盒页按需加载，不进入口包），宠物是 SVG + CSS 动画（第 6 阶段）
 - Android 用 Capacitor 打包（第 8 阶段）
 
 游戏逻辑是不依赖界面的纯函数：每个动作接收当前存档、参数和 `{ now, rng }`，返回新存档和事件，不修改传入的存档，所以时间和随机结果在测试里都能固定。所有数值集中在 `src/config/economy.ts`。
@@ -95,15 +108,18 @@
 npm install
 npm test                    # 单元测试
 npm run typecheck           # 类型检查
-npm run dev                 # 浏览器预览；卡面画廊在 /dev/gallery.html，开盒实验室在 /dev/opening.html
-npm run test:visual         # 卡面和开盒截图测试（需要本机装有 Chrome）
-npm run test:visual:update  # 有意改了卡面或开盒画面后重拍基准图
-npm run build               # 类型检查 + 构建到 dist/
+npm run dev                 # 浏览器预览；开发版 App 在 /dev/app.html，卡面画廊在 /dev/gallery.html，开盒实验室在 /dev/opening.html
+npm run test:visual         # 卡面、开盒和页面截图测试（需要本机装有 Chrome）
+npm run test:visual:update  # 有意改了卡面、开盒或页面后重拍基准图
+npm run test:visual:preview # 同一套截图测试跑在生产包上：连开发页一起打包到 dist-dev/，再用 vite preview 起服务
+npm run build               # 类型检查 + 构建到 dist/，最后检查 three 不在入口包里
 ```
+
+`test:visual:update` 只重拍超过容差的图；改了样式想让基准图完全跟上时用 `npx playwright test --update-snapshots=all`，看过新图再提交。
 
 本平台还没有基准图时（`tests/visual/__screenshots__/{平台}/`），`npm run test:visual` 第一次运行会写入基准图并报失败；看过图确认没问题后，再运行一次（或运行 `npm run test:visual:update`）。
 
-截图测试默认在 5199 端口起 Vite，端口已经被占着时会直接复用那个服务器（可能是另一份检出）。同时开着别的开发服务器时换一个端口：PowerShell 里先 `$env:MZ_VISUAL_PORT = 5287`，再运行上面的命令。
+截图测试默认在 5199 端口起 Vite，端口已经被占着时会直接复用那个服务器（可能是另一份检出；`test:visual:preview` 不复用，端口被占就报错）。同时开着别的开发服务器时换一个端口：PowerShell 里先 `$env:MZ_VISUAL_PORT = '5287'`，再运行上面的命令。Vite 8 同一个项目同时只能开一个开发服务器，跑截图测试前先关掉这份检出里自己开着的 `npm run dev`。
 
 重新生成 README 里的画廊图 `docs/images/gallery.jpg`（PowerShell；先在 5288 端口起 Vite，等所有卡都画好再截图，拍完关掉服务）：
 
@@ -138,9 +154,11 @@ src/
   engine/       纯逻辑：抽卡、图鉴、展示墙、每日、玩家动作
   save/         存档校验、版本迁移、主存档 + 备份 + 恢复位读写
   three/        3D 场景：opening/ 是开盒舞台（three.js）和不支持 WebGL 时的 2D 降级
-dev/            开发画廊和开盒实验室（只在 npm run dev 下使用，不进构建）
+  ui/           界面：store（状态和存档队列）、model（页面数据的纯函数）、components、screens
+  native/       震动、存储、前后台切换的封装（第 8 阶段换成 Capacitor 插件）
+dev/            开发版 App、开发画廊和开盒实验室（npm run dev 下使用；只有 test:visual:preview 会把它们打包到 dist-dev/）
 tests/          Vitest 单测
-  visual/       Playwright 卡面和开盒截图测试和基准图
+  visual/       Playwright 卡面、开盒和页面截图测试和基准图
 docs/
   images/       README 用图
   superpowers/  设计文档、各阶段实现计划、设计稿源文件

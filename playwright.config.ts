@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test';
  * 所以同时开着别的开发服务器时用 MZ_VISUAL_PORT 换一个端口
  */
 const port = Number(process.env.MZ_VISUAL_PORT ?? 5199);
+/** MZ_VISUAL_PREVIEW=1：对 dist-dev/ 里的生产包跑（npm run test:visual:preview 先打包再设它）；不复用已有的服务器，免得测到开发服务器 */
+const preview = process.env.MZ_VISUAL_PREVIEW === '1';
 
 /** 卡面截图测试：用本机 Chrome 打开开发画廊的单卡模式，和 tests/visual/__screenshots__ 里的基准图比对 */
 export default defineConfig({
@@ -29,9 +31,9 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: {
-    command: `npx vite --port ${port} --strictPort`,
+    command: preview ? `npx vite preview --outDir dist-dev --port ${port} --strictPort` : `npx vite --port ${port} --strictPort`,
     url: `http://localhost:${port}/dev/gallery.html`,
-    reuseExistingServer: true,
+    reuseExistingServer: !preview,
     timeout: 60_000,
   },
 });

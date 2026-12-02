@@ -6,6 +6,7 @@ Thumbs.db
 .gstack/
 node_modules/
 dist/
+dist-dev/
 .superpowers/
 test-results/
 playwright-report/

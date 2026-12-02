@@ -1,6 +1,9 @@
 import preact from '@preact/preset-vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
+/** MZ_BUILD_DEV_PAGES=1：连开发页一起打包到 dist-dev/，给生产包截图测试用（npm run test:visual:preview） */
+const devPages = process.env.MZ_BUILD_DEV_PAGES === '1';
+
 export default defineConfig({
   plugins: [preact()],
   build: {
@@ -8,6 +11,10 @@ export default defineConfig({
     manifest: true,
     // 开盒舞台的按需包里是整个 three（压缩后约 610 KB），只在开盒页加载
     chunkSizeWarningLimit: 700,
+    ...(devPages && {
+      outDir: 'dist-dev',
+      rollupOptions: { input: ['index.html', 'dev/gallery.html', 'dev/opening.html', 'dev/app.html'] },
+    }),
   },
   optimizeDeps: {
     // 开发页也是入口：启动时一起扫描它们的依赖，免得第一次打开时依赖重新预构建、页面整体刷新
