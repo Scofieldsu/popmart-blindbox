@@ -1,0 +1,168 @@
+/* 任务页：screens-v1.html 没有画，沿用图鉴和展示墙的卡片、进度条和按钮 */
+.mz-checkin {
+  border-radius: 18px;
+  padding: 14px 14px 14px;
+  background: linear-gradient(135deg, #FFE3C4, #FFD0A1);
+}
+.mz-checkin h2 {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 900;
+}
+.mz-checkin h2 small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #A0703F;
+}
+.mz-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.mz-day {
+  position: relative;
+  border-radius: 12px;
+  padding: 7px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  color: #8A5A2C;
+}
+.mz-day b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--mz-accent-dark);
+}
+.mz-day b .mz-ci {
+  width: 20px;
+  height: 20px;
+}
+.mz-day b .mz-ci svg {
+  width: 12px;
+  height: 12px;
+}
+.mz-day b.ticket {
+  height: 36px;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #CFF3EC, #8FD9CB);
+  color: #1F6B5E;
+  font-size: 11px;
+}
+.mz-day.today {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--mz-accent);
+}
+.mz-day.tomorrow {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #F0C9A0;
+}
+.mz-day.done {
+  opacity: 0.55;
+}
+.mz-day i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 26px;
+  font-weight: 900;
+  color: #3BAA6B;
+}
+.mz-checkin .mz-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+.mz-tasks {
+  background: #fff;
+  border-radius: 16px;
+  padding: 2px 14px;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+}
+.mz-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  border-bottom: 1px dashed var(--mz-line);
+}
+.mz-task:last-child {
+  border: 0;
+}
+.mz-task .main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mz-task .main b {
+  font-size: 15px;
+}
+/* .mz-bar 在横排里是 flex: 1；这里是竖排，不能让它按 flex 算高度 */
+.mz-task .mz-bar {
+  flex: none;
+}
+.mz-task.all .main b {
+  color: var(--mz-purple);
+}
+.mz-task .count {
+  width: 30px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--mz-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mz-task .reward {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 58px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--mz-accent-dark);
+}
+.mz-task .reward .mz-ci {
+  width: 18px;
+  height: 18px;
+}
+.mz-task .reward .mz-ci svg {
+  width: 11px;
+  height: 11px;
+}
+.mz-task-btn {
+  flex: none;
+  width: 66px;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 800;
+  background: #fff;
+  color: #8A5A2C;
+  box-shadow: inset 0 0 0 1.5px #F0C9A0;
+}
+.mz-task-btn.pri {
+  background: linear-gradient(180deg, #FFA858, #F08A38);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(240, 138, 56, 0.35);
+}
+.mz-task-btn:disabled {
+  background: #F4ECE3;
+  color: #B9A999;
+  box-shadow: none;
+  cursor: default;
+}
