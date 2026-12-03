@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
-    "test:visual:preview": "node scripts/visual-preview.mjs"
+    "test:visual:preview": "node scripts/visual-preview.mjs",
+    "content:build": "node scripts/content-images.ts build",
+    "content:import": "node scripts/content-images.ts import",
+    "fonts:subset": "node scripts/subset-fonts.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
