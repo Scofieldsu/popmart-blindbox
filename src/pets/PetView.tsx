@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import type { BreedId } from '../content/pets';
+import type { Slot } from '../content/shop';
 import { breedLook, type BreedLook } from './breeds';
+import { OutfitLayer } from './outfits';
 import './pets.css';
 import {
   BODY_PATH, EAR_L, EAR_R, HEAD_PATH, INNER_L, INNER_R, STROKE, TAIL_PATH, VIEW_H, VIEW_W,
@@ -10,6 +12,8 @@ import {
 export interface PetViewProps {
   breed: BreedId;
   pose?: PoseId;
+  /** 三个部位当前穿的衣服 id，没有就是 null */
+  outfit?: Partial<Record<Slot, string | null>>;
   /** 1 朝右，-1 朝左 */
   facing?: 1 | -1;
   title?: string;
@@ -115,10 +119,13 @@ function Specials({ look, pose }: { look: BreedLook; pose: PoseId }) {
   return <rect x="58" y="32" width="16" height="12" rx="2" fill="#F4E2C4" stroke={STROKE} stroke-width="1.5" />;
 }
 
-/** 一只 Q 版宠物。衣服在后续的 outfits 里叠上去；这里先画品种和动作 */
-export function PetView({ breed, pose = 'sit', facing = 1, title }: PetViewProps) {
+/** 一只 Q 版宠物：品种参数 + 动作模板 + 按挂点穿上的衣服 */
+export function PetView({ breed, pose = 'sit', outfit, facing = 1, title }: PetViewProps) {
   const look = breedLook(breed);
   const p = getPose(pose);
+  const headWear = outfit?.head ?? null;
+  const neckWear = outfit?.neck ?? null;
+  const bodyWear = outfit?.body ?? null;
   const [id] = useState(() => `pet${++seq}`);
   const earFill = look.pattern === 'points' ? look.patternColor : look.base;
   const tailColor = look.pattern === 'points' || look.pattern === 'tuxedo' ? look.patternColor : look.base;
@@ -137,6 +144,7 @@ export function PetView({ breed, pose = 'sit', facing = 1, title }: PetViewProps
             <path d={TAIL_PATH} fill="none" stroke={tailColor} stroke-width="12" stroke-linecap="round" />
           </g>
         </g>
+        <OutfitLayer itemId={bodyWear} pose={p} where="behind" clipId={`${id}-body`} />
         <g transform={place(p.body, `scale(${p.body.sx} ${p.body.sy})`)}>
           <g class="mzp-breathe">
             <path d={BODY_PATH} fill={look.base} />
@@ -144,6 +152,7 @@ export function PetView({ breed, pose = 'sit', facing = 1, title }: PetViewProps
               <ellipse cx="0" cy="8" rx="22" ry="18" fill={look.belly} />
               <Pattern look={look} part="body" />
             </g>
+            <OutfitLayer itemId={bodyWear} pose={p} where="body" clipId={`${id}-body`} />
             <path d={BODY_PATH} fill="none" stroke={STROKE} stroke-width="3.2" />
           </g>
         </g>
@@ -186,6 +195,8 @@ export function PetView({ breed, pose = 'sit', facing = 1, title }: PetViewProps
           )}
           <Specials look={look} pose={pose} />
         </g>
+        <OutfitLayer itemId={neckWear} pose={p} where="neck" clipId={`${id}-body`} />
+        <OutfitLayer itemId={headWear} pose={p} where="head" clipId={`${id}-body`} />
       </g>
     </svg>
   );
