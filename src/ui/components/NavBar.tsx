@@ -12,20 +12,22 @@ export const TABS: readonly { tab: Tab; label: string }[] = [
   { tab: 'tasks', label: '任务' },
 ];
 
-/** 当前页属于哪个入口：详情页和设置页算进打开它们的那个入口 */
+/** 当前页属于哪个入口：详情页和设置页算进打开它们的那个入口（设置页记的是完整路由，跟着往前追一层） */
 export function tabOf(route: Route): Tab {
+  if (route.name === 'settings') return tabOf(route.back);
   return 'back' in route ? route.back : route.name;
 }
 
 export function NavBar() {
   const { store } = useServices();
-  const { route, game } = useSnapshot();
+  const { route, game, immersive } = useSnapshot();
   // 每分钟看一次：过了零点，签到红点要亮起来
   const now = useNow(60_000);
   const current = tabOf(route);
   const dot: Partial<Record<Tab, boolean>> = { tasks: taskAttention(game, now) };
   return (
-    <nav class="mz-nav" aria-label="主导航">
+    // 沉浸（开盒动画、结果页）时导航收走了，键盘和读屏也进不来
+    <nav class="mz-nav" aria-label="主导航" inert={immersive || undefined}>
       {TABS.map(({ tab, label }) => (
         <button
           key={tab}

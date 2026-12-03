@@ -81,7 +81,8 @@ describe('界面小工具', () => {
     expect(TABS.map(t => t.label)).toEqual(['开盒', '图鉴', '展示墙', '家', '任务']);
     expect(tabOf({ name: 'wall' })).toBe('wall');
     expect(tabOf({ name: 'style', styleId: 'cat-orange-01', back: 'dex' })).toBe('dex');
-    expect(tabOf({ name: 'settings', back: 'home' })).toBe('home');
+    expect(tabOf({ name: 'settings', back: { name: 'home' } })).toBe('home');
+    expect(tabOf({ name: 'settings', back: { name: 'style', styleId: 'cat-orange-01', back: 'dex' } })).toBe('dex');
   });
 
   it('设置页的版本号和 package.json 一致', () => {

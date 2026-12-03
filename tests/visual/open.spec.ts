@@ -75,6 +75,32 @@ test('动物切换：只有猫能选，狗和小宠即将推出', async ({ page 
   await expect(menu).toHaveCount(0);
 });
 
+test('动物菜单盖住导航：点导航那块也只是关菜单；Esc、切页都会关掉', async ({ page }) => {
+  await openApp(page, 'save=mid');
+  const menu = page.getByRole('menu', { name: '动物' });
+  await page.getByRole('button', { name: '猫 ▾' }).click();
+  await expect(menu).toBeVisible();
+  // 纱罩在导航（z 20）之上：点导航区域只会关菜单，不会切页
+  expect(await page.evaluate(() => String(document.elementFromPoint(200, 800)?.classList))).toContain('mz-menu-veil');
+  await page.locator('.mz-menu-veil').click({ position: { x: 200, y: 800 } });
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('.mz-app')).toHaveAttribute('data-route', 'open');
+  // Esc 关掉
+  await page.getByRole('button', { name: '猫 ▾' }).click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  // 菜单开着时切页（开盒页只是藏起来不卸载）：回来菜单不再开着
+  await page.getByRole('button', { name: '猫 ▾' }).click();
+  await expect(menu).toBeVisible();
+  await page.evaluate(() => window.__mzApp!.store.go({ name: 'dex' }));
+  await expect(menu).toHaveCount(0);
+  await page.locator('.mz-nav [data-tab="open"]').click();
+  await expect(page.locator('[data-screen="open"]')).toBeVisible();
+  await expect(menu).toHaveCount(0);
+});
+
+
 test('豪华盒截图（有券的精品盒标签上有角标）', async ({ page }) => {
   await openApp(page, 'save=mid');
   await page.locator('.mz-tiers [data-tier="deluxe"]').click();

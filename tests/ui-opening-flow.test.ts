@@ -40,6 +40,7 @@ function setup(o: { game?: SaveState; stage?: OpeningStage | null; skip?: boolea
   });
   const timers: { fn: () => void; ms: number; cancelled: boolean }[] = [];
   const buzz: HapticKind[] = [];
+  let onVisibility: (visible: boolean) => void = () => {};
   const flow = new OpeningFlow({
     store,
     stage: () => (o.stage === undefined ? null : o.stage),
@@ -51,9 +52,13 @@ function setup(o: { game?: SaveState; stage?: OpeningStage | null; skip?: boolea
       timers.push(t);
       return () => (t.cancelled = true);
     },
+    onVisibility: cb => {
+      onVisibility = cb;
+      return () => {};
+    },
     onChange: () => order.push(flow.phase),
   });
-  return { store, flow, order, timers, buzz };
+  return { store, flow, order, timers, buzz, visibility: (visible: boolean) => onVisibility(visible) };
 }
 
 const flush = () => new Promise(r => setTimeout(r, 0));
@@ -167,6 +172,46 @@ describe('开盒流程', () => {
     expect(flow.result).toBeNull();
     expect(store.snapshot.immersive).toBe(false);
     expect(timers[0]!.cancelled).toBe(true);
+  });
+
+  it('定格计时只在看得见时走：切后台取消，回前台重新计满 1.2 秒', async () => {
+    const s = fakeStage();
+    const { flow, timers, visibility } = setup({ stage: s.stage });
+    const opening = flow.open('cat-orange', 'basic', true);
+    await flush();
+    s.finish();
+    await opening;
+    expect(flow.settled).toBe(false);
+    visibility(false);
+    expect(timers[0]!.cancelled).toBe(true);
+    expect(flow.settled).toBe(false);
+    visibility(true);
+    expect(timers).toHaveLength(2);
+    expect(timers[1]!.ms).toBe(SETTLE_MS);
+    expect(timers[1]!.cancelled).toBe(false);
+    timers[1]!.fn();
+    expect(s.paused).toEqual([true]);
+    expect(flow.settled).toBe(true);
+    // 定格完成后再后台 / 回前台，不排新计时
+    visibility(false);
+    visibility(true);
+    expect(timers).toHaveLength(2);
+  });
+
+  it('后台里关掉结果页：回前台不再排定格计时', async () => {
+    const s = fakeStage();
+    const { flow, store, timers, visibility } = setup({ stage: s.stage });
+    const opening = flow.open('cat-orange', 'basic', true);
+    await flush();
+    s.finish();
+    await opening;
+    visibility(false);
+    flow.close();
+    expect(flow.phase).toBe('idle');
+    expect(store.snapshot.immersive).toBe(false);
+    expect(timers[0]!.cancelled).toBe(true);
+    visibility(true);
+    expect(timers).toHaveLength(1);
   });
 
   it('集齐的庆祝在 dispatch 里排队；结果页期间 immersive 为真（庆祝弹窗等结果页关掉再弹）', async () => {

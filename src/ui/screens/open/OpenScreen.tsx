@@ -21,7 +21,7 @@ import './result.css';
 /** 开盒页（设计文档 §5.3、§5.4）。一直挂着：切到别的页时藏起来、舞台暂停，回来不用重建 3D */
 export function OpenScreen({ active }: { active: boolean }) {
   const { store, haptics, forceFallback } = useServices();
-  const { game, seriesId } = useSnapshot();
+  const { game, seriesId, immersive } = useSnapshot();
   const reduced = useReducedMotion();
   const [tier, setTier] = useState<BoxTier>('basic');
   const wrap = useRef<HTMLDivElement>(null);
@@ -45,6 +45,7 @@ export function OpenScreen({ active }: { active: boolean }) {
           const id = setTimeout(fn, ms);
           return () => clearTimeout(id);
         },
+        onVisibility: cb => watchAppVisibility(cb),
         onChange: () => rerender(n => n + 1),
       }),
     [],
@@ -52,6 +53,14 @@ export function OpenScreen({ active }: { active: boolean }) {
   const { phase, result } = flow;
   const idle = phase === 'idle';
   const series = getSeries(seriesId)!;
+
+  // 放上展示墙的连点锁：派发在路上时按钮置灰（placing 给结果页），换一张结果卡时复位
+  const [placing, setPlacing] = useState(false);
+  const placingRef = useRef(false);
+  useEffect(() => {
+    placingRef.current = false;
+    setPlacing(false);
+  }, [result]);
 
   // 待机的盒子（开完一盒回到待机时也重摆）；系统开了「减少动态效果」时只画一帧静止的盒子
   useEffect(() => {
@@ -90,7 +99,7 @@ export function OpenScreen({ active }: { active: boolean }) {
     void flow.open(seriesId, tier, b.useTicket);
   };
   const place = async () => {
-    if (!result) return;
+    if (!result || placingRef.current) return;
     const slot = firstEmptySlot(store.snapshot.game);
     if (slot === null) {
       flow.close();
@@ -98,8 +107,15 @@ export function OpenScreen({ active }: { active: boolean }) {
       store.toast('展示墙没有空格了，先取下一张或解锁新格子');
       return;
     }
+    // 派发在路上时先锁住（第二次点击直接忽略）：不然第二下会撞上「这张卡在展示墙上」
+    placingRef.current = true;
+    setPlacing(true);
     const r = await store.dispatch({ type: 'placeOnWall', slot, cardId: result.card.id });
     if (r.ok) store.toast(`已放上展示墙第 ${slot + 1} 格`);
+    else {
+      placingRef.current = false;
+      setPlacing(false);
+    }
   };
   const toDex = () => {
     if (!result) return;
@@ -111,8 +127,9 @@ export function OpenScreen({ active }: { active: boolean }) {
   return (
     <section class="mz-screen mz-open" data-screen="open" data-tier={tier} data-phase={phase} hidden={!active}>
       <div class="mz-stage-wrap" ref={wrap} data-stage={ctl.status} data-mode={stage?.mode} />
-      <div class="mz-open-ui">
-        <TopBar title="开盒" sub={<AnimalSwitch />} />
+      {/* 沉浸（开盒动画、结果页）时开盒页的控件已经收走，键盘和读屏也进不来 */}
+      <div class="mz-open-ui" inert={immersive || undefined}>
+        <TopBar title="开盒" sub={<AnimalSwitch inactive={!active || immersive} />} />
         <div class="mz-open-tabs">
           <SeriesTabs />
         </div>
@@ -154,6 +171,7 @@ export function OpenScreen({ active }: { active: boolean }) {
           stageSize={size}
           reduced={reduced}
           canAgain={openButton(game, result.tier).kind !== 'short'}
+          placing={placing}
           onAgain={again}
           onPlace={() => void place()}
           onDex={toDex}

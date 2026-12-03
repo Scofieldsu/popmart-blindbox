@@ -70,6 +70,36 @@ test('展示墙满了：放上展示墙改成跳到展示墙页，提示先腾�
   await expect(page.locator('.mz-toast')).toHaveText('展示墙没有空格了，先取下一张或解锁新格子');
 });
 
+test('沉浸时导航和开盒页的控件 inert，结果页的按钮照常能点', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'save=new');
+  await openOnce(page);
+  await expect(page.locator('.mz-nav')).toHaveAttribute('inert');
+  await expect(page.locator('.mz-open-ui')).toHaveAttribute('inert');
+  await page.getByRole('button', { name: '放上展示墙' }).click();
+  await expect(page.locator('.mz-toast')).toHaveText('已放上展示墙第 1 格');
+  await page.getByRole('button', { name: '关闭' }).click();
+  await expect(page.locator('.mz-nav')).not.toHaveAttribute('inert');
+  await expect(page.locator('.mz-open-ui')).not.toHaveAttribute('inert');
+  expect(errors).toEqual([]);
+});
+
+test('放上展示墙连点两下：只放一次，只弹一条成功提示', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openApp(page, 'save=new');
+  await openOnce(page);
+  // 两次点击落在同一次渲染里：第二次来的时候存档还没写完
+  await page.getByRole('button', { name: '放上展示墙' }).evaluate(el => {
+    (el as HTMLButtonElement).click();
+    (el as HTMLButtonElement).click();
+  });
+  await expect(page.locator('.mz-toast')).toHaveText(['已放上展示墙第 1 格']);
+  await expect(page.getByRole('button', { name: '已在展示墙' })).toBeDisabled();
+  const game = (await savedGame(page))!;
+  expect(game.wall.slots.filter(Boolean)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
 test('集齐庆祝等结果页关掉再弹', async ({ page }) => {
   await openApp(page, 'save=new');
   await openOnce(page);

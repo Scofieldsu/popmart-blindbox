@@ -17,6 +17,9 @@ body {
   margin: 0;
   height: 100%;
   background: var(--mz-bg);
+  /* 字体和正文色放在 html/body 上：挂在 body 下的动物菜单跟界面一致 */
+  color: var(--mz-text);
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   overscroll-behavior: none;
 }
 
@@ -25,14 +28,14 @@ body {
   inset: 0;
   overflow: hidden;
   background: var(--mz-bg);
-  color: var(--mz-text);
-  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
-/* :where 不占优先级：各处按钮自己的字号、颜色（.mz-btn、.mz-gear…）都能盖过这里 */
-:where(.mz-app) button {
+/* :where 不占优先级：各处按钮自己的字号、颜色（.mz-btn、.mz-gear…）都能盖过这里；
+   动物菜单挂在 body 下（不在 .mz-app 里），也一起吃到这几条 */
+:where(.mz-app) button,
+:where(.mz-menu) button {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -625,6 +628,8 @@ body {
   border-radius: 14px;
   padding: 6px;
   box-shadow: 0 10px 28px rgba(80, 40, 10, 0.22);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .mz-menu button {
   width: 100%;

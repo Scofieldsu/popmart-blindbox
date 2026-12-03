@@ -38,6 +38,8 @@ export interface FlowDeps {
   skipAnimation(): boolean;
   /** setTimeout，返回取消函数 */
   later(fn: () => void, ms: number): () => void;
+  /** App 切后台 / 回前台（OpenScreen 接 watchAppVisibility），返回取消订阅 */
+  onVisibility(cb: (visible: boolean) => void): () => void;
   onChange(): void;
 }
 
@@ -57,10 +59,22 @@ export class OpeningFlow {
   settled = false;
   private run: OpeningRun | null = null;
   private cancelSettle: (() => void) | null = null;
+  /** 结果页还没定格时要暂停的舞台 */
+  private settleStage: OpeningStage | null = null;
   private readonly deps: FlowDeps;
 
   constructor(deps: FlowDeps) {
     this.deps = deps;
+    // 舞台的钟在后台不走（τ 冻结），定格的 1.2 秒也只在看得见时算：后台取消，回前台重新计满，
+    // 不然后台里 setPaused(true) 照样触发，回来时背景定格在半暗的亮度上
+    deps.onVisibility(visible => {
+      if (visible) {
+        if (this.settleStage) this.armSettle();
+      } else {
+        this.cancelSettle?.();
+        this.cancelSettle = null;
+      }
+    });
   }
 
   async open(seriesId: string, tier: BoxTier, useTicket: boolean): Promise<void> {
@@ -102,11 +116,8 @@ export class OpeningFlow {
     if (this.run !== run) return;
     this.run = null;
     this.show({ ...base, veiled: false, rect: stage.debugCardRect() });
-    this.cancelSettle = this.deps.later(() => {
-      stage.setPaused(true);
-      this.settled = true;
-      this.deps.onChange();
-    }, SETTLE_MS);
+    this.settleStage = stage;
+    this.armSettle();
   }
 
   /** 播放中点屏幕：直接跳到翻面 */
@@ -119,6 +130,7 @@ export class OpeningFlow {
     if (this.phase !== 'result') return;
     this.cancelSettle?.();
     this.cancelSettle = null;
+    this.settleStage = null;
     this.result = null;
     this.settled = false;
     this.deps.store.setImmersive(false);
@@ -128,6 +140,18 @@ export class OpeningFlow {
   private show(result: OpenResult): void {
     this.result = result;
     this.set('result');
+  }
+
+  /** 等亮度恢复（τ 3.4 → 4.6）再暂停舞台，结果页期间不再 60 帧空转 */
+  private armSettle(): void {
+    this.cancelSettle?.();
+    this.cancelSettle = this.deps.later(() => {
+      this.cancelSettle = null;
+      this.settleStage?.setPaused(true);
+      this.settleStage = null;
+      this.settled = true;
+      this.deps.onChange();
+    }, SETTLE_MS);
   }
 
   private set(phase: Phase): void {

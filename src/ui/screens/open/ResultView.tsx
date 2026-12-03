@@ -14,6 +14,8 @@ interface Props {
   reduced: boolean;
   /** 还能用同一档再开一次（有券或币够） */
   canAgain: boolean;
+  /** 放上展示墙的派发还在路上：按钮先置灰防连点 */
+  placing: boolean;
   onAgain(): void;
   onPlace(): void;
   onDex(): void;
@@ -21,7 +23,7 @@ interface Props {
 }
 
 /** 开盒结果页（设计文档 §5.4）：大卡盖在舞台卡片的位置上，下面是款式名、版本和三个按钮 */
-export function ResultView({ result, settled, stageSize, reduced, canAgain, onAgain, onPlace, onDex, onClose }: Props) {
+export function ResultView({ result, settled, stageSize, reduced, canAgain, placing, onAgain, onPlace, onDex, onClose }: Props) {
   const { game } = useSnapshot();
   const { card } = result;
   const style = getStyle(card.styleId)?.style;
@@ -58,7 +60,7 @@ export function ResultView({ result, settled, stageSize, reduced, canAgain, onAg
         <button class="mz-btn pri" disabled={!canAgain} onClick={onAgain}>
           再开一次
         </button>
-        <button class="mz-btn" disabled={onWall} onClick={onPlace}>
+        <button class="mz-btn" disabled={onWall || placing} onClick={onPlace}>
           {onWall ? '已在展示墙' : '放上展示墙'}
         </button>
         <button class="mz-btn" onClick={onDex}>

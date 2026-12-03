@@ -2,7 +2,6 @@ import type { ComponentChildren } from 'preact';
 import { useServices, useSnapshot } from '../hooks';
 import { CoinPill } from './CoinPill';
 import { Back, Gear } from './icons';
-import { tabOf } from './NavBar';
 
 interface Props {
   title: ComponentChildren;
@@ -29,7 +28,7 @@ export function TopBar({ title, sub, onBack }: Props) {
       <div class="mz-top-right">
         <CoinPill coins={game.coins} />
         {route.name !== 'settings' && (
-          <button class="mz-gear" aria-label="设置" onClick={() => store.go({ name: 'settings', back: tabOf(route) })}>
+          <button class="mz-gear" aria-label="设置" onClick={() => store.go({ name: 'settings', back: route })}>
             <Gear />
           </button>
         )}

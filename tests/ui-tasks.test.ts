@@ -24,6 +24,16 @@ describe('任务页', () => {
     expect(checkinButton(day7, NOW).label).toBe('签到领 精品盒免费券');
   });
 
+  it('今天刚签完第 7 天（整轮签满）：7 个勾都留到明天，第二天换成新一轮', () => {
+    const day7 = { ...MID, checkin: { lastDate: localDateKey(NOW), dayIndex: 7 } };
+    expect(states(checkinDays(day7, NOW))).toEqual(['done', 'done', 'done', 'done', 'done', 'done', 'done']);
+    expect(checkinButton(day7, NOW)).toEqual({ label: '今天已签到', enabled: false });
+    // 第二天起是新一轮：第 1 天是今天
+    const nextDay = NOW + 24 * 3600_000;
+    expect(states(checkinDays(day7, nextDay))).toEqual(['today', 'later', 'later', 'later', 'later', 'later', 'later']);
+    expect(checkinButton(day7, nextDay)).toEqual({ label: '签到领 +100 爪爪币', enabled: true });
+  });
+
   it('每日任务三行加全勤一行；跨天后进度清零', () => {
     expect(taskRows(MID, NOW).map(t => [t.id, t.progress, t.target, t.done, t.claimed])).toEqual([
       ['open3', 2, 3, false, false],

@@ -49,7 +49,7 @@ const probe = q.get('webview') === 'old' ? { supports: () => false, registerProp
 
 function parseRoute(value: string | null): Route | null {
   if (!value) return null;
-  if (value === 'settings') return { name: 'settings', back: 'open' };
+  if (value === 'settings') return { name: 'settings', back: { name: 'open' } };
   if (value.startsWith('style:')) return { name: 'style', styleId: value.slice('style:'.length), back: 'dex' };
   return ['open', 'dex', 'wall', 'home', 'tasks'].includes(value) ? { name: value as Tab } : null;
 }

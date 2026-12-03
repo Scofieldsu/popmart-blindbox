@@ -31,7 +31,8 @@ export type Tab = 'open' | 'dex' | 'wall' | 'home' | 'tasks';
 export type Route =
   | { name: Tab }
   | { name: 'style'; styleId: string; back: Tab }
-  | { name: 'settings'; back: Tab };
+  /** 设置页记着从哪一页进来的（完整路由，含款式详情），返回就回到那一页 */
+  | { name: 'settings'; back: Route };
 
 export interface Toast {
   id: number;

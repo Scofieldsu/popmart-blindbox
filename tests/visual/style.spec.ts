@@ -66,6 +66,17 @@ test('从展示墙取下、再放上（放到第一个空格）', async ({ page 
   await expect(page.getByRole('button', { name: '从展示墙取下' })).toBeVisible();
 });
 
+test('从款式页进设置：返回回到同一个款式页，导航高亮还在图鉴', async ({ page }) => {
+  await openApp(page, 'save=mid&route=style:cat-orange-02');
+  await page.getByRole('button', { name: '设置' }).click();
+  await expect(page.locator('[data-screen="settings"]')).toBeVisible();
+  await expect(page.locator('.mz-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'dex');
+  await page.getByRole('button', { name: '返回' }).click();
+  await expect(page.locator('[data-screen="style"]')).toBeVisible();
+  await expect(screen(page).locator('.mz-top h1')).toHaveText('No.02 歪头杀');
+  expect(await page.evaluate(() => window.__mzApp!.store.snapshot.route)).toEqual({ name: 'style', styleId: 'cat-orange-02', back: 'dex' });
+});
+
 test('没拥有的款式、没开出的隐藏款', async ({ page }) => {
   await openApp(page, 'save=mid&route=style:cat-orange-08');
   await expect(page.locator('.mz-ed')).toHaveText(['日常版普通盒开出', '闪耀版精品盒开出', '珍藏版豪华盒开出']);
