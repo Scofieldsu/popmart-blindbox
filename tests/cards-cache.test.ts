@@ -33,6 +33,26 @@ describe('卡面缓存', () => {
     expect(await cache.get('k', async () => 'ok')).toBe('ok');
   });
 
+  it('旧条目全被占住时，不淘汰刚插入的未占住条目', async () => {
+    const evicted: string[] = [];
+    const cache = new FaceCache<string>(2, v => evicted.push(v));
+    await cache.get('a', async () => 'A');
+    await cache.get('b', async () => 'B');
+    cache.retain('a');
+    cache.retain('b');
+    await cache.get('c', async () => 'C');
+    await flush();
+    expect(evicted).toEqual([]);
+    expect(cache.size).toBe(3);
+    expect(cache.peek('c')).toBe('C');
+    // 放开一个旧条目后，淘汰的是那个旧的，刚插入的还在
+    cache.release('a');
+    await flush();
+    expect(evicted).toEqual(['A']);
+    expect(cache.peek('c')).toBe('C');
+    expect(cache.size).toBe(2);
+  });
+
   it('clear 清空并对每一项回调 onEvict', async () => {
     const evicted: string[] = [];
     const cache = new FaceCache<string>(4, v => evicted.push(v));

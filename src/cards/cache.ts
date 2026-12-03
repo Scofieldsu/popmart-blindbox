@@ -37,7 +37,8 @@ export class FaceCache<T> {
         if (this.entries.get(key) === p) this.entries.delete(key);
       },
     );
-    this.trim();
+    // 刚放进去的这一条先保护住：旧条目全被占住时不能把它立刻淘汰（预载贴图会遇到）
+    this.trim(key);
     return p;
   }
 
@@ -64,10 +65,15 @@ export class FaceCache<T> {
     for (const key of [...this.entries.keys()]) this.evict(key);
   }
 
-  private trim(): void {
+  /**
+   * 超出容量时，从最久没用的开始淘汰没被占住的。
+   * protect 是这一轮刚插入的 key：旧条目全被占住时，缓存可以暂时超出容量，不能把刚插入的淘汰掉
+   */
+  private trim(protect?: string): void {
     if (this.entries.size <= this.capacity) return;
     for (const key of [...this.entries.keys()]) {
       if (this.entries.size <= this.capacity) return;
+      if (key === protect) continue;
       if (!this.pins.has(key)) this.evict(key);
     }
   }

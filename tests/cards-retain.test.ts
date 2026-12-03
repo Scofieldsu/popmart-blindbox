@@ -38,13 +38,17 @@ describe('卡面缓存：占住与同步取', () => {
     cache.retain('a');
     await cache.get('a', make('A'));
     cache.release('a'); // 还占着一次
-    await cache.get('b', make('B')); // 能淘汰的只有 b
+    await cache.get('b', make('B')); // 旧条目都被占住：不淘汰刚插入的 b，缓存暂时超出容量
     await flush();
-    expect(evicted).toEqual(['B']);
-    cache.release('a');
+    expect(evicted).toEqual([]);
+    expect(cache.peek('b')).toBe('B');
+    expect(cache.size).toBe(2);
+    cache.release('a'); // 放开最后一次，最久的 a 可以被淘汰
+    await flush();
+    expect(evicted).toEqual(['A']);
     await cache.get('c', make('C'));
     await flush();
-    expect(evicted).toEqual(['B', 'A']);
+    expect(evicted).toEqual(['A', 'B']);
   });
 
   it('peek 只给已经生成好的值，不改变淘汰顺序', async () => {
@@ -79,10 +83,16 @@ describe('卡面缓存：占住与同步取', () => {
     cache.clear();
     await flush();
     expect(evicted).toEqual(['A']);
-    await cache.get('a', make('A2'));
-    await cache.get('b', make('B'));
+    await cache.get('a', make('A2')); // a 的占用还在，不会被淘汰
+    await cache.get('b', make('B')); // 旧条目都被占住，刚插入的 b 留着
     await flush();
-    expect(evicted).toEqual(['A', 'B']);
+    expect(evicted).toEqual(['A']);
+    expect(cache.peek('b')).toBe('B');
+    expect(cache.size).toBe(2);
+    cache.release('a');
+    await flush();
+    expect(evicted).toEqual(['A', 'A2']);
+    expect(cache.peek('b')).toBe('B');
   });
 });
 
