@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureNow, midGame } from '../dev/fixtures';
 import { wallView } from '../src/engine/wall';
-import { BONUS_HINT, bonusTags, pickableCards, rateText, wallSlots } from '../src/ui/model/wall';
+import { ECONOMY } from '../src/config/economy';
+import { BONUS_HINT, bonusTags, pickableCards, rateText, slotHeading, unlockPrice, wallSlots } from '../src/ui/model/wall';
 import { card, freshState, withWall } from './helpers';
 
 const NOW = fixtureNow();
@@ -38,6 +39,16 @@ describe('展示墙', () => {
     ]);
     expect(bonusTags(freshState(), wallView(freshState(), NOW))).toEqual([]);
     expect(BONUS_HINT).toContain('3 张');
+  });
+
+  it('解锁价查不到时返回 null，格子标题不会写出 undefined', () => {
+    const { initialSlots, unlockCost } = ECONOMY.wall;
+    expect(unlockPrice(initialSlots, initialSlots, unlockCost)).toBe(2000);
+    expect(unlockPrice(initialSlots + unlockCost.length, initialSlots, unlockCost)).toBeNull();
+    expect(unlockPrice(initialSlots - 1, initialSlots, unlockCost)).toBeNull();
+    expect(slotHeading(3, '伸懒腰')).toBe('第 4 格 · 伸懒腰');
+    expect(slotHeading(3, undefined)).toBe('第 4 格 · 未知款式');
+    expect(slotHeading(0, null)).toBe('第 1 格 · 未知款式');
   });
 
   it('能放上墙的卡：不在墙上的，一模一样的合成一项，按产量从高到低', () => {

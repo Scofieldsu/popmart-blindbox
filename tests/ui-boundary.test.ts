@@ -14,8 +14,11 @@ const DYNAMIC_ANY = /(?<![\w$.])(?:import|require)\s*\(|\bimport\.meta\.glob\b/g
 /** 参数是字符串字面量的 import('x') */
 const DYNAMIC_LITERAL = /(?<![\w$.])import\s*\(\s*(['"])([^'"\r\n]+)\1\s*\)/g;
 
-/** 唯一允许的动态 import：开盒页按需加载 3D 舞台 */
-const STAGE_LOADER = '../src/ui/screens/open/stage.ts';
+/** 允许的动态 import：开盒页和展示墙各按需加载自己的 3D 场景，three 打进共享包 */
+const STAGE_LOADERS: Record<string, string> = {
+  '../src/ui/screens/open/stage.ts': '../src/three/opening',
+  '../src/ui/screens/wall/stage.ts': '../src/three/wall',
+};
 
 function resolve(file: string, spec: string): string {
   if (!spec.startsWith('.')) return spec;
@@ -44,12 +47,12 @@ const under = (target: string, dir: string) => target === dir || target.startsWi
 describe('界面模块边界', () => {
   const ui = specifiers(uiFiles);
 
-  it('src/ui 不静态引入 3D 舞台的代码（只能 import type），three 只在开盒页按需加载', () => {
+  it('src/ui 不静态引入 3D 场景的代码（只能 import type），three 只在开盒页和展示墙按需加载', () => {
     const bad = ui.filter(s => (under(s.target, '../src/three') || s.target === 'three' || s.target.startsWith('three/')) && !s.typeOnly);
     expect(bad.map(s => `${s.file} → ${s.target}`)).toEqual([]);
   });
 
-  it(`动态 import 只有 ${STAGE_LOADER} 里的 import('…/three/opening')`, () => {
+  it('动态 import 只有开盒页和展示墙的舞台加载器', () => {
     const found: string[] = [];
     for (const [file, source] of Object.entries(uiFiles)) {
       const any = source.match(DYNAMIC_ANY)?.length ?? 0;
@@ -57,8 +60,13 @@ describe('界面模块边界', () => {
       expect(any, `${file}：动态加载的参数必须是字符串字面量`).toBe(literal.length);
       for (const target of literal) found.push(`${file} → ${target}`);
     }
-    expect(found.every(f => f === `${STAGE_LOADER} → ../src/three/opening`), found.join('\n')).toBe(true);
-    expect(found.length).toBeLessThanOrEqual(1);
+    expect(found).toHaveLength(Object.keys(STAGE_LOADERS).length);
+    for (const item of found) {
+      const splitAt = item.indexOf(' → ');
+      const file = item.slice(0, splitAt);
+      const target = item.slice(splitAt + ' → '.length);
+      expect(STAGE_LOADERS[file], item).toBe(target);
+    }
   });
 
   it('只有 store.ts 调用游戏动作（engine/actions）', () => {
@@ -121,6 +129,7 @@ describe('界面模块边界', () => {
     const src = [`const m = await import('../../../three/opening');`, `import('x' + y);`, `require('z');`, `import.meta.glob('./*.ts');`, `import.meta.env.DEV;`].join('\n');
     expect(src.match(DYNAMIC_ANY)?.length).toBe(4);
     expect([...src.matchAll(DYNAMIC_LITERAL)].map(m => m[2])).toEqual(['../../../three/opening']);
-    expect(resolve(STAGE_LOADER, '../../../three/opening')).toBe('../src/three/opening');
+    expect(resolve('../src/ui/screens/open/stage.ts', '../../../three/opening')).toBe('../src/three/opening');
+    expect(resolve('../src/ui/screens/wall/stage.ts', '../../../three/wall')).toBe('../src/three/wall');
   });
 });

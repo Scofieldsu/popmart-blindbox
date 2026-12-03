@@ -1,4 +1,4 @@
-// 生产包检查（npm run build 的最后一步）：three 只能在开盒页按需加载的包里，入口和它静态引入的包里不能有
+// 生产包检查（npm run build 的最后一步）：three 只能在一个共享的按需包里（开盒和展示墙一起用），入口和它静态引入的包里不能有
 import { readFileSync } from 'node:fs';
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
@@ -38,8 +38,11 @@ if (bad.length) {
   console.error(`✗ 入口包里有 three：${bad.join('、')}`);
   process.exit(1);
 }
-if (withThree.length === 0) {
-  console.error(`✗ 哪个包里都没找到 three（检查标记字符串是不是变了：${THREE_MARKS.join('、')}）`);
+if (withThree.length !== 1) {
+  const detail = withThree.length === 0
+    ? `哪个包里都没找到（检查标记字符串是不是变了：${THREE_MARKS.join('、')}）`
+    : `有 ${withThree.length} 个：${withThree.map(c => c.file).join('、')}。three 应该只打进一个共享包，开盒和展示墙不要各带一份`;
+  console.error(`✗ three 的按需包不对：${detail}`);
   process.exit(1);
 }
-console.log('✓ three 只在按需加载的包里');
+console.log(`✓ three 只在一个共享的按需包里（${withThree[0].file}）`);

@@ -11,12 +11,28 @@ export type SlotView =
   /** next：下一个能解锁的格子（只能按顺序解锁）；affordable：币够 */
   | { kind: 'locked'; index: number; cost: number; next: boolean; affordable: boolean };
 
+/**
+ * 第 index 格的解锁价（index 从 0 起）。还没到要解锁的格子，或者价格表里没有这一格，返回 null。
+ * 价格表比格子短时不要用非空断言：调用方把 null 当成不能解锁
+ */
+export function unlockPrice(index: number, initialSlots: number, costs: readonly number[]): number | null {
+  if (index < initialSlots) return null;
+  const cost = costs[index - initialSlots];
+  return cost === undefined ? null : cost;
+}
+
+/** 有卡的格子的标题。款式数据查不到时不把 undefined 写进标题 */
+export function slotHeading(index: number, styleName: string | null | undefined): string {
+  return `第 ${index + 1} 格 · ${styleName ?? '未知款式'}`;
+}
+
 /** 展示墙的 12 格（设计文档 §7.1）：已解锁的放卡或空着，其余锁着并标价 */
 export function wallSlots(state: SaveState, view: Pick<WallView, 'bubbles'>): SlotView[] {
   const { initialSlots, maxSlots, unlockCost } = ECONOMY.wall;
   return Array.from({ length: maxSlots }, (_, index): SlotView => {
     if (index >= state.wall.unlocked) {
-      const cost = unlockCost[index - initialSlots]!;
+      const cost = unlockPrice(index, initialSlots, unlockCost);
+      if (cost === null) return { kind: 'locked', index, cost: 0, next: false, affordable: false };
       return { kind: 'locked', index, cost, next: index === state.wall.unlocked, affordable: state.coins >= cost };
     }
     const id = state.wall.slots[index];

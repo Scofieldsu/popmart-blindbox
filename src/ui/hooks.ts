@@ -6,7 +6,7 @@ import type { Snapshot, Store } from './store';
 export interface AppServices {
   store: Store;
   haptics: Haptics;
-  /** 开盒舞台不试 WebGL，直接用 2D（开发页 ?gl=0） */
+  /** 开盒舞台和展示墙不试 WebGL（开发页 ?gl=0） */
   forceFallback: boolean;
 }
 

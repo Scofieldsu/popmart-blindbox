@@ -1,4 +1,67 @@
-/* 展示墙（CSS 网格版，第 5 阶段换成 3D）：照 screens-v1.html，按 390px 宽放大约 1.3 倍 */
+/* 展示墙：3D 墙面（WebGL）和 CSS 网格降级共用收益卡、气泡、加成标签。网格版照 screens-v1.html */
+.mz-screen[data-wall='webgl'] > .mz-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mz-screen[data-wall='webgl'] .mz-wall {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.mz-screen[data-wall='webgl'] .mz-wall::before {
+  content: none;
+}
+.mz-wall-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.mz-wall-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mz-wall-host {
+  position: absolute;
+  inset: 0;
+}
+.mz-wall-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  z-index: 1;
+  touch-action: pan-y;
+}
+.mz-wall-spacer {
+  position: relative;
+}
+.mz-wall[data-mode='webgl'] .mz-slot {
+  position: absolute;
+  aspect-ratio: auto;
+}
+.mz-wall[data-mode='webgl'] .mz-slot-card {
+  height: 100%;
+  background: transparent;
+  filter: none;
+}
+.mz-wall[data-mode='webgl'] .mz-slot.empty,
+.mz-wall[data-mode='webgl'] .mz-slot.lock {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.mz-wall[data-mode='webgl'] .mz-slot.lock.next {
+  background: transparent;
+  color: #e86a12;
+  box-shadow: none;
+}
 .mz-income {
   border-radius: 18px;
   padding: 12px 15px;
