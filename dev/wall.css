@@ -1,0 +1,59 @@
+html,
+body,
+#lab {
+  margin: 0;
+  height: 100%;
+  background: #fff8f0;
+  color: #3d2b1f;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* 截图模式：舞台铺满视口。scrolled 把舞台压到 560px 高，才能看出上下滑动 */
+#shot {
+  position: absolute;
+  inset: 0;
+}
+
+body[data-shot='scrolled'] #shot {
+  top: auto;
+  height: 560px;
+  bottom: 0;
+}
+
+/* 近景：舞台高度接近一排相框的内容高度，卡片占满画面 */
+body[data-shot='closeup'] #shot {
+  top: 92px;
+  height: 660px;
+  bottom: auto;
+}
+
+.lab-note {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lab-label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #8a5a2c;
+  pointer-events: none;
+}
+
+.lab-label.next {
+  color: #e86a12;
+}
+
+.lab-label b {
+  display: block;
+  font-size: 28px;
+  font-weight: 400;
+}
