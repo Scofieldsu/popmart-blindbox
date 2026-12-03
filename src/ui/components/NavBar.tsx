@@ -15,7 +15,9 @@ export const TABS: readonly { tab: Tab; label: string }[] = [
 /** 当前页属于哪个入口：详情页和设置页算进打开它们的那个入口（设置页记的是完整路由，跟着往前追一层） */
 export function tabOf(route: Route): Tab {
   if (route.name === 'settings') return tabOf(route.back);
-  return 'back' in route ? route.back : route.name;
+  if (route.name === 'style') return route.back;
+  if (route.name === 'dress' || route.name === 'shop' || route.name === 'adopt') return 'home';
+  return route.name;
 }
 
 export function NavBar() {

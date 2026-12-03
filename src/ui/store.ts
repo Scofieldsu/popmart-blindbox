@@ -1,5 +1,6 @@
 import { SERIES } from '../content';
 import type { BoxTier } from '../content/types';
+import { ECONOMY } from '../config/economy';
 import * as actions from '../engine/actions';
 import type { ActionResult, Ctx, GameError, GameEvent } from '../engine/actions';
 import type { Rng } from '../engine/rng';
@@ -19,7 +20,14 @@ export type Action =
   | { type: 'checkin' }
   | { type: 'claimDailyTask'; taskId: string }
   | { type: 'claimDailyAllBonus' }
-  | { type: 'updateSettings'; patch: Partial<SaveState['settings']> };
+  | { type: 'updateSettings'; patch: Partial<SaveState['settings']> }
+  | { type: 'adoptPet'; seriesId: string; name: string }
+  | { type: 'renamePet'; seriesId: string; name: string }
+  | { type: 'patPet'; seriesId: string }
+  | { type: 'feedPet'; seriesId: string; snackId: string }
+  | { type: 'playWithPet'; seriesId: string; toyId: string }
+  | { type: 'setOutfit'; seriesId: string; slot: 'head' | 'neck' | 'body'; itemId: string | null }
+  | { type: 'buyItem'; itemId: string; quantity: number };
 
 export type Dispatched =
   | { ok: true; state: SaveState; events: GameEvent[]; saved: boolean }
@@ -32,6 +40,9 @@ export type Route =
   | { name: Tab }
   | { name: 'style'; styleId: string; back: Tab }
   /** 设置页记着从哪一页进来的（完整路由，含款式详情），返回就回到那一页 */
+  | { name: 'dress'; seriesId: string }
+  | { name: 'shop'; tab: 'wear' | 'toy' | 'snack'; seriesId: string | null; focus: string | null }
+  | { name: 'adopt'; seriesId: string }
   | { name: 'settings'; back: Route };
 
 export interface Toast {
@@ -40,13 +51,13 @@ export interface Toast {
   tone: 'info' | 'error';
 }
 
-/** 集齐奖励的庆祝弹窗（宠物阶段的等级提升也会用同一个弹窗） */
-export interface Celebration {
-  id: number;
-  kind: 'daily' | 'full';
-  seriesId: string;
-  coins: number;
-}
+/** 还没编号的庆祝内容。分开写是因为 Omit 联合类型会丢掉只在某一支上的字段 */
+export type CelebrationInput =
+  | { kind: 'daily' | 'full'; seriesId: string; coins: number }
+  | { kind: 'level'; seriesId: string; level: number; coins?: number; ticket?: BoxTier };
+
+/** 集齐奖励和宠物升级共用的庆祝弹窗 */
+export type Celebration = CelebrationInput & { id: number };
 
 export interface DialogAction {
   label: string;
@@ -120,9 +131,9 @@ const COIN_SOURCE: Record<Extract<GameEvent, { type: 'coinsGained' }>['source'],
 };
 
 /** 事件该给的反馈：得币、得券弹提示（一次动作里同一来源的得币合成一条，如一次分解好几张）；集齐弹庆祝。抽到卡由开盒页自己显示，不在这里 */
-export function feedbackFor(events: readonly GameEvent[]): { toasts: string[]; celebrations: Omit<Celebration, 'id'>[] } {
+export function feedbackFor(events: readonly GameEvent[]): { toasts: string[]; celebrations: CelebrationInput[] } {
   const toasts: string[] = [];
-  const celebrations: Omit<Celebration, 'id'>[] = [];
+  const celebrations: CelebrationInput[] = [];
   const coinToast = new Map<keyof typeof COIN_SOURCE, { index: number; amount: number }>();
   for (const e of events) {
     if (e.type === 'coinsGained') {
@@ -133,6 +144,15 @@ export function feedbackFor(events: readonly GameEvent[]): { toasts: string[]; c
       toasts[index] = `${COIN_SOURCE[e.source]} +${amount} 爪爪币`;
     } else if (e.type === 'ticketGained') toasts.push(`获得${TIER_NAME[e.tier]}免费券 ×1`);
     else if (e.type === 'setCompleted') celebrations.push({ kind: e.kind, seriesId: e.seriesId, coins: e.coins });
+    else if (e.type === 'petLevelUp') {
+      celebrations.push({
+        kind: 'level',
+        seriesId: e.seriesId,
+        level: e.level,
+        ...(e.coins !== undefined ? { coins: e.coins } : {}),
+        ...(e.ticket !== undefined ? { ticket: e.ticket } : {}),
+      });
+    }
   }
   return { toasts, celebrations };
 }
@@ -170,7 +190,33 @@ function apply(state: SaveState, action: Action, ctx: Ctx): ActionResult {
       return actions.claimDailyAllBonus(state, ctx);
     case 'updateSettings':
       return actions.updateSettings(state, action.patch);
+    case 'adoptPet':
+      return actions.adoptPet(state, action, ctx);
+    case 'renamePet':
+      return actions.renamePet(state, action, ctx);
+    case 'patPet':
+      return actions.patPet(state, action, ctx);
+    case 'feedPet':
+      return actions.feedPet(state, action, ctx);
+    case 'playWithPet':
+      return actions.playWithPet(state, action, ctx);
+    case 'setOutfit':
+      return actions.setOutfit(state, action, ctx);
+    case 'buyItem':
+      return actions.buyItem(state, action, ctx);
   }
+}
+
+/** 同一个错误码，不同动作说人话不一样 */
+export function actionErrorText(action: Action, error: GameError, state: SaveState): string {
+  if (error === 'daily_limit' && action.type === 'patPet') return '今天已经摸过 3 次啦';
+  if (error === 'daily_limit' && action.type === 'feedPet') return '吃饱了';
+  if (error === 'daily_limit' && action.type === 'playWithPet') return '今天玩过这个了';
+  if (error === 'insufficient_coins' && action.type === 'buyItem') {
+    const price = ECONOMY.shop.price[action.itemId] ?? 0;
+    return `还差 ${Math.max(0, price * action.quantity - state.coins)} 爪爪币`;
+  }
+  return ERROR_TEXT[error];
 }
 
 /**
@@ -210,7 +256,7 @@ export class Store {
   async dispatch(action: Action): Promise<Dispatched> {
     const result = apply(this.latest, action, { now: this.deps.now(), rng: this.deps.rng });
     if (!result.ok) {
-      this.toast(ERROR_TEXT[result.error], 'error');
+      this.toast(actionErrorText(action, result.error, this.latest), 'error');
       return result;
     }
     this.latest = result.state;
@@ -255,8 +301,12 @@ export class Store {
   }
 
   /** 排一个庆祝弹窗（集齐奖励由 dispatch 自动排；开发页也直接调） */
-  celebrate(c: Omit<Celebration, 'id'>): void {
-    this.patch({ celebrations: [...this.snap.celebrations, { ...c, id: this.nextId++ }] });
+  celebrate(c: CelebrationInput): void {
+    const id = this.nextId++;
+    const next: Celebration = c.kind === 'level'
+      ? { id, kind: 'level', seriesId: c.seriesId, level: c.level, coins: c.coins, ticket: c.ticket }
+      : { id, kind: c.kind, seriesId: c.seriesId, coins: c.coins };
+    this.patch({ celebrations: [...this.snap.celebrations, next] });
   }
 
   dismissCelebration(id: number): void {

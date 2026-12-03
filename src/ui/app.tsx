@@ -3,8 +3,11 @@ import { DialogHost } from './components/DialogHost';
 import { NavBar } from './components/NavBar';
 import { Toasts } from './components/Toasts';
 import { Services, useSnapshot, type AppServices } from './hooks';
+import { AdoptScreen } from './screens/AdoptScreen';
 import { DexScreen } from './screens/DexScreen';
+import { DressScreen } from './screens/DressScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { ShopScreen } from './screens/ShopScreen';
 import { OpenScreen } from './screens/open/OpenScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StyleScreen } from './screens/StyleScreen';
@@ -24,6 +27,12 @@ function Screen({ route }: { route: Exclude<Route, { name: 'open' }> }) {
       return <WallScreen />;
     case 'home':
       return <HomeScreen />;
+    case 'dress':
+      return <DressScreen seriesId={route.seriesId} />;
+    case 'shop':
+      return <ShopScreen route={route} />;
+    case 'adopt':
+      return <AdoptScreen seriesId={route.seriesId} />;
     case 'tasks':
       return <TasksScreen />;
     case 'settings':

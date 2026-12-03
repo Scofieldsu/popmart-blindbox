@@ -87,7 +87,7 @@ describe('界面小工具', () => {
   });
 
   it('设置页的版本号和 package.json 一致', () => {
-    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version: string };
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
     expect(APP_VERSION).toBe(pkg.version);
   });
 
@@ -168,12 +168,14 @@ describe('开发页的存档', () => {
     ['corrupt', 'new', true, 'invalid'],
     ['backup', 'backup', true, 'invalid'],
     ['future', 'new', true, 'future_version'],
+    ['pets', 'main', false, null],
+    ['adopt', 'main', false, null],
   ] as const)('?save=%s 读出来是 source=%s corrupted=%s', async (save, source, corrupted, mainProblem) => {
     const loaded = await loadSave(fixtureKV(save, NOW), NOW);
     expect([loaded.source, loaded.corrupted, loaded.mainProblem]).toEqual([source, corrupted, mainProblem]);
   });
 
   it('每种存档都有用例', () => {
-    expect([...FIXTURE_SAVES]).toEqual(['new', 'mid', 'corrupt', 'backup', 'future']);
+    expect([...FIXTURE_SAVES]).toEqual(['new', 'mid', 'corrupt', 'backup', 'future', 'pets', 'adopt']);
   });
 });

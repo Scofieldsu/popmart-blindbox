@@ -4,7 +4,7 @@ import { HOUR_MS, localDateKey } from '../src/engine/time';
 import { BACKUP_KEY, MAIN_KEY, memoryKV, type KV } from '../src/save/storage';
 
 /** 开发页 ?save= 的几种存档 */
-export const FIXTURE_SAVES = ['new', 'mid', 'corrupt', 'backup', 'future'] as const;
+export const FIXTURE_SAVES = ['new', 'mid', 'corrupt', 'backup', 'future', 'pets', 'adopt'] as const;
 export type FixtureSave = (typeof FIXTURE_SAVES)[number];
 
 /** 截图用的固定时间：2026-12-01 10:00（本机时区） */
@@ -60,6 +60,31 @@ export function midGame(now: number): SaveState {
   return s;
 }
 
+/** 三只宠物、几件衣服和地板上的玩具。喵喵甜品屋已集齐但还没领养 */
+export function petsGame(now: number): SaveState {
+  const s = createNewSave(now - 6 * DAY_MS);
+  s.coins = 8600;
+  s.rewards.dailySet = ['cat-orange', 'cat-ragdoll', 'cat-office'];
+  s.pets = {
+    adopted: [
+      { seriesId: 'cat-orange', name: '橘子', affinity: 160, giftedLevel: 3, outfit: { head: null, neck: 'scarf', body: null }, worn: ['scarf'], adoptedAt: now - 5 * DAY_MS },
+      { seriesId: 'cat-ragdoll', name: '雪球', affinity: 80, giftedLevel: 2, outfit: { head: 'beret', neck: null, body: null }, worn: ['beret'], adoptedAt: now - 3 * DAY_MS },
+      { seriesId: 'cat-office', name: '奥利奥', affinity: 20, giftedLevel: 1, outfit: { head: null, neck: 'bowtie', body: null }, worn: ['bowtie'], adoptedAt: now - DAY_MS },
+    ],
+    items: ['scarf', 'beret', 'bowtie', 'yarn', 'wand', 'box', 'tower'],
+    snacks: { fish: 4, stick: 2 },
+    today: { date: localDateKey(now), perPet: { 'cat-orange': { pats: 2, snacks: 1, toys: ['yarn'] } } },
+  };
+  return s;
+}
+
+/** 甜品屋日常版已集齐，还没领养 */
+export function adoptGame(now: number): SaveState {
+  const s = createNewSave(now);
+  s.rewards.dailySet = ['cat-sweets'];
+  return s;
+}
+
 /** 开发页的存档内容：新玩家没有存档；corrupt 两份都坏；backup 主存档坏、备份是 midGame；future 是更新版本的存档 */
 export function fixtureKV(save: FixtureSave, now: number): KV & { data: Record<string, string> } {
   switch (save) {
@@ -70,9 +95,13 @@ export function fixtureKV(save: FixtureSave, now: number): KV & { data: Record<s
     case 'corrupt':
       return memoryKV({ [MAIN_KEY]: '{"version":1,"coins":', [BACKUP_KEY]: 'not json' });
     case 'backup':
-      return memoryKV({ [MAIN_KEY]: '{oops', [BACKUP_KEY]: JSON.stringify(midGame(now)) });
+      return memoryKV({ [MAIN_KEY]: '{oop', [BACKUP_KEY]: JSON.stringify(midGame(now)) });
     case 'future':
       return memoryKV({ [MAIN_KEY]: JSON.stringify({ ...midGame(now), version: 99 }) });
+    case 'pets':
+      return memoryKV({ [MAIN_KEY]: JSON.stringify(petsGame(now)) });
+    case 'adopt':
+      return memoryKV({ [MAIN_KEY]: JSON.stringify(adoptGame(now)) });
   }
 }
 

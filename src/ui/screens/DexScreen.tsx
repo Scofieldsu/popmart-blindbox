@@ -9,6 +9,7 @@ import { seriesBadge } from '../model/format';
 import { TopBar } from '../components/TopBar';
 import { useServices, useSnapshot } from '../hooks';
 import { dexBanner, dexCells, type DexBanner, type DexCell, type Progress } from '../model/dex';
+import { adoptablePets } from '../model/pets';
 import './dex.css';
 
 function ProgressRow({ label, p, alt = false }: { label: string; p: Progress; alt?: boolean }) {
@@ -82,6 +83,7 @@ export function DexScreen() {
   const { store } = useServices();
   const { game, seriesId } = useSnapshot();
   const series = getSeries(seriesId)!;
+  const waiting = adoptablePets(game).find(p => p.seriesId === series.id);
   return (
     <section class="mz-screen" data-screen="dex">
       <TopBar title="图鉴" sub={<AnimalSwitch />} />
@@ -90,6 +92,11 @@ export function DexScreen() {
       </div>
       <div class="mz-scroll">
         <Banner b={dexBanner(game, series)} />
+        {waiting && (
+          <button class="mz-btn pri" data-testid="dex-adopt" onClick={() => store.go({ name: 'adopt', seriesId: waiting.seriesId })}>
+            可领养 {waiting.defaultName}
+          </button>
+        )}
         <div class="mz-dex-grid">
           {dexCells(game, series).map(c => (
             <Cell key={c.style.id} c={c} series={series} onOpen={() => store.go({ name: 'style', styleId: c.style.id, back: 'dex' })} />

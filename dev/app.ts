@@ -21,7 +21,8 @@ declare global {
  * 开发版 App（npm run dev 后打开 /dev/app.html）：用设计稿照片，参数换存档和环境。
  * ?save=new|mid|corrupt|backup|future（默认 mid）  ?kv=memory|local|failing（默认 memory；local 是真的 localStorage，忽略 save）
  * ?now=fixed（时间固定在 2026-12-01 10:00）  ?seed=数字（固定随机数）  ?gl=0（开盒舞台用 2D）  ?webview=old（假装 WebView 太旧）
- * ?route=dex|wall|home|tasks|settings|style:<款式 id>  ?celebrate=daily:<系列 id>|full:<系列 id>
+ * ?route=dex|wall|home|tasks|settings|style:<款式 id>|dress:<系列 id>|shop:wear|shop:toy|shop:snack|adopt:<系列 id>
+ * ?celebrate=daily:<系列 id>|full:<系列 id>
  */
 const q = new URLSearchParams(location.search);
 setAssetResolver(devResolve);
@@ -51,6 +52,12 @@ function parseRoute(value: string | null): Route | null {
   if (!value) return null;
   if (value === 'settings') return { name: 'settings', back: { name: 'open' } };
   if (value.startsWith('style:')) return { name: 'style', styleId: value.slice('style:'.length), back: 'dex' };
+  if (value.startsWith('dress:')) return { name: 'dress', seriesId: value.slice('dress:'.length) };
+  if (value.startsWith('shop:')) {
+    const tab = value.slice('shop:'.length);
+    return { name: 'shop', tab: tab === 'toy' || tab === 'snack' ? tab : 'wear', seriesId: null, focus: null };
+  }
+  if (value.startsWith('adopt:')) return { name: 'adopt', seriesId: value.slice('adopt:'.length) };
   return ['open', 'dex', 'wall', 'home', 'tasks'].includes(value) ? { name: value as Tab } : null;
 }
 

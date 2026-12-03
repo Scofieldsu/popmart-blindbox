@@ -71,10 +71,10 @@ test('设置页截图', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('家：占位页，列出日常版进度前三的系列，点一行去图鉴并选中那个系列', async ({ page }) => {
+test('家：还没宠物时列出日常版进度前三的系列，点一行去图鉴并选中那个系列', async ({ page }) => {
   const errors = watchErrors(page);
   await openApp(page, 'save=mid&route=home');
-  await expect(page.getByText('宠物之家即将开放')).toBeVisible();
+  await expect(page.getByText('集齐任意系列 9 款日常版，就能领养一只宠物')).toBeVisible();
   await expect(page.locator('.mz-progress-row')).toHaveText(['橘猫7/9', '布偶猫1/9', '英短蓝猫0/9']);
   await expect(page).toHaveScreenshot('app-home.png');
   await page.locator('.mz-progress-row').nth(1).click();

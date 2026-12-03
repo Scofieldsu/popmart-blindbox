@@ -1,0 +1,243 @@
+.mz-shop-link {
+  border: 0;
+  background: none;
+  color: var(--mz-accent-dark);
+  font-weight: 800;
+  font-size: 15px;
+}
+.mz-iconbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.mz-home {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.mz-home-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.mz-home-stage .mzp-room {
+  width: 100%;
+  height: 100%;
+}
+.mz-toy, .mz-pet-hit {
+  position: absolute;
+  transform: translate(-50%, -100%);
+}
+.mz-toy {
+  width: 54px;
+  pointer-events: none;
+}
+.mz-pet-hit {
+  width: 128px;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.mz-pet-hit.newest {
+  filter: drop-shadow(0 0 8px #f08a38);
+}
+.mz-laser {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #e23b3b;
+  box-shadow: 0 0 8px #e23b3b;
+}
+.mz-adopt-banner, .mz-home-card {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  z-index: 2;
+}
+.mz-adopt-banner {
+  top: 8px;
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #b4532a;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(80, 40, 10, 0.12);
+}
+.mz-home-card {
+  bottom: 16px;
+}
+.mz-pet-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  background: rgba(255, 252, 248, 0.96);
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(80, 40, 10, 0.18);
+}
+.mz-pet-panel header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.mz-pet-panel header button {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 800;
+  padding: 0;
+}
+.mz-lv {
+  background: #f29340;
+  color: #fff;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mz-pet-panel .track {
+  height: 8px;
+  border-radius: 99px;
+  background: #f1e3d3;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.mz-pet-panel .track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff9aa8, #f2668b);
+}
+.mz-counts {
+  display: flex;
+  gap: 10px;
+  color: var(--mz-muted);
+  font-size: 13px;
+}
+.mz-float {
+  position: absolute;
+  right: 12px;
+  top: -8px;
+  color: #e2557a;
+  font-weight: 800;
+}
+.mz-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mz-mini button {
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.mz-rename {
+  display: flex;
+  gap: 8px;
+}
+.mz-rename input {
+  flex: 1;
+  border-radius: 10px;
+  border: 1px solid var(--mz-line);
+  padding: 6px 8px;
+  font: inherit;
+}
+.mz-page {
+  flex: 1;
+  overflow: auto;
+  padding: 0 16px 20px;
+}
+.mz-preview {
+  width: 180px;
+  margin: 0 auto;
+}
+.mz-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mz-item {
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+  padding: 8px;
+  text-align: left;
+}
+.mz-item.on {
+  box-shadow: inset 0 0 0 2px var(--mz-accent);
+}
+.mz-item .mzp-icon {
+  width: 64px;
+  height: 64px;
+}
+.mz-item b { display: block; }
+.mz-item small { color: var(--mz-muted); }
+.mz-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 8px;
+}
+.mz-tabs button {
+  border: 0;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  box-shadow: inset 0 0 0 1px var(--mz-line);
+}
+.mz-tabs button.on {
+  background: var(--mz-accent);
+  color: #fff;
+}
+.mz-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.mz-qty input {
+  width: 72px;
+  font: inherit;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--mz-line);
+}
+.mz-adopt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+  gap: 12px;
+}
+.mz-adopt .mzp-pet {
+  width: 220px;
+}
+.mz-gift {
+  font-size: 64px;
+  line-height: 1;
+}
+.mz-adopt input {
+  width: 100%;
+  max-width: 280px;
+  font: inherit;
+  font-size: 18px;
+  text-align: center;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--mz-line);
+}
+/* 全局 .mz-btn { flex: 1 } 在竖排 .mz-adopt 里会把按钮拉成一整条；这里关掉 */
+.mz-adopt .mz-btn {
+  flex: none;
+  width: 100%;
+  max-width: 280px;
+}
