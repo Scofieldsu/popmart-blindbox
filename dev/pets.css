@@ -1,0 +1,22 @@
+html, body { margin: 0; background: #fff8f0; }
+body { font-family: system-ui, "Microsoft YaHei", sans-serif; color: #3d2b1f; }
+#shot { padding: 12px; }
+#shot h2 { margin: 8px 0; font-size: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.cell { width: 120px; text-align: center; font-size: 12px; }
+.cell.big { width: 220px; }
+.cell svg { width: 100%; height: auto; }
+.room {
+  position: relative;
+  width: 390px;
+  height: 640px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.room .mzp-room { width: 100%; height: 100%; }
+.room .actor, .room .toy {
+  position: absolute;
+  width: 120px;
+  transform: translate(-50%, -100%);
+}
+.room .toy { width: 52px; pointer-events: none; }

@@ -13,12 +13,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
     ...(devPages && {
       outDir: 'dist-dev',
-      rollupOptions: { input: ['index.html', 'dev/gallery.html', 'dev/opening.html', 'dev/app.html', 'dev/wall.html'] },
+      rollupOptions: { input: ['index.html', 'dev/gallery.html', 'dev/opening.html', 'dev/app.html', 'dev/wall.html', 'dev/pets.html'] },
     }),
   },
   optimizeDeps: {
     // 开发页也是入口：启动时一起扫描它们的依赖，免得第一次打开时依赖重新预构建、页面整体刷新
-    entries: ['index.html', 'dev/gallery.html', 'dev/opening.html', 'dev/app.html', 'dev/wall.html'],
+    entries: ['index.html', 'dev/gallery.html', 'dev/opening.html', 'dev/app.html', 'dev/wall.html', 'dev/pets.html'],
   },
   test: {
     include: ['tests/**/*.test.ts'],

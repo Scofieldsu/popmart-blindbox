@@ -2,17 +2,17 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片和 Q 版漫画卡片，把喜欢的卡摆上展示墙产出爪爪币；集齐一个系列就能领养一只 Q 版宠物，在家里养。
 
-> **开发中。** 第 1～5 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙）已完成，可以在电脑浏览器里玩（见「试玩」）；宠物之家还是占位页（第 6 阶段）。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1～6 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙、宠物之家）已完成，可以在电脑浏览器里玩（见「试玩」）。Q 版系列的插画和第 7 阶段的正式照片还没有，缺图时显示系列色占位。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
 
 ## 试玩
 
-第 5 阶段的成果：展示墙换成 three.js 的 3D 墙面（暖色条纹墙纸、木质挂镜线、相框和每格上方的小射灯）。气泡、空格、锁和价格仍是叠在画面上的按钮。没有 WebGL 或显卡上下文丢了就退回原来的平面网格。开盒、图鉴、款式详情、任务、设置都接上了游戏逻辑和存档，底部导航五个入口（开盒、图鉴、展示墙、家、任务），设置在每页右上角的齿轮里。运行 `npm run dev` 后打开 http://localhost:5173/dev/app.html ，用的是设计稿里的照片和一份玩了一阵的存档（1 万多爪爪币、展示墙上 6 张卡）；存档只在内存里，刷新就回到开头。展示墙单独的近景在 http://localhost:5173/dev/wall.html 。
+第 6 阶段的成果：家不再是占位页。集齐一个系列的 9 款日常版就能领养对应的 Q 版宠物，在房间里摸摸、喂零食、玩玩具、换装；商店卖衣服、玩具和零食。宠物是 SVG，不使用 three.js，入口包里仍然没有 three。展示墙仍是 three.js 的 3D 墙面。运行 `npm run dev` 后打开 http://localhost:5173/dev/app.html ，用的是设计稿里的照片和一份玩了一阵的存档（1 万多爪爪币、展示墙上 6 张卡）；`?save=pets` 是三只宠物和几件玩具，`?save=adopt` 是可以领养团子的存档。存档只在内存里，刷新就回到开头。宠物画廊在 http://localhost:5173/dev/pets.html ，展示墙近景在 http://localhost:5173/dev/wall.html 。
 
 地址后面可以加参数换存档和环境（多个参数用 `&` 连起来）：
 
 - `?save=new` 新玩家（第一次打开），`?save=corrupt` 主存档和备份都坏了、`?save=backup` 主存档坏了但备份完好、`?save=future` 存档来自更新的版本
 - `?kv=local` 用浏览器真正的 localStorage 存档，刷新后还在（这时忽略 `save`）
-- `?route=dex`、`wall`、`tasks`、`settings`、`style:cat-orange-01` 直接打开某一页
+- `?route=dex`、`wall`、`home`、`tasks`、`settings`、`style:cat-orange-01`、`dress:cat-orange`、`shop:wear`（或 `shop:toy`、`shop:snack`）、`adopt:cat-sweets` 直接打开某一页
 - `?gl=0` 开盒舞台用 2D 版本、展示墙用平面网格，`?seed=1` 固定开盒结果，`?now=fixed` 把时间固定在 2026-12-01 10:00
 
 `npm run dev` 后直接打开 http://localhost:5173/ 是正式入口：存档在 localStorage 里，但正式的猫咪照片第 7 阶段才有，卡面先显示系列色占位。
@@ -88,7 +88,7 @@
 | 3 | 3D 开盒：三档盒子的 three.js 场景（光柱、粒子、卡片翻面），不支持 WebGL 或上下文丢失时降级为 2D，开盒实验室；新增 173 个单测（现共 446 个）、43 张开盒截图比对 + 3 项检查 | 已完成 |
 | 4 | 界面：Preact 外壳和五个入口，开盒（结果页、跳过、震动）、图鉴、款式详情、展示墙（先用 CSS 网格）、任务、设置、集齐庆祝弹窗，接上存档，浏览器里可玩；家是占位页；新增 135 个单测（现共 581 个）、18 张页面和卡面截图比对 + 40 项检查 | 已完成 |
 | 5 | 3D 展示墙：暖色条纹墙纸、木质挂镜线、三列相框和小射灯；多于一屏时上下滑动；气泡和按钮仍是 DOM。没有 WebGL 或上下文丢失时退回 CSS 网格。展示墙进页面才建、离开就释放。新增 18 个单测（现共 603 个）；重拍展示墙页，另加新玩家、平面网格降级和 3 张实验室图，截图测试现共 133 个 | 已完成 |
-| 6 | 宠物之家：Q 版系列数据、领养和亲密度、宠物商店、矢量 Q 版宠物、家和换装页面 | 未开始 |
+| 6 | 宠物之家：3 套 Q 版系列数据（图片先用系列色占位）、存档第 2 版、领养和亲密度、商店、SVG 宠物和家 / 换装 / 领养页面；新增 55 个单测（现共 658 个）、15 个页面和画廊截图（截图测试现共 148 个） | 已完成 |
 | 7 | 内容生产：全部款式图（含 Q 版插画）、毛发图和花纹特写、字体子集 | 未开始 |
 | 8 | Android 打包：Capacitor 生成 APK | 未开始 |
 
@@ -108,7 +108,7 @@
 npm install
 npm test                    # 单元测试
 npm run typecheck           # 类型检查
-npm run dev                 # 浏览器预览；开发版 App 在 /dev/app.html，卡面画廊在 /dev/gallery.html，开盒实验室在 /dev/opening.html，展示墙实验室在 /dev/wall.html
+npm run dev                 # 浏览器预览；开发版 App 在 /dev/app.html，卡面画廊在 /dev/gallery.html，开盒实验室在 /dev/opening.html，展示墙实验室在 /dev/wall.html，宠物画廊在 /dev/pets.html
 npm run test:visual         # 卡面、开盒和页面截图测试（需要本机装有 Chrome）
 npm run test:visual:update  # 有意改了卡面、开盒或页面后重拍基准图
 npm run test:visual:preview # 同一套截图测试跑在生产包上：连开发页一起打包到 dist-dev/，再用 vite preview 起服务
@@ -149,14 +149,15 @@ taskkill /PID $server.Id /T /F
 ```
 src/
   cards/        卡面渲染：Canvas 画家、效果层、卡片组件
-  content/      动物、系列、款式数据（第一季 4 个猫系列）
+  content/      动物、系列、款式、宠物和商店商品（第一季 7 个猫系列）
   config/       economy.ts：价格、概率、产量、奖励等全部数值
-  engine/       纯逻辑：抽卡、图鉴、展示墙、每日、玩家动作
+  engine/       纯逻辑：抽卡、图鉴、展示墙、每日、宠物、商店、玩家动作
+  pets/         矢量 Q 版宠物：动作模板、品种、衣服、房间和行为
   save/         存档校验、版本迁移、主存档 + 备份 + 恢复位读写
   three/        3D 场景：opening/ 是开盒舞台，wall/ 是展示墙；不支持 WebGL 时分别降级为 2D 翻卡和 CSS 网格
   ui/           界面：store（状态和存档队列）、model（页面数据的纯函数）、components、screens
   native/       震动、存储、前后台切换的封装（第 8 阶段换成 Capacitor 插件）
-dev/            开发版 App、开发画廊、开盒实验室和展示墙实验室（npm run dev 下使用；只有 test:visual:preview 会把它们打包到 dist-dev/）
+dev/            开发版 App、开发画廊、开盒实验室、展示墙实验室和宠物画廊（npm run dev 下使用；只有 test:visual:preview 会把它们打包到 dist-dev/）
 tests/          Vitest 单测
   visual/       Playwright 卡面、开盒和页面截图测试和基准图
 docs/
