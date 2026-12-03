@@ -1,0 +1,62 @@
+/* 宠物是 SVG。动画只在没开「减少动态效果」时跑，关掉之后停在当前这一帧，仍然能点 */
+.mzp-pet {
+  display: block;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mzp-pet {
+    animation: mzp-fade 150ms linear;
+  }
+  .mzp-breathe {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mzp-breathe 2.8s ease-in-out infinite;
+  }
+  .mzp-wag {
+    transform-origin: 0 0;
+    animation: mzp-wag 1.5s ease-in-out infinite;
+  }
+  .mzp-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mzp-blink 4.6s infinite;
+  }
+  .mzp-ear {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: mzp-ear 5.2s ease-in-out infinite;
+  }
+  .mzp-hop {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: mzp-hop 0.8s ease-in-out infinite;
+  }
+}
+
+@keyframes mzp-fade {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+@keyframes mzp-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025, 0.975); }
+}
+@keyframes mzp-wag {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(12deg); }
+}
+@keyframes mzp-blink {
+  0%, 42%, 48%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.12); }
+}
+@keyframes mzp-ear {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-8deg); }
+  82% { transform: rotate(6deg); }
+  88% { transform: rotate(0deg); }
+}
+@keyframes mzp-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
