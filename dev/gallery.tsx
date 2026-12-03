@@ -1,12 +1,10 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { setAssetResolver } from '../src/cards/assets';
 import { CardView } from '../src/cards/CardView';
 import { backFace, type CardFace } from '../src/cards/face';
 import { EDITION_NAME, RARITY_BADGE, VARIANT_NAME } from '../src/cards/text';
 import { SERIES } from '../src/content';
 import { EDITIONS, VARIANTS, type Variant } from '../src/content/types';
-import { devResolve } from './devAssets';
 import './gallery.css';
 import { BROKEN_FACE, README_SHOTS, SHOT_POINT, SHOTS, VARIANT_SHOTS } from './shots';
 
@@ -18,7 +16,6 @@ declare global {
   }
 }
 
-setAssetResolver(devResolve);
 window.__SHOT_IDS__ = SHOTS.map(s => s.id);
 window.__VARIANT_SHOT_IDS__ = VARIANT_SHOTS.map(v => v.id);
 
@@ -87,7 +84,7 @@ function Gallery() {
           <input type="checkbox" checked={idle} onChange={e => setIdle(e.currentTarget.checked)} />
           自动摆动
         </label>
-        <span class="gl-hint">鼠标移到卡上会倾斜，点一下翻到卡背。照片暂用设计稿里 AI 生成的图，没有照片的款式显示系列色占位。</span>
+        <span class="gl-hint">鼠标移到卡上会倾斜，点一下翻到卡背。已有的 12 张是正式 WebP，没有照片的款式显示系列色占位。</span>
       </header>
       {VARIANTS.map(v => (
         <section key={v}>

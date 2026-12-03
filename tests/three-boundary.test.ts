@@ -135,7 +135,7 @@ describe('3D 模块边界', () => {
       `import { render } from 'preact';`,
       `import { useState } from 'preact/hooks';`,
       `import { App } from '../../ui/app';`,
-      `import { devResolve } from '../../../dev/devAssets';`,
+      `import { FIXTURE_SAVES } from '../../../dev/fixtures';`,
       `import { Pass } from 'postprocessing';`,
     ]) expect(check(bad), bad).toBe(false);
     for (const s of [`import('three')`, `await import ( "./x" )`, `require('three')`, `import.meta.glob('../../save/*', { eager: true })`]) expect(DYNAMIC.test(s), s).toBe(true);

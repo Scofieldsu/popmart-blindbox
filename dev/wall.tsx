@@ -1,11 +1,9 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { setAssetResolver } from '../src/cards/assets';
 import { cardFace } from '../src/cards/face';
 import { getCardFace, retainCardFace } from '../src/cards/render';
 import type { Variant } from '../src/content/types';
 import { createWallScene, type WallLayoutSnapshot, type WallScene, type WallSlotDesc, type WallSlotKind } from '../src/three/wall';
-import { devResolve } from './devAssets';
 import './wall.css';
 
 declare global {
@@ -14,8 +12,6 @@ declare global {
     __wallLab?: { scene: WallScene };
   }
 }
-
-setAssetResolver(devResolve);
 
 /** 截图用的查询串。和 tests/visual/wall-lab.spec.ts 对得上 */
 export const WALL_SHOTS = ['shot=scrolled', 'shot=empty', 'shot=closeup'] as const;

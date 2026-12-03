@@ -82,6 +82,8 @@ interface CardInstance { id: string; styleId: string; variant: Variant; serial?:
 
 款式照片 3:4，导出 WebP 768×1024、质量 80；毛发特写 1:1，WebP 768×768。存放在 `public/assets/content/<animal>/<series>/`。
 
+实现（第 7a 阶段）：源图在 `content-src/<animal>/<series>/<slot>.jpg`。已有的 12 张从设计稿按字节复制，新图用 `npm run content:import` 收成 JPEG 质量 0.92、长边不超过 1536。`npm run content:build` 用本机 Chrome 居中裁切并导出 WebP，不新增 npm 依赖。还没画的路径列在 `content-src/pending.json`；清单清空即 70 张齐。`public/assets`（图片加字体）上限 24 MB，给 APK 60 MB 的目标留余量。
+
 ## 4. 卡片版本与卡面设计
 
 卡片比例 5:7。所有卡面以已确认原型为准（`cards-v3.html` 的日常版三档卡框、`editions-v1.html` 的闪耀版和珍藏版）。
@@ -130,6 +132,8 @@ interface CardInstance { id: string; styleId: string; variant: Variant; serial?:
 ### 4.6 字体
 
 界面无衬线字体使用 Android 系统自带中文字体（不打包）。楷体类文字（拍立得名字、珍藏版名字）打包霞鹜文楷（LXGW WenKai，OFL）；签名打包马善政毛笔体（Ma Shan Zheng，OFL）。两种字体都由构建脚本按内容数据和界面文案用到的字符做子集化。
+
+实现（第 7a 阶段）：霞鹜文楷没有 Bold。拍立得名字和珍藏版台词是字重 400，用 Regular；珍藏版名字和缺图占位是字重 700，用 Medium，登记成字重 700，不用合成粗体。马善政只有一个字重，同一份 woff2 同时登记为 400 和 700，避免签名被合成加粗。字符表提交在 `public/assets/fonts/charset.txt`（可打印 ASCII、省略号，以及款式名、台词、签名）。`waitForCardFonts` 最多等 4 秒，到点就用字体栈里的后备字体继续画。完整 TTF 不进仓库，脚本校验固定的 SHA256。fontTools 用 pip 装在本机，不写进 package.json。
 
 ## 5. 开盒
 

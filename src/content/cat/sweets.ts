@@ -1,6 +1,6 @@
 import { defineSeries } from '../define';
 
-/** 喵喵甜品屋：日系软萌厚涂。图片第 7 阶段才有，缺图时走系列色占位 */
+/** 喵喵甜品屋：日系软萌厚涂。插画还在待生成清单里，缺图时走系列色占位 */
 export const SWEETS = defineSeries(
   { id: 'cat-sweets', animalId: 'cat', name: '喵喵甜品屋', color: '#93C47D', colorDark: '#5E8F4A', tape: ['#D3E8C8', '#E8F3E2'], art: 'chibi', dir: 'assets/content/cat/sweets' },
   [

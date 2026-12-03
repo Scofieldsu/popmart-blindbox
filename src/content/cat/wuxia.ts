@@ -1,6 +1,6 @@
 import { defineSeries } from '../define';
 
-/** 喵侠传：国风水墨 Q 版。图片第 7 阶段才有，缺图时走系列色占位 */
+/** 喵侠传：国风水墨 Q 版。插画还在待生成清单里，缺图时走系列色占位 */
 export const WUXIA = defineSeries(
   { id: 'cat-wuxia', animalId: 'cat', name: '喵侠传', color: '#C8553D', colorDark: '#8F3424', tape: ['#EFC4BA', '#F7E1DC'], art: 'chibi', dir: 'assets/content/cat/wuxia' },
   [

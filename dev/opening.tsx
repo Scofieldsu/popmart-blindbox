@@ -1,13 +1,11 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { setAssetResolver } from '../src/cards/assets';
 import { backFace } from '../src/cards/face';
 import { waitForCardFonts } from '../src/cards/fonts';
 import { getCardFace, type FaceArt } from '../src/cards/render';
 import { SERIES } from '../src/content';
 import { BOX_TIERS, type BoxTier, type Rarity, type Series } from '../src/content/types';
 import { createOpeningStage, type OpeningRun, type OpeningSeries, type OpeningStage } from '../src/three/opening';
-import { devResolve } from './devAssets';
 import './opening.css';
 import { LAB_RARITIES, OPENING_SHOTS, labFace, labTitle, parseShot, type ShotSpec } from './openingShots';
 
@@ -20,7 +18,6 @@ declare global {
   }
 }
 
-setAssetResolver(devResolve);
 window.__OPENING_SHOTS__ = OPENING_SHOTS.map(s => s.query);
 
 const TIER_NAME: Record<BoxTier, string> = { basic: '普通盒', premium: '精品盒', deluxe: '豪华盒' };

@@ -25,7 +25,7 @@ export async function savedGame(page: Page): Promise<SaveState | null> {
   });
 }
 
-/** 收集页面报错；缺图的 404 不算（第 7 阶段之前大部分照片都没有），allow 里是这个用例预期会有的报错 */
+/** 收集页面报错；还没画的内容图 404 不算，allow 里是这个用例预期会有的报错 */
 export function watchErrors(page: Page, allow: readonly RegExp[] = []): string[] {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));

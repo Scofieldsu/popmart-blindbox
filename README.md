@@ -2,7 +2,7 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片和 Q 版漫画卡片，把喜欢的卡摆上展示墙产出爪爪币；集齐一个系列就能领养一只 Q 版宠物，在家里养。
 
-> **开发中。** 第 1～6 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙、宠物之家）已完成，可以在电脑浏览器里玩（见「试玩」）。Q 版系列的插画和第 7 阶段的正式照片还没有，缺图时显示系列色占位。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1～6 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙、宠物之家）已完成，可以在电脑浏览器里玩（见「试玩」）。第 7a 阶段接上了已有的 12 张正式 WebP 和字体子集；其余 58 张款式图、毛发图和花纹特写还在 `content-src/pending.json` 里，缺图时显示系列色占位。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
 
 ## 试玩
 
@@ -15,11 +15,11 @@
 - `?route=dex`、`wall`、`home`、`tasks`、`settings`、`style:cat-orange-01`、`dress:cat-orange`、`shop:wear`（或 `shop:toy`、`shop:snack`）、`adopt:cat-sweets` 直接打开某一页
 - `?gl=0` 开盒舞台用 2D 版本、展示墙用平面网格，`?seed=1` 固定开盒结果，`?now=fixed` 把时间固定在 2026-12-01 10:00
 
-`npm run dev` 后直接打开 http://localhost:5173/ 是正式入口：存档在 localStorage 里，但正式的猫咪照片第 7 阶段才有，卡面先显示系列色占位。
+`npm run dev` 后直接打开 http://localhost:5173/ 是正式入口：存档在 localStorage 里。已有照片的款（橘猫全套、布偶 01、英短 01、橘猫毛发）显示正式 WebP，其余款显示系列色占位。
 
 ## 卡面画廊（程序实际渲染，桌面 Chrome 里的开发画廊）
 
-第 2 阶段的成果：卡面用 Canvas 画成静态图，再在上面叠反光、镭射、折射纹、金箔流光和毛发视差几层动态效果，跟着鼠标、陀螺仪或自动摆动倾斜。照片暂时用设计稿里的 AI 图；暹罗猫系列还没有照片，显示系列色占位。
+第 2 阶段的成果：卡面用 Canvas 画成静态图，再在上面叠反光、镭射、折射纹、金箔流光和毛发视差几层动态效果，跟着鼠标、陀螺仪或自动摆动倾斜。楷体用霞鹜文楷子集，签名用马善政毛笔子集。已有的 12 张是正式 WebP；暹罗猫和三套 Q 版还没有图，显示系列色占位。
 
 ![卡面画廊](docs/images/gallery.jpg)
 
@@ -89,7 +89,7 @@
 | 4 | 界面：Preact 外壳和五个入口，开盒（结果页、跳过、震动）、图鉴、款式详情、展示墙（先用 CSS 网格）、任务、设置、集齐庆祝弹窗，接上存档，浏览器里可玩；家是占位页；新增 135 个单测（现共 581 个）、18 张页面和卡面截图比对 + 40 项检查 | 已完成 |
 | 5 | 3D 展示墙：暖色条纹墙纸、木质挂镜线、三列相框和小射灯；多于一屏时上下滑动；气泡和按钮仍是 DOM。没有 WebGL 或上下文丢失时退回 CSS 网格。展示墙进页面才建、离开就释放。新增 18 个单测（现共 603 个）；重拍展示墙页，另加新玩家、平面网格降级和 3 张实验室图，截图测试现共 133 个 | 已完成 |
 | 6 | 宠物之家：3 套 Q 版系列数据（图片先用系列色占位）、存档第 2 版、领养和亲密度、商店、SVG 宠物和家 / 换装 / 领养页面；新增 55 个单测（现共 658 个）、15 个页面和画廊截图（截图测试现共 148 个） | 已完成 |
-| 7 | 内容生产：全部款式图（含 Q 版插画）、毛发图和花纹特写、字体子集 | 未开始 |
+| 7 | 内容生产：图片管线、已有 12 张正式 WebP、霞鹜文楷和马善政子集。其余 58 张还在待生成清单里 | 进行中 |
 | 8 | Android 打包：Capacitor 生成 APK | 未开始 |
 
 ## 技术栈
@@ -113,6 +113,9 @@ npm run test:visual         # 卡面、开盒和页面截图测试（需要本�
 npm run test:visual:update  # 有意改了卡面、开盒或页面后重拍基准图
 npm run test:visual:preview # 同一套截图测试跑在生产包上：连开发页一起打包到 dist-dev/，再用 vite preview 起服务
 npm run build               # 类型检查 + 构建到 dist/，最后检查 three 不在入口包里
+npm run content:build       # 把 content-src 里的源图做成 public/assets 下的 WebP
+npm run content:import -- --file <图片> --series <系列 id> --slot <01–08|sp|fur>
+npm run fonts:subset        # 按卡面用字重新子集化字体（需要本机 fontTools，不进 package.json）
 ```
 
 `test:visual:update` 只重拍超过容差的图；改了样式想让基准图完全跟上时用 `npx playwright test --update-snapshots=all`，看过新图再提交。
@@ -144,6 +147,24 @@ npx playwright screenshot --channel chrome --viewport-size "1040, 430" --wait-fo
 taskkill /PID $server.Id /T /F
 ```
 
+## 内容图和字体
+
+源图在 `content-src/<动物>/<系列>/<槽位>.jpg`，槽位是 `01`–`08`、`sp`、`fur`。导出在 `public/assets/content/.../*.webp`：款式图 768×1024，毛发和花纹 768×768，质量 0.8。换一张图：
+
+```powershell
+npm run content:import -- --file C:\path\to\new.png --series cat-ragdoll --slot 02
+```
+
+这会把图收成 JPEG（质量 0.92，长边不超过 1536）写进源图目录，重做这一张 WebP，并把它从 `content-src/pending.json` 里去掉。已经在仓库里的 12 张是从设计稿按字节复制的，不要再用 import 压一遍。全部重做用 `npm run content:build`。
+
+字体子集在 `public/assets/fonts/`。改了款式名、台词或签名之后跑 `npm run fonts:subset`。它会下载霞鹜文楷 v1.530 和马善政（校验 SHA256，缓存在不提交的 `.font-cache/`），按 `charset` 脚本算出的字符子集化。第一次在这台机器上需要：
+
+```powershell
+python -m pip install --user fonttools brotli
+```
+
+`tests/font-charset.test.ts` 会在内容里出现子集没有的字时失败。`tests/content-assets.test.ts` 会在缺图没写入待生成清单、或者清单里的图已经有了文件时失败。清单变成 `[]` 就表示 70 张齐了。
+
 ## 目录结构
 
 ```
@@ -158,6 +179,9 @@ src/
   ui/           界面：store（状态和存档队列）、model（页面数据的纯函数）、components、screens
   native/       震动、存储、前后台切换的封装（第 8 阶段换成 Capacitor 插件）
 dev/            开发版 App、开发画廊、开盒实验室、展示墙实验室和宠物画廊（npm run dev 下使用；只有 test:visual:preview 会把它们打包到 dist-dev/）
+content-src/    内容图源文件（JPEG）和待生成清单 pending.json
+public/assets/  导出的 WebP 和字体子集
+scripts/        内容图转 WebP、字体子集化、生产包检查
 tests/          Vitest 单测
   visual/       Playwright 卡面、开盒和页面截图测试和基准图
 docs/

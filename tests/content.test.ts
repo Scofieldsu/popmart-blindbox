@@ -70,7 +70,7 @@ describe('内容数据', () => {
     expect(getStyle('cat-orange-99')).toBeUndefined();
   });
 
-  it('Q 版系列缺图时路径仍按目录规则生成（第 7 阶段才放图）', () => {
+  it('Q 版系列的图片路径按目录规则生成（还没画的记在 content-src/pending.json）', () => {
     expect(getStyle('cat-sweets-01')!.style.image).toBe('assets/content/cat/sweets/01.webp');
     expect(getSeries('cat-wuxia')!.furImage).toBe('assets/content/cat/wuxia/fur.webp');
     expect(getSeries('cat-office')!.art).toBe('chibi');

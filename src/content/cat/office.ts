@@ -1,6 +1,6 @@
 import { defineSeries } from '../define';
 
-/** 喵喵上班族：美式粗描边卡通。图片第 7 阶段才有，缺图时走系列色占位 */
+/** 喵喵上班族：美式粗描边卡通。插画还在待生成清单里，缺图时走系列色占位 */
 export const OFFICE = defineSeries(
   { id: 'cat-office', animalId: 'cat', name: '喵喵上班族', color: '#8E6CC8', colorDark: '#5F4396', tape: ['#D6C8EE', '#EBE3F7'], art: 'chibi', dir: 'assets/content/cat/office' },
   [

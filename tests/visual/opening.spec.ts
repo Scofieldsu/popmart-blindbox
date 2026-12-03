@@ -13,7 +13,7 @@ const SHOTS = [
 /** 小视口（竖屏手机比例）：43 张基准图加起来不大 */
 test.use({ viewport: { width: 270, height: 400 } });
 
-/** 收集报错；只有缺图（assets/content 下的照片 404）是正常路径 */
+/** 收集报错；只有还没画的内容图（assets/content 下的 404）是正常路径 */
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));

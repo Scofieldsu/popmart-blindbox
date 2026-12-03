@@ -1,11 +1,9 @@
-import { setAssetResolver } from '../src/cards/assets';
 import { cryptoRng, mulberry32 } from '../src/engine/rng';
 import { webHaptics, type HapticKind, type Haptics } from '../src/native/haptics';
 import { localStorageKV, type KV } from '../src/save/storage';
 import { startApp, type AppHandle } from '../src/ui/boot';
 import type { Celebration, Route, Tab } from '../src/ui/store';
 import { browserProbe } from '../src/ui/webview';
-import { devResolve } from './devAssets';
 import { failingKV, FIXTURE_SAVES, fixtureKV, fixtureNow, type FixtureSave } from './fixtures';
 
 declare global {
@@ -18,14 +16,13 @@ declare global {
 }
 
 /**
- * 开发版 App（npm run dev 后打开 /dev/app.html）：用设计稿照片，参数换存档和环境。
+ * 开发版 App（npm run dev 后打开 /dev/app.html）：照片用 public/assets 里的正式图，还没有的款显示系列色占位。参数换存档和环境。
  * ?save=new|mid|corrupt|backup|future（默认 mid）  ?kv=memory|local|failing（默认 memory；local 是真的 localStorage，忽略 save）
  * ?now=fixed（时间固定在 2026-12-01 10:00）  ?seed=数字（固定随机数）  ?gl=0（开盒舞台用 2D）  ?webview=old（假装 WebView 太旧）
  * ?route=dex|wall|home|tasks|settings|style:<款式 id>|dress:<系列 id>|shop:wear|shop:toy|shop:snack|adopt:<系列 id>
  * ?celebrate=daily:<系列 id>|full:<系列 id>
  */
 const q = new URLSearchParams(location.search);
-setAssetResolver(devResolve);
 
 const fixed = q.get('now') === 'fixed';
 const start = fixtureNow();
