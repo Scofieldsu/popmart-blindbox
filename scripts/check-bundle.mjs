@@ -2,8 +2,11 @@
 import { readFileSync } from 'node:fs';
 
 const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'));
-/** three 打包后一定留着的字符串（WebGLRenderer 的报错前缀） */
-const THREE_MARK = 'THREE.WebGLRenderer';
+/**
+ * three 打包后一定留着的字符串：three 挂在 window 上的 __THREE__ 版本戳，和 WebGLRenderer 的报错前缀。
+ * 多放几个标记，入口里混进任何形式的 three 代码（哪怕没带 WebGLRenderer）都能查出来
+ */
+const THREE_MARKS = ['__THREE__', 'THREE.WebGLRenderer'];
 
 const entry = Object.values(manifest).find(c => c.isEntry && c.src === 'index.html');
 if (!entry) throw new Error('manifest 里没有 index.html 入口');
@@ -17,8 +20,14 @@ const visit = key => {
 };
 visit(Object.keys(manifest).find(k => manifest[k] === entry));
 
-const has = file => readFileSync(`dist/${file}`, 'utf8').includes(THREE_MARK);
-const kb = file => (readFileSync(`dist/${file}`).length / 1024).toFixed(1);
+const contents = new Map();
+const text = file => {
+  if (!contents.has(file)) contents.set(file, readFileSync(`dist/${file}`, 'utf8'));
+  return contents.get(file);
+};
+/** 包里出现任一标记就算有 three */
+const has = file => THREE_MARKS.some(mark => text(file).includes(mark));
+const kb = file => (Buffer.byteLength(text(file)) / 1024).toFixed(1);
 const lazy = Object.values(manifest).filter(c => !eager.has(c.file) && c.file.endsWith('.js'));
 
 const bad = [...eager].filter(has);
@@ -30,7 +39,7 @@ if (bad.length) {
   process.exit(1);
 }
 if (withThree.length === 0) {
-  console.error('✗ 哪个包里都没找到 three（检查标记字符串是不是变了）');
+  console.error(`✗ 哪个包里都没找到 three（检查标记字符串是不是变了：${THREE_MARKS.join('、')}）`);
   process.exit(1);
 }
 console.log('✓ three 只在按需加载的包里');

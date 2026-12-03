@@ -77,6 +77,7 @@ function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra
   let tick: Tick = () => {};
   let onResize: (w: number, h: number) => void = () => {};
   let lost: () => void = () => {};
+  let loopPaused = false;
   let now = 0;
   let loopDisposed = false;
   let overlayDisposed = false;
@@ -104,8 +105,11 @@ function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra
     },
     createOverlay: () => ({ update: s => h.overlay.push(s), dispose: () => void (overlayDisposed = true) }),
     createLoop(_host, t) {
-      tick = t;
-      return { setPaused: p => h.paused.push(p), dispose: () => void (loopDisposed = true) };
+      // 暂停时循环不再调舞台的 tick，和真实渲染循环（RenderLoop）一样
+      tick = (dt, ts) => {
+        if (!loopPaused) t(dt, ts);
+      };
+      return { setPaused: p => { loopPaused = p; h.paused.push(p); }, dispose: () => void (loopDisposed = true) };
     },
     watchSize(_host, cb) {
       onResize = cb;
@@ -633,7 +637,7 @@ describe('开盒舞台：第 4 阶段补强', () => {
     expect(lastTime(h.gl!)).toBeCloseTo(t + 0.1, 10);
   });
 
-  it('暂停时 setBox、playOpening、skip、reset 各画一帧，画面不停在旧状态', () => {
+  it('暂停时 setBox、playOpening、skip、reset 各画一帧，画面不停在旧状态；时钟不再画新帧', () => {
     const h = harness();
     h.stage.setPaused(true);
     h.stage.setBox('basic', ORANGE);
@@ -645,6 +649,9 @@ describe('开盒舞台：第 4 阶段补强', () => {
     expect(h.overlay[h.overlay.length - 1]).toMatchObject({ tau: TAU_FLASH });
     h.stage.reset();
     expect(lastTau(h.gl!)).toBeNull();
+    expect(h.gl!.frames.length).toBe(4);
+    // 推进一秒：暂停着的循环一帧都不画（去掉 setPaused(true) 这里就会画约 60 帧）
+    h.run(1);
     expect(h.gl!.frames.length).toBe(4);
   });
 

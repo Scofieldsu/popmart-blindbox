@@ -69,12 +69,13 @@ export function OpenScreen({ active }: { active: boolean }) {
     if (stage && phase !== 'result') stage.setPaused(!active);
   }, [stage, active, phase]);
 
-  // GPU 上下文丢过（舞台自己退到了 2D）：待机时回到开盒页、App 回到前台，重建一次试着回到 3D
+  // GPU 上下文丢过（舞台自己退到了 2D）：待机时回到开盒页、App 回到前台、或刚收到丢失事件（lostAt 变了），
+  // 都重建一次试着回到 3D；正在开盒时丢了不动，等回到待机再重建
   const [shownAt, setShownAt] = useState(0);
   useEffect(() => watchAppVisibility(visible => visible && setShownAt(n => n + 1)), []);
   useEffect(() => {
     if (active && idle && ctl.lost()) ctl.rebuild();
-  }, [active, shownAt, idle]);
+  }, [active, shownAt, idle, ctl.lostAt]);
 
   const press = useRef<{ x: number; y: number } | null>(null);
   const button = openButton(game, tier);
