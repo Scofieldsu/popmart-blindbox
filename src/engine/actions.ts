@@ -1,10 +1,14 @@
 import { getSeries } from '../content';
+import { getPet } from '../content/pets';
+import { getItem, type Slot } from '../content/shop';
 import { editionOf, type BoxTier } from '../content/types';
 import { ECONOMY } from '../config/economy';
 import { breakdownValue, canBreakDown, grantSetRewards, ownedEditions } from './collection';
 import { ALL_BONUS_ID, canCheckin, dailyTasks, nextCheckinIndex, rollDaily } from './daily';
 import { rollCard } from './gacha';
+import { findPet, grantAffinity, normalizePetName, petDay, petLevel, rollPetDay, type LevelUp } from './pets';
 import type { Rng } from './rng';
+import { purchase } from './shop';
 import type { CardInstance, SaveState } from './state';
 import { localDateKey } from './time';
 import { tickWall } from './wall';
@@ -18,13 +22,20 @@ export type GameError =
   | 'unknown_series' | 'insufficient_coins' | 'no_ticket'
   | 'card_not_found' | 'card_on_wall' | 'last_copy'
   | 'slot_locked' | 'max_slots'
-  | 'already_checked_in' | 'unknown_task' | 'task_not_done' | 'already_claimed';
+  | 'already_checked_in' | 'unknown_task' | 'task_not_done' | 'already_claimed'
+  | 'not_adoptable' | 'already_adopted' | 'bad_name' | 'unknown_pet'
+  | 'daily_limit' | 'no_snack' | 'unknown_item' | 'not_owned'
+  | 'wrong_slot' | 'item_locked' | 'already_owned' | 'bad_quantity';
 
 export type GameEvent =
   | { type: 'cardObtained'; card: CardInstance; isNew: boolean; pityTriggered: boolean }
   | { type: 'setCompleted'; seriesId: string; kind: 'daily' | 'full'; coins: number }
   | { type: 'coinsGained'; amount: number; source: 'collect' | 'breakdown' | 'checkin' | 'task' }
-  | { type: 'ticketGained'; tier: BoxTier; source: 'checkin' };
+  | { type: 'ticketGained'; tier: BoxTier; source: 'checkin' }
+  | { type: 'petAdopted'; seriesId: string }
+  | { type: 'affinityGained'; seriesId: string; amount: number; source: 'pat' | 'snack' | 'toy' | 'first_wear' }
+  | { type: 'petLevelUp'; seriesId: string; level: number; coins?: number; ticket?: BoxTier }
+  | { type: 'itemBought'; itemId: string; quantity: number; cost: number };
 
 export type ActionResult =
   | { ok: true; state: SaveState; events: GameEvent[] }
@@ -36,7 +47,15 @@ const done = (state: SaveState, events: GameEvent[] = []): ActionResult => ({ ok
 function begin(state: SaveState, now: number): SaveState {
   const s = structuredClone(state);
   rollDaily(s, now);
+  rollPetDay(s, now);
   return s;
+}
+
+function levelEvent(seriesId: string, up: LevelUp): GameEvent {
+  const ev: Extract<GameEvent, { type: 'petLevelUp' }> = { type: 'petLevelUp', seriesId, level: up.level };
+  if (up.coins !== undefined) ev.coins = up.coins;
+  if (up.ticket !== undefined) ev.ticket = up.ticket;
+  return ev;
 }
 
 export function openBox(state: SaveState, p: { seriesId: string; tier: BoxTier; useTicket: boolean }, ctx: Ctx): ActionResult {
@@ -121,7 +140,7 @@ export function breakDown(state: SaveState, p: { cardId: string }, ctx: Ctx): Ac
   if (s.wall.slots.includes(card.id)) return fail('card_on_wall');
   if (!canBreakDown(s, card)) return fail('last_copy');
   const amount = breakdownValue(card);
-  s.cards = s.cards.filter(c => c.id !== card.id);
+  s.cards = s.cards.filter(c => c.id !== p.cardId);
   s.coins += amount;
   s.daily.brokeDown += 1;
   return done(s, [{ type: 'coinsGained', amount, source: 'breakdown' }]);
@@ -160,6 +179,107 @@ export function claimDailyAllBonus(state: SaveState, ctx: Ctx): ActionResult {
   s.daily.claimed.push(ALL_BONUS_ID);
   s.coins += ECONOMY.dailyAllBonus;
   return done(s, [{ type: 'coinsGained', amount: ECONOMY.dailyAllBonus, source: 'task' }]);
+}
+
+export function adoptPet(state: SaveState, p: { seriesId: string; name: string }, ctx: Ctx): ActionResult {
+  if (!getPet(p.seriesId) || !state.rewards.dailySet.includes(p.seriesId)) return fail('not_adoptable');
+  if (findPet(state, p.seriesId)) return fail('already_adopted');
+  const name = normalizePetName(p.name);
+  if (!name) return fail('bad_name');
+  const s = begin(state, ctx.now);
+  s.pets.adopted.push({
+    seriesId: p.seriesId,
+    name,
+    affinity: 0,
+    giftedLevel: 1,
+    outfit: { head: null, neck: null, body: null },
+    worn: [],
+    adoptedAt: ctx.now,
+  });
+  return done(s, [{ type: 'petAdopted', seriesId: p.seriesId }]);
+}
+
+export function renamePet(state: SaveState, p: { seriesId: string; name: string }, ctx: Ctx): ActionResult {
+  if (!findPet(state, p.seriesId)) return fail('unknown_pet');
+  const name = normalizePetName(p.name);
+  if (!name) return fail('bad_name');
+  const s = begin(state, ctx.now);
+  findPet(s, p.seriesId)!.name = name;
+  return done(s);
+}
+
+export function patPet(state: SaveState, p: { seriesId: string }, ctx: Ctx): ActionResult {
+  if (!findPet(state, p.seriesId)) return fail('unknown_pet');
+  const s = begin(state, ctx.now);
+  const day = petDay(s, p.seriesId);
+  if (day.pats >= ECONOMY.pets.patsPerDay) return fail('daily_limit');
+  day.pats += 1;
+  const amount = ECONOMY.pets.patAffinity;
+  const ups = grantAffinity(s, findPet(s, p.seriesId)!, amount);
+  return done(s, [{ type: 'affinityGained', seriesId: p.seriesId, amount, source: 'pat' }, ...ups.map(up => levelEvent(p.seriesId, up))]);
+}
+
+export function feedPet(state: SaveState, p: { seriesId: string; snackId: string }, ctx: Ctx): ActionResult {
+  const item = getItem(p.snackId);
+  const amount = ECONOMY.shop.snackAffinity[p.snackId];
+  if (!item || item.kind !== 'snack' || amount === undefined) return fail('unknown_item');
+  if (!findPet(state, p.seriesId)) return fail('unknown_pet');
+  const s = begin(state, ctx.now);
+  const day = petDay(s, p.seriesId);
+  if (day.snacks >= ECONOMY.pets.snacksPerDay) return fail('daily_limit');
+  const stock = s.pets.snacks[p.snackId] ?? 0;
+  if (stock < 1) return fail('no_snack');
+  day.snacks += 1;
+  if (stock === 1) delete s.pets.snacks[p.snackId];
+  else s.pets.snacks[p.snackId] = stock - 1;
+  const ups = grantAffinity(s, findPet(s, p.seriesId)!, amount);
+  return done(s, [{ type: 'affinityGained', seriesId: p.seriesId, amount, source: 'snack' }, ...ups.map(up => levelEvent(p.seriesId, up))]);
+}
+
+export function playWithPet(state: SaveState, p: { seriesId: string; toyId: string }, ctx: Ctx): ActionResult {
+  const item = getItem(p.toyId);
+  const amount = ECONOMY.shop.toyAffinity[p.toyId];
+  if (!item || item.kind !== 'toy' || amount === undefined) return fail('unknown_item');
+  if (!findPet(state, p.seriesId)) return fail('unknown_pet');
+  if (!state.pets.items.includes(p.toyId)) return fail('not_owned');
+  const s = begin(state, ctx.now);
+  const day = petDay(s, p.seriesId);
+  if (day.toys.includes(p.toyId)) return fail('daily_limit');
+  day.toys.push(p.toyId);
+  const ups = grantAffinity(s, findPet(s, p.seriesId)!, amount);
+  return done(s, [{ type: 'affinityGained', seriesId: p.seriesId, amount, source: 'toy' }, ...ups.map(up => levelEvent(p.seriesId, up))]);
+}
+
+export function setOutfit(state: SaveState, p: { seriesId: string; slot: Slot; itemId: string | null }, ctx: Ctx): ActionResult {
+  const current = findPet(state, p.seriesId);
+  if (!current) return fail('unknown_pet');
+  if (p.slot !== 'head' && p.slot !== 'neck' && p.slot !== 'body') return fail('wrong_slot');
+  if (p.itemId !== null) {
+    const item = getItem(p.itemId);
+    if (!item) return fail('unknown_item');
+    if (item.kind !== 'wear' || item.slot !== p.slot) return fail('wrong_slot');
+    if (item.exclusiveFor !== undefined) {
+      if (item.exclusiveFor !== p.seriesId || petLevel(current.affinity) < ECONOMY.pets.unlockLevel.exclusive) return fail('item_locked');
+    } else if (!state.pets.items.includes(p.itemId)) return fail('not_owned');
+  }
+  const s = begin(state, ctx.now);
+  const pet = findPet(s, p.seriesId)!;
+  const events: GameEvent[] = [];
+  if (p.itemId !== null && !pet.worn.includes(p.itemId)) {
+    pet.worn.push(p.itemId);
+    const amount = ECONOMY.pets.firstWearAffinity;
+    const ups = grantAffinity(s, pet, amount);
+    events.push({ type: 'affinityGained', seriesId: p.seriesId, amount, source: 'first_wear' }, ...ups.map(up => levelEvent(p.seriesId, up)));
+  }
+  pet.outfit[p.slot] = p.itemId;
+  return done(s, events);
+}
+
+export function buyItem(state: SaveState, p: { itemId: string; quantity: number }, ctx: Ctx): ActionResult {
+  const s = begin(state, ctx.now);
+  const bought = purchase(s, p.itemId, p.quantity);
+  if (!bought.ok) return fail(bought.error);
+  return done(s, [{ type: 'itemBought', itemId: p.itemId, quantity: p.quantity, cost: bought.cost }]);
 }
 
 /** 与其他动作一样返回 ActionResult（无事件）；设置不依赖时间，所以不需要 ctx，也不做每日重置 */

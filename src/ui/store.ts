@@ -93,6 +93,18 @@ export const ERROR_TEXT: Record<GameError, string> = {
   unknown_task: '没有这个任务',
   task_not_done: '任务还没完成',
   already_claimed: '已经领过了',
+  not_adoptable: '还没集齐这个系列',
+  already_adopted: '已经领养过了',
+  bad_name: '名字要 1 到 8 个字',
+  unknown_pet: '还没有这只宠物',
+  daily_limit: '今天已经够了',
+  no_snack: '零食不够了',
+  unknown_item: '没有这件商品',
+  not_owned: '还没买这件',
+  wrong_slot: '这个部位穿不了',
+  item_locked: '这件还不能穿',
+  already_owned: '已经拥有了',
+  bad_quantity: '数量不对',
 };
 
 const SAVE_FAILED_TEXT = '保存失败';
