@@ -19,6 +19,9 @@ export interface Style {
   signName: string;
 }
 
+/** 写实照片 / Q 版漫画。只用于系列标签和图鉴横幅的角标，卡面绘制不读它 */
+export type ArtStyle = 'photo' | 'chibi';
+
 export interface Series {
   id: string;
   animalId: string;
@@ -28,6 +31,7 @@ export interface Series {
   tape: [string, string];
   furImage: string;
   styles: Style[];
+  art: ArtStyle;
 }
 
 export const BOX_TIERS: readonly BoxTier[] = ['basic', 'premium', 'deluxe'];

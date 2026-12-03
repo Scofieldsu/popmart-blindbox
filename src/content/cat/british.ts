@@ -1,7 +1,7 @@
 import { defineSeries } from '../define';
 
 export const BRITISH = defineSeries(
-  { id: 'cat-british', animalId: 'cat', name: '英短蓝猫系列', color: '#6F93C9', colorDark: '#476A9E', tape: ['#C9D8EE', '#E3ECF7'], dir: 'assets/content/cat/british' },
+  { id: 'cat-british', animalId: 'cat', name: '英短蓝猫系列', color: '#6F93C9', colorDark: '#476A9E', tape: ['#C9D8EE', '#E3ECF7'], art: 'photo', dir: 'assets/content/cat/british' },
   [
     [1, '抬头等零食', '有小鱼干吗？', 'n', '零食'],
     [2, '圆脸包子', '我只是脸圆', 'n', '包子'],

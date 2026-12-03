@@ -69,6 +69,8 @@ export interface DexBanner {
   reward: { label: string; value: string } | null;
   /** 全版本集齐后横幅上的金色系列徽章（设计文档 §6.3） */
   badge: boolean;
+  /** Q 版系列在横幅上标「Q版」 */
+  chibi: boolean;
 }
 
 export function dexBanner(state: SaveState, series: Series): DexBanner {
@@ -88,5 +90,6 @@ export function dexBanner(state: SaveState, series: Series): DexBanner {
     full: { have: p.full, total: p.fullTotal },
     reward,
     badge: fullDone,
+    chibi: series.art === 'chibi',
   };
 }

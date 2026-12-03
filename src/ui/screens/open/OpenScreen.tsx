@@ -7,6 +7,7 @@ import { boxesUntilPity } from '../../../engine/gacha';
 import { watchAppVisibility } from '../../../native/lifecycle';
 import { AnimalSwitch } from '../../components/AnimalSwitch';
 import { SeriesTabs } from '../../components/SeriesTabs';
+import { seriesBadge } from '../../model/format';
 import { TopBar } from '../../components/TopBar';
 import { useReducedMotion, useServices, useSnapshot } from '../../hooks';
 import { newPlayerHint, openButton, stepTier, swipeStep } from '../../model/open';
@@ -132,7 +133,7 @@ export function OpenScreen({ active }: { active: boolean }) {
       <div class="mz-open-ui" inert={immersive || undefined}>
         <TopBar title="开盒" sub={<AnimalSwitch inactive={!active || immersive} />} />
         <div class="mz-open-tabs">
-          <SeriesTabs />
+          <SeriesTabs badgeOf={seriesBadge} />
         </div>
         <TierTabs tier={tier} tickets={game.tickets} onChange={setTier} />
         <div

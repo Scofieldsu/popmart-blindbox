@@ -1,7 +1,7 @@
 import { defineSeries } from '../define';
 
 export const ORANGE = defineSeries(
-  { id: 'cat-orange', animalId: 'cat', name: '橘猫系列', color: '#F29340', colorDark: '#B8621F', tape: ['#FBD3AE', '#FDE7D2'], dir: 'assets/content/cat/orange' },
+  { id: 'cat-orange', animalId: 'cat', name: '橘猫系列', color: '#F29340', colorDark: '#B8621F', tape: ['#FBD3AE', '#FDE7D2'], art: 'photo', dir: 'assets/content/cat/orange' },
   [
     [1, '揣手面包', '今天也不想动', 'n', '面包'],
     [2, '歪头杀', '你在说什么喵？', 'n', '歪歪'],

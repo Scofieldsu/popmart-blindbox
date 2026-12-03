@@ -58,7 +58,7 @@ test('在舞台上左右滑动换档', async ({ page }) => {
 
 test('系列标签：保底进度跟着系列走；图鉴和开盒页共用选中的系列', async ({ page }) => {
   await openApp(page, 'save=mid');
-  await expect(page.locator('.mz-series button')).toHaveText(['橘猫', '布偶猫', '英短蓝猫', '暹罗猫']);
+  await expect(page.locator('.mz-series button')).toHaveText(['橘猫', '布偶猫', '英短蓝猫', '暹罗猫', '喵喵甜品屋Q版', '喵侠传Q版', '喵喵上班族Q版']);
   await expect(page.locator('.mz-pity')).toHaveText('隐藏款保底：再开 3 盒必出');
   await page.locator('.mz-series [data-series="cat-ragdoll"]').click();
   await expect(page.locator('.mz-pity')).toHaveText('隐藏款保底：再开 39 盒必出');
@@ -99,7 +99,6 @@ test('动物菜单盖住导航：点导航那块也只是关菜单；Esc、切�
   await expect(page.locator('[data-screen="open"]')).toBeVisible();
   await expect(menu).toHaveCount(0);
 });
-
 
 test('豪华盒截图（有券的精品盒标签上有角标）', async ({ page }) => {
   await openApp(page, 'save=mid');

@@ -1,7 +1,7 @@
 import { defineSeries } from '../define';
 
 export const SIAMESE = defineSeries(
-  { id: 'cat-siamese', animalId: 'cat', name: '暹罗猫系列', color: '#8C6A54', colorDark: '#5E4434', tape: ['#DCCBBE', '#EEE4DC'], dir: 'assets/content/cat/siamese' },
+  { id: 'cat-siamese', animalId: 'cat', name: '暹罗猫系列', color: '#8C6A54', colorDark: '#5E4434', tape: ['#DCCBBE', '#EEE4DC'], art: 'photo', dir: 'assets/content/cat/siamese' },
   [
     [1, '小煤球脸', '脸黑心不黑', 'n', '煤球'],
     [2, '蓝宝石眼', '眼睛会说话', 'n', '宝石'],

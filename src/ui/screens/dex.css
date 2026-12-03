@@ -36,6 +36,11 @@
   background: radial-gradient(circle at 35% 30%, #FFF6C8, #E9B949 55%, #A87420);
   box-shadow: 0 2px 5px rgba(140, 90, 10, 0.35), inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
 }
+.mz-dex-badge.q {
+  color: #fff;
+  background: #7A4FD0;
+  box-shadow: none;
+}
 .mz-dex-prog {
   display: flex;
   align-items: center;

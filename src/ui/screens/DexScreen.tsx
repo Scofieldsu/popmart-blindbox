@@ -5,6 +5,7 @@ import type { Series } from '../../content/types';
 import { boxesUntilPity } from '../../engine/gacha';
 import { AnimalSwitch } from '../components/AnimalSwitch';
 import { SeriesTabs } from '../components/SeriesTabs';
+import { seriesBadge } from '../model/format';
 import { TopBar } from '../components/TopBar';
 import { useServices, useSnapshot } from '../hooks';
 import { dexBanner, dexCells, type DexBanner, type DexCell, type Progress } from '../model/dex';
@@ -30,6 +31,7 @@ function Banner({ b }: { b: DexBanner }) {
       <div class="bt">
         <b>{b.name}</b>
         <span>{b.summary}</span>
+        {b.chibi && <i class="mz-dex-badge q">Q版</i>}
         {b.badge && <i class="mz-dex-badge">全版本</i>}
       </div>
       <ProgressRow label="日常版" p={b.daily} />
@@ -84,7 +86,7 @@ export function DexScreen() {
     <section class="mz-screen" data-screen="dex">
       <TopBar title="图鉴" sub={<AnimalSwitch />} />
       <div class="mz-dex-tabs">
-        <SeriesTabs />
+        <SeriesTabs badgeOf={seriesBadge} />
       </div>
       <div class="mz-scroll">
         <Banner b={dexBanner(game, series)} />

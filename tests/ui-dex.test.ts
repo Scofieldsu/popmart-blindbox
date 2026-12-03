@@ -46,7 +46,8 @@ describe('图鉴网格', () => {
 describe('图鉴横幅', () => {
   it('系列名、款数、两条进度；下一个要拿的集齐奖励', () => {
     const b = dexBanner(midGame(T0), ORANGE);
-    expect(b).toMatchObject({ name: '橘猫系列', summary: '8 款 + 1 隐藏 · 每款 3 个版本', daily: { have: 7, total: 9 }, full: { have: 11, total: 27 }, badge: false });
+    expect(b).toMatchObject({ name: '橘猫系列', summary: '8 款 + 1 隐藏 · 每款 3 个版本', daily: { have: 7, total: 9 }, full: { have: 11, total: 27 }, badge: false, chibi: false });
+    expect(dexBanner(midGame(T0), getSeries('cat-sweets')!).chibi).toBe(true);
     expect(b.reward).toEqual({ label: '集齐日常版奖励：', value: '500 爪爪币 + 橘猫限定卡背' });
   });
 

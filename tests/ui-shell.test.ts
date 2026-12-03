@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_SAVES, fixtureKV, fixtureNow, midGame } from '../dev/fixtures';
+import { getSeries } from '../src/content';
 import { createNewSave } from '../src/engine/state';
 import { mulberry32 } from '../src/engine/rng';
 import { localDateKey } from '../src/engine/time';
 import { loadSave } from '../src/save/storage';
 import { validateSave } from '../src/save/schema';
 import { TABS, tabOf } from '../src/ui/components/NavBar';
-import { fmt, formatHours, seriesShortName } from '../src/ui/model/format';
+import { fmt, formatHours, seriesBadge, seriesShortName } from '../src/ui/model/format';
 import { topDailyProgress } from '../src/ui/model/home';
 import { bootNotices } from '../src/ui/model/notices';
 import { allBonusClaimed, taskAttention } from '../src/ui/model/tasks';
@@ -86,7 +87,7 @@ describe('界面小工具', () => {
   });
 
   it('设置页的版本号和 package.json 一致', () => {
-    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version: string };
     expect(APP_VERSION).toBe(pkg.version);
   });
 
@@ -136,6 +137,13 @@ describe('任务入口的红点', () => {
 });
 
 describe('家（占位页）的系列进度', () => {
+  it('Q 版系列角标是「Q版」，写实系列没有', () => {
+    expect(seriesBadge(getSeries('cat-orange')!)).toBeNull();
+    expect(seriesBadge(getSeries('cat-sweets')!)).toBe('Q版');
+    expect(seriesBadge(getSeries('cat-wuxia')!)).toBe('Q版');
+    expect(seriesBadge(getSeries('cat-office')!)).toBe('Q版');
+  });
+
   it('新玩家：按系列顺序取前 3 个，都是 0/9', () => {
     expect(topDailyProgress(createNewSave(NOW)).map(r => [r.seriesId, r.daily, r.total])).toEqual([
       ['cat-orange', 0, 9], ['cat-ragdoll', 0, 9], ['cat-british', 0, 9],

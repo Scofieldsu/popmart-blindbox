@@ -21,3 +21,8 @@ export const TIER_NAME: Record<BoxTier, string> = { basic: '普通盒', premium:
 export function seriesShortName(series: Pick<Series, 'name'>): string {
   return series.name.replace(/系列$/, '');
 }
+
+/** Q 版系列在标签和图鉴横幅上的角标；写实系列没有 */
+export function seriesBadge(series: Pick<Series, 'art'>): string | null {
+  return series.art === 'chibi' ? 'Q版' : null;
+}

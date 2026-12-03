@@ -1,4 +1,4 @@
-import type { Rarity, Series, Style } from './types';
+import type { ArtStyle, Rarity, Series, Style } from './types';
 
 /** [编号或 'sp', 名字, 台词, 稀有度, 签名名字] */
 export type StyleSpec = [no: number | 'sp', name: string, quote: string, rarity: Rarity, signName: string];
@@ -10,6 +10,7 @@ export interface SeriesBase {
   color: string;
   colorDark: string;
   tape: [string, string];
+  art: ArtStyle;
   /** 图片目录，如 assets/content/cat/orange */
   dir: string;
 }

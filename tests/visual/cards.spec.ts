@@ -47,7 +47,7 @@ test.describe('高像素比（DPR 3）', () => {
   });
 });
 
-test('完整画廊：41 张卡都画好，没有报错', async ({ page }) => {
+test('完整画廊：47 张卡都画好，没有报错', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => {
@@ -56,9 +56,9 @@ test('完整画廊：41 张卡都画好，没有报错', async ({ page }) => {
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/dev/gallery.html');
-  await expect(page.locator('.mz-card')).toHaveCount(41);
-  // 等到没有一张卡还没画好（而不是只等第一张）
+  await expect(page.locator('.mz-card')).toHaveCount(47);
+  // 等到没有一张卡还没画好（而不是只等第一张）。47 = 原来 41 张，加上 3 个 Q 版系列各一张限定卡背和一张未开出的隐藏款
   await expect(page.locator('.mz-card:not([data-ready="true"])')).toHaveCount(0);
-  await expect(page.locator('.mz-card[data-state="ready"]')).toHaveCount(41);
+  await expect(page.locator('.mz-card[data-state="ready"]')).toHaveCount(47);
   expect(errors).toEqual([]);
 });

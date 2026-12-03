@@ -1,7 +1,7 @@
 import { defineSeries } from '../define';
 
 export const RAGDOLL = defineSeries(
-  { id: 'cat-ragdoll', animalId: 'cat', name: '布偶猫系列', color: '#E58DB0', colorDark: '#B85C82', tape: ['#F7C9DA', '#FBE3EC'], dir: 'assets/content/cat/ragdoll' },
+  { id: 'cat-ragdoll', animalId: 'cat', name: '布偶猫系列', color: '#E58DB0', colorDark: '#B85C82', tape: ['#F7C9DA', '#FBE3EC'], art: 'photo', dir: 'assets/content/cat/ragdoll' },
   [
     [1, '纸箱探头', '这个箱子归我了', 'n', '箱箱'],
     [2, '蓝眼凝视', '看我的眼睛', 'n', '蓝蓝'],

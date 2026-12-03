@@ -33,6 +33,27 @@ export interface EconomyConfig {
   dailyAllBonus: number;
   setRewards: { dailySet: number; fullSet: number };
   newPlayer: { coins: number; tickets: Record<BoxTier, number> };
+  /** 宠物亲密度、等级礼物（宠物设计文档 §4） */
+  pets: {
+    patAffinity: number;
+    patsPerDay: number;
+    snacksPerDay: number;
+    firstWearAffinity: number;
+    nameMaxLength: number;
+    /** 升到 2–10 级需要的累计亲密度 */
+    levelThresholds: readonly number[];
+    /** 没有条目的等级（1 和 10）不发币、不发券 */
+    levelGifts: { readonly [level: number]: { coins: number } | { ticket: BoxTier } | undefined };
+    unlockLevel: { belly: number; roll: number; special: number; exclusive: number };
+  };
+  /** 商店价格和亲密度。键是可出售商品 id，专属装扮不在这里 */
+  shop: {
+    price: Readonly<Record<string, number>>;
+    toyAffinity: Readonly<Record<string, number>>;
+    snackAffinity: Readonly<Record<string, number>>;
+    maxPerPurchase: number;
+    maxSnackStock: number;
+  };
 }
 
 export const ECONOMY: EconomyConfig = {
@@ -63,4 +84,36 @@ export const ECONOMY: EconomyConfig = {
   dailyAllBonus: 150,
   setRewards: { dailySet: 500, fullSet: 5000 },
   newPlayer: { coins: 600, tickets: { basic: 3, premium: 0, deluxe: 0 } },
+  pets: {
+    patAffinity: 5,
+    patsPerDay: 3,
+    snacksPerDay: 3,
+    firstWearAffinity: 10,
+    nameMaxLength: 8,
+    levelThresholds: [40, 120, 240, 400, 600, 850, 1150, 1500, 2000],
+    levelGifts: {
+      2: { coins: 100 },
+      3: { ticket: 'basic' },
+      4: { coins: 300 },
+      5: { ticket: 'premium' },
+      6: { coins: 600 },
+      7: { ticket: 'premium' },
+      8: { coins: 1000 },
+      9: { ticket: 'deluxe' },
+    },
+    unlockLevel: { belly: 5, roll: 7, special: 10, exclusive: 10 },
+  },
+  shop: {
+    price: {
+      bow: 300, beret: 600, 'strawberry-hat': 900, 'duck-hat': 1200, 'wizard-hat': 1800,
+      'bell-collar': 200, scarf: 500, bowtie: 700, pearls: 1500,
+      sweater: 800, raincoat: 1000, overalls: 1300, cape: 2000,
+      yarn: 300, wand: 600, box: 1000, laser: 1500, tower: 3000,
+      fish: 20, stick: 50, 'freeze-dried': 100, can: 180,
+    },
+    toyAffinity: { yarn: 8, wand: 10, box: 12, laser: 15, tower: 20 },
+    snackAffinity: { fish: 5, stick: 12, 'freeze-dried': 25, can: 45 },
+    maxPerPurchase: 99,
+    maxSnackStock: 999,
+  },
 };
