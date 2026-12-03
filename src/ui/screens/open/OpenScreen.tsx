@@ -50,6 +50,7 @@ export function OpenScreen({ active }: { active: boolean }) {
       }),
     [],
   );
+  useEffect(() => () => flow.dispose(), [flow]);
   const { phase, result } = flow;
   const idle = phase === 'idle';
   const series = getSeries(seriesId)!;

@@ -41,6 +41,7 @@ function setup(o: { game?: SaveState; stage?: OpeningStage | null; skip?: boolea
   const timers: { fn: () => void; ms: number; cancelled: boolean }[] = [];
   const buzz: HapticKind[] = [];
   let onVisibility: (visible: boolean) => void = () => {};
+  const watching = { count: 0 };
   const flow = new OpeningFlow({
     store,
     stage: () => (o.stage === undefined ? null : o.stage),
@@ -54,11 +55,12 @@ function setup(o: { game?: SaveState; stage?: OpeningStage | null; skip?: boolea
     },
     onVisibility: cb => {
       onVisibility = cb;
-      return () => {};
+      watching.count++;
+      return () => void watching.count--;
     },
     onChange: () => order.push(flow.phase),
   });
-  return { store, flow, order, timers, buzz, visibility: (visible: boolean) => onVisibility(visible) };
+  return { store, flow, order, timers, buzz, watching, visibility: (visible: boolean) => onVisibility(visible) };
 }
 
 const flush = () => new Promise(r => setTimeout(r, 0));
@@ -212,6 +214,19 @@ describe('开盒流程', () => {
     expect(timers[0]!.cancelled).toBe(true);
     visibility(true);
     expect(timers).toHaveLength(1);
+  });
+
+  it('dispose：退订前后台事件，取消还没触发的定格', async () => {
+    const s = fakeStage();
+    const { flow, timers, watching } = setup({ stage: s.stage });
+    expect(watching.count).toBe(1);
+    const opening = flow.open('cat-orange', 'basic', true);
+    await flush();
+    s.finish();
+    await opening;
+    flow.dispose();
+    expect(watching.count).toBe(0);
+    expect(timers[0]!.cancelled).toBe(true);
   });
 
   it('集齐的庆祝在 dispatch 里排队；结果页期间 immersive 为真（庆祝弹窗等结果页关掉再弹）', async () => {

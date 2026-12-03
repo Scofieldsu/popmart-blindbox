@@ -116,17 +116,17 @@ test('?gl=0：舞台用 2D', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('GPU 上下文丢了：舞台先退到 2D，离开再回到开盒页时重建回 3D', async ({ page }) => {
+test('GPU 上下文丢了：待机停在开盒页也会自己重建回 3D（不用切页）', async ({ page }) => {
   await openApp(page, 'save=mid');
   await stageReady(page);
   await page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('.mz-stage-wrap canvas.mzo-gl')!;
+    canvas.dataset.old = '1';
     canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
   });
-  await expect(page.locator('.mz-stage-wrap .mzo-2d')).toHaveCount(1);
-  await page.locator('.mz-nav [data-tab="dex"]').click();
-  await page.locator('.mz-nav [data-tab="open"]').click();
-  await expect(page.locator('.mz-stage-wrap canvas.mzo-gl')).toHaveCount(1);
+  // 重建后是一块新画布：旧画布的标记不在了，也没有留着 2D
+  await expect(page.locator('.mz-stage-wrap canvas.mzo-gl:not([data-old])')).toHaveCount(1);
+  await expect(page.locator('.mz-stage-wrap canvas[data-old]')).toHaveCount(0);
   await expect(page.locator('.mz-stage-wrap .mzo-2d')).toHaveCount(0);
   await stageReady(page);
 });

@@ -33,8 +33,8 @@ export interface CheckinDay {
 export function checkinDays(state: SaveState, now: number): CheckinDay[] {
   const next = nextCheckinIndex(state);
   const can = canCheckin(state, now);
-  // 今天刚签完第 7 天（下标绕回 0）：这一轮的勾留到明天，明天起才换成新一轮
-  if (!can && next === 0 && state.checkin.dayIndex > 0) {
+  // 今天签过、下标却是 0：只能是今天刚签完第 7 天（签第 7 天时引擎把下标绕回 0）。这一轮的勾留到明天，明天起才换成新一轮
+  if (!can && next === 0) {
     return ECONOMY.checkin.map((reward, i) => ({ day: i + 1, reward, state: 'done' as const }));
   }
   return ECONOMY.checkin.map((reward, i) => ({

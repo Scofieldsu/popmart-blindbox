@@ -25,7 +25,8 @@ describe('任务页', () => {
   });
 
   it('今天刚签完第 7 天（整轮签满）：7 个勾都留到明天，第二天换成新一轮', () => {
-    const day7 = { ...MID, checkin: { lastDate: localDateKey(NOW), dayIndex: 7 } };
+    // 签第 7 天（下标 6）后引擎存的是 dayIndex 0、lastDate 今天
+    const day7 = { ...MID, checkin: { lastDate: localDateKey(NOW), dayIndex: 0 } };
     expect(states(checkinDays(day7, NOW))).toEqual(['done', 'done', 'done', 'done', 'done', 'done', 'done']);
     expect(checkinButton(day7, NOW)).toEqual({ label: '今天已签到', enabled: false });
     // 第二天起是新一轮：第 1 天是今天

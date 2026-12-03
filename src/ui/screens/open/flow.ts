@@ -62,12 +62,13 @@ export class OpeningFlow {
   /** 结果页还没定格时要暂停的舞台 */
   private settleStage: OpeningStage | null = null;
   private readonly deps: FlowDeps;
+  private readonly unwatch: () => void;
 
   constructor(deps: FlowDeps) {
     this.deps = deps;
     // 舞台的钟在后台不走（τ 冻结），定格的 1.2 秒也只在看得见时算：后台取消，回前台重新计满，
     // 不然后台里 setPaused(true) 照样触发，回来时背景定格在半暗的亮度上
-    deps.onVisibility(visible => {
+    this.unwatch = deps.onVisibility(visible => {
       if (visible) {
         if (this.settleStage) this.armSettle();
       } else {
@@ -135,6 +136,14 @@ export class OpeningFlow {
     this.settled = false;
     this.deps.store.setImmersive(false);
     this.set('idle');
+  }
+
+  /** 页面卸载：退订前后台事件，取消还没触发的定格 */
+  dispose(): void {
+    this.unwatch();
+    this.cancelSettle?.();
+    this.cancelSettle = null;
+    this.settleStage = null;
   }
 
   private show(result: OpenResult): void {
