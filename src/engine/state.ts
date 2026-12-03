@@ -1,8 +1,9 @@
+import type { Slot } from '../content/shop';
 import type { BoxTier, Variant } from '../content/types';
 import { ECONOMY } from '../config/economy';
 import { localDateKey } from './time';
 
-export const SAVE_VERSION = 1 as const;
+export const SAVE_VERSION = 2 as const;
 
 export interface CardInstance {
   id: string;
@@ -28,6 +29,40 @@ export interface DailyState {
   claimed: string[];
 }
 
+export interface PetState {
+  /** 宠物 id，等于系列 id */
+  seriesId: string;
+  name: string;
+  /** 累计亲密度，只增不减 */
+  affinity: number;
+  /** 已发过礼物的最高等级，领养时为 1 */
+  giftedLevel: number;
+  outfit: Record<Slot, string | null>;
+  /** 穿过的衣服 id，首次穿戴加成用 */
+  worn: string[];
+  adoptedAt: number;
+}
+
+export interface PetDayCount {
+  pats: number;
+  snacks: number;
+  toys: string[];
+}
+
+export interface PetsState {
+  /** 按领养顺序 */
+  adopted: PetState[];
+  /** 已买的衣服和玩具 id */
+  items: string[];
+  /** 零食 id → 库存；为 0 时不保留这个键 */
+  snacks: Record<string, number>;
+  today: { date: string; perPet: Record<string, PetDayCount> };
+}
+
+export function emptyPets(date: string): PetsState {
+  return { adopted: [], items: [], snacks: {}, today: { date, perPet: {} } };
+}
+
 export interface SaveState {
   version: typeof SAVE_VERSION;
   createdAt: number;
@@ -43,6 +78,7 @@ export interface SaveState {
   rewards: { dailySet: string[]; fullSet: string[] };
   cosmetics: { cardBacks: string[] };
   settings: { haptics: boolean; skipAnimation: boolean };
+  pets: PetsState;
 }
 
 export function createNewSave(now: number): SaveState {
@@ -60,5 +96,6 @@ export function createNewSave(now: number): SaveState {
     rewards: { dailySet: [], fullSet: [] },
     cosmetics: { cardBacks: [] },
     settings: { haptics: true, skipAnimation: false },
+    pets: emptyPets(localDateKey(now)),
   };
 }

@@ -1,6 +1,9 @@
 import { ECONOMY } from '../config/economy';
 import { getStyle } from '../content';
+import { getPet } from '../content/pets';
+import { getItem, type Slot } from '../content/shop';
 import { BOX_TIERS, VARIANTS } from '../content/types';
+import { normalizePetName } from '../engine/pets';
 import { SAVE_VERSION, type SaveState } from '../engine/state';
 
 type Obj = Record<string, unknown>;
@@ -13,6 +16,73 @@ const isBool = (x: unknown): x is boolean => typeof x === 'boolean';
 const isStrArr = (x: unknown): boolean => Array.isArray(x) && x.every(isStr);
 /** 本地日期键 YYYY-MM-DD；格式不对会让每日重置和签到的字符串比较永远失效 */
 const isDateKey = (x: unknown): x is string => isStr(x) && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isInt = (x: unknown): x is number => isNum(x) && Number.isInteger(x);
+const isNonNegInt = (x: unknown): x is number => isInt(x) && x >= 0;
+const SLOTS: readonly Slot[] = ['head', 'neck', 'body'];
+
+/**
+ * 宠物存档。不检查等级门槛（giftedLevel 和亲密度是否匹配、专属装扮是否满 10 级），
+ * 那些只在动作里查，改门槛不会让旧存档失效。
+ */
+function petsOk(pets: unknown): boolean {
+  if (!isObj(pets) || !Array.isArray(pets.adopted) || !isStrArr(pets.items) || !isObj(pets.snacks) || !isObj(pets.today)) return false;
+  const today = pets.today;
+  if (!isDateKey(today.date) || !isObj(today.perPet)) return false;
+  const owned = new Set<string>();
+  for (const id of pets.items as string[]) {
+    if (owned.has(id)) return false;
+    const item = getItem(id);
+    if (!item || item.exclusiveFor || (item.kind !== 'wear' && item.kind !== 'toy')) return false;
+    owned.add(id);
+  }
+  for (const [id, count] of Object.entries(pets.snacks)) {
+    const item = getItem(id);
+    if (!item || item.kind !== 'snack' || !isInt(count) || count < 1 || count > ECONOMY.shop.maxSnackStock) return false;
+  }
+  const adopted = new Set<string>();
+  for (const pet of pets.adopted) {
+    if (!petOk(pet, owned)) return false;
+    const id = (pet as Obj).seriesId as string;
+    if (adopted.has(id)) return false;
+    adopted.add(id);
+  }
+  for (const [id, count] of Object.entries(today.perPet as Obj)) {
+    if (!adopted.has(id) || !dayOk(count)) return false;
+  }
+  return true;
+}
+
+function petOk(pet: unknown, owned: Set<string>): boolean {
+  if (!isObj(pet) || !isStr(pet.seriesId) || getPet(pet.seriesId) === undefined) return false;
+  if (!isStr(pet.name) || normalizePetName(pet.name) !== pet.name) return false;
+  if (!isNonNegInt(pet.affinity) || !isInt(pet.giftedLevel) || pet.giftedLevel < 1 || pet.giftedLevel > 10) return false;
+  if (!isNum(pet.adoptedAt) || !isStrArr(pet.worn) || !isObj(pet.outfit)) return false;
+  const worn = pet.worn as string[];
+  const seenWorn = new Set<string>();
+  for (const id of worn) {
+    if (seenWorn.has(id)) return false;
+    seenWorn.add(id);
+    const item = getItem(id);
+    if (!item || item.kind !== 'wear') return false;
+  }
+  for (const slot of SLOTS) {
+    const id = pet.outfit[slot];
+    if (id === null) continue;
+    if (!isStr(id)) return false;
+    const item = getItem(id);
+    if (!item || item.kind !== 'wear' || item.slot !== slot) return false;
+    const exclusive = item.exclusiveFor;
+    if (exclusive !== undefined) {
+      if (exclusive !== pet.seriesId) return false;
+    } else if (!owned.has(id)) return false;
+  }
+  return true;
+}
+
+function dayOk(count: unknown): boolean {
+  if (!isObj(count) || !isNonNegInt(count.pats) || !isNonNegInt(count.snacks) || !isStrArr(count.toys)) return false;
+  return true;
+}
 
 function isCard(c: unknown): boolean {
   return isObj(c) && isStr(c.id) && isStr(c.styleId) && getStyle(c.styleId) !== undefined && (VARIANTS as readonly unknown[]).includes(c.variant)
@@ -63,7 +133,7 @@ export function validateSave(x: unknown): x is SaveState {
     && isObj(rewards) && isStrArr(rewards.dailySet) && isStrArr(rewards.fullSet)
     && isObj(cosmetics) && isStrArr(cosmetics.cardBacks)
     && isObj(settings) && isBool(settings.haptics) && isBool(settings.skipAnimation);
-  if (!basic) return false;
+  if (!basic || !petsOk(x.pets)) return false;
   const cards = x.cards as { id: string }[];
   return cardIdsConsistent(cards, x.nextCardId as number)
     && slotsConsistent((wall as Obj).slots as (string | null)[], (wall as Obj).unlocked as number, cards);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ECONOMY } from '../src/config/economy';
-import type { SaveState } from '../src/engine/state';
+import { emptyPets, type PetState, type SaveState } from '../src/engine/state';
 import { migrate } from '../src/save/migrate';
 import { validateSave } from '../src/save/schema';
 import { BACKUP_KEY, MAIN_KEY, RECOVERY_KEY, loadSave, memoryKV, writeSave, type KV } from '../src/save/storage';
@@ -142,7 +142,7 @@ describe('版本迁移', () => {
   });
 
   it('更高版本、缺版本号、非对象返回 null', () => {
-    expect(migrate({ ...freshState(), version: 2 })).toBeNull();
+    expect(migrate({ ...freshState(), version: 3 })).toBeNull();
     const { version: _v, ...noVersion } = freshState();
     expect(migrate(noVersion)).toBeNull();
     expect(migrate('save')).toBeNull();
@@ -150,9 +150,13 @@ describe('版本迁移', () => {
 
   it('按迁移表逐级升级', () => {
     const { settings: _s, ...v0 } = { ...freshState(), version: 0 };
-    const migrations = { 0: (old: Record<string, unknown>) => ({ ...old, version: 1, settings: { haptics: true, skipAnimation: false } }) };
+    const migrations = {
+      0: (old: Record<string, unknown>) => ({ ...old, version: 1, settings: { haptics: true, skipAnimation: false } }),
+      1: (old: Record<string, unknown>) => ({ ...old, version: 2 }),
+    };
     expect(migrate(v0, migrations)).toEqual(freshState());
     expect(migrate(v0, {})).toBeNull();
+    expect(migrate(v0, { 0: migrations[0] })).toBeNull();
   });
 });
 
@@ -210,7 +214,7 @@ describe('恢复位：保存无法采用的存档', () => {
       set: (key, value) => inner.set(key, value),
     };
   }
-  const futureBlob = (coins: number) => JSON.stringify({ ...freshState({ coins }), version: 2 });
+  const futureBlob = (coins: number) => JSON.stringify({ ...freshState({ coins }), version: 3 });
 
   it('读取出错后新开一局，真实存档在两次写入后仍保存在恢复位', async () => {
     const realMain = JSON.stringify(freshState({ coins: 4321 }));
@@ -234,7 +238,7 @@ describe('恢复位：保存无法采用的存档', () => {
     await writeSave(kv, r.state);
     await writeSave(kv, r.state);
     const saved = JSON.parse(kv.data[RECOVERY_KEY]!);
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
     expect(saved.coins).toBe(999);
   });
 
@@ -329,5 +333,105 @@ describe('存储异常', () => {
     await writeSave(kv, freshState({ coins: 777 }));
     expect(JSON.parse(inner.data[MAIN_KEY]!).coins).toBe(777);
     expect(inner.data[BACKUP_KEY]).toBeUndefined();
+  });
+});
+
+function pet(extra: Partial<PetState> = {}): PetState {
+  return {
+    seriesId: 'cat-orange',
+    name: '橘子',
+    affinity: 0,
+    giftedLevel: 1,
+    outfit: { head: null, neck: null, body: null },
+    worn: [],
+    adoptedAt: T0,
+    ...extra,
+  };
+}
+
+/** 在一份合法新存档上换掉 pets */
+function withPets(pets: SaveState['pets']): SaveState {
+  return freshState({ pets });
+}
+
+describe('存档第 2 版', () => {
+  const empty = () => freshState().pets;
+
+  it('第 1 版迁移补上空的 pets，保留 createdAt 和全部旧字段', () => {
+    const current = freshState({ coins: 42, createdAt: T0 - 1000, cards: [card('cat-orange-01')], rewards: { dailySet: ['cat-orange'], fullSet: [] } });
+    const { pets: _drop, ...rest } = current;
+    const v1 = { ...rest, version: 1 };
+    expect(migrate(v1)).toEqual({ ...current, pets: emptyPets(current.daily.date) });
+    expect(migrate(v1)!.createdAt).toBe(T0 - 1000);
+  });
+
+  it('新存档的 pets 是空的，日期跟 daily 一样', () => {
+    const s = freshState();
+    expect(s.version).toBe(2);
+    expect(s.pets).toEqual({ adopted: [], items: [], snacks: {}, today: { date: s.daily.date, perPet: {} } });
+  });
+
+  it('合法的宠物、已买物品、零食和当日次数能通过', () => {
+    const ok = withPets({
+      ...empty(),
+      adopted: [pet({ outfit: { head: 'bow', neck: null, body: null }, worn: ['bow'] }), pet({ seriesId: 'cat-sweets', name: '团子', outfit: { head: 'chef-hat', neck: null, body: null } })],
+      items: ['bow', 'yarn'],
+      snacks: { fish: 1, can: 999 },
+      today: { date: freshState().daily.date, perPet: { 'cat-orange': { pats: 3, snacks: 0, toys: ['yarn'] } } },
+    });
+    expect(validateSave(ok)).toBe(true);
+    expect(validateSave(freshState({ pets: undefined as never }))).toBe(false);
+  });
+
+  it('拦住坏宠物：未知 id、重复、名字、亲密度、等级', () => {
+    const base = empty();
+    expect(validateSave(withPets({ ...base, adopted: [pet({ seriesId: 'cat-nope' })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet(), pet()] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ name: '' })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ name: '   ' })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ name: '一二三四五六七八九' })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ name: '橘子 ' })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ name: '🐱' })] }))).toBe(true);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ affinity: -1 })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ affinity: 1.5 })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ giftedLevel: 0 })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ giftedLevel: 11 })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ giftedLevel: 1.2 })] }))).toBe(false);
+    // 等级和亲密度对不上仍然合法
+    expect(validateSave(withPets({ ...base, adopted: [pet({ affinity: 0, giftedLevel: 10 })] }))).toBe(true);
+  });
+
+  it('拦住坏穿戴：未知衣服、部位不对、没买、别人的专属', () => {
+    const base = empty();
+    const dress = (outfit: PetState['outfit'], items: string[] = [], seriesId = 'cat-orange') =>
+      withPets({ ...base, items, adopted: [pet({ seriesId, outfit })] });
+    expect(validateSave(dress({ head: 'nope', neck: null, body: null }))).toBe(false);
+    expect(validateSave(dress({ head: null, neck: 'bow', body: null }, ['bow']))).toBe(false);
+    expect(validateSave(dress({ head: 'bow', neck: null, body: null }))).toBe(false);
+    expect(validateSave(dress({ head: 'bow', neck: null, body: null }, ['bow']))).toBe(true);
+    expect(validateSave(dress({ head: 'crown', neck: null, body: null }))).toBe(true);
+    expect(validateSave(dress({ head: 'halo', neck: null, body: null }))).toBe(false);
+    expect(validateSave(dress({ head: 'chef-hat', neck: null, body: null }, [], 'cat-sweets'))).toBe(true);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ worn: ['nope'] })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ worn: ['bow', 'bow'] })] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: [pet({ worn: ['yarn'] })] }))).toBe(false);
+  });
+
+  it('拦住坏背包、零食和当日次数', () => {
+    const base = empty();
+    const one = [pet()];
+    expect(validateSave(withPets({ ...base, adopted: one, items: ['nope'] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, items: ['bow', 'bow'] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, items: ['crown'] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, items: ['fish'] }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, snacks: { nope: 1 } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, snacks: { fish: 0 } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, snacks: { fish: 1000 } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, snacks: { fish: 1.5 } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, snacks: { bow: 1 } }))).toBe(false);
+    const today = base.today.date;
+    expect(validateSave(withPets({ ...base, adopted: one, today: { date: today, perPet: { 'cat-ragdoll': { pats: 0, snacks: 0, toys: [] } } } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, today: { date: today, perPet: { 'cat-orange': { pats: -1, snacks: 0, toys: [] } } } }))).toBe(false);
+    expect(validateSave(withPets({ ...base, adopted: one, today: { date: 'yesterday', perPet: {} } }))).toBe(false);
   });
 });
