@@ -39,7 +39,11 @@ export function HomeScreen() {
   const elapsed = useHomeClock(reduced);
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [floatText, setFloatText] = useState<string | null>(null);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  /** id 每次都不同：连着两次同样的「+1 ♥」也要重新计时 */
+  const [float, setFloat] = useState<{ text: string; id: number } | null>(null);
+  const floatSeq = useRef(0);
   const [menu, setMenu] = useState<'snack' | 'toy' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState('');
@@ -53,12 +57,15 @@ export function HomeScreen() {
   const panel = selected ? petPanel(game, selected, now) : null;
 
   useEffect(() => { setReady(true); }, []);
-  useEffect(() => { setFloatText(null); }, [selected]);
+  useEffect(() => () => {
+    for (const id of Object.values(poseTimers.current)) window.clearTimeout(id);
+  }, []);
+  useEffect(() => { setFloat(null); }, [selected]);
   useEffect(() => {
-    if (!floatText) return;
-    const id = window.setTimeout(() => setFloatText(null), 900);
+    if (!float) return;
+    const id = window.setTimeout(() => setFloat(null), 900);
     return () => window.clearTimeout(id);
-  }, [floatText]);
+  }, [float]);
 
   const buzz = (kind: 'light' | 'medium') => {
     if (game.settings.haptics) haptics.impact(kind);
@@ -77,6 +84,11 @@ export function HomeScreen() {
       });
     }, 1600);
   };
+  /** 派发是异步的：等结果的时候换了宠物，浮动字不能落到新宠物的面板上 */
+  const showFloat = (seriesId: string, text: string) => {
+    if (selectedRef.current !== seriesId) return;
+    setFloat({ text, id: ++floatSeq.current });
+  };
 
   const pat = async () => {
     if (!selected) return;
@@ -85,7 +97,7 @@ export function HomeScreen() {
     buzz('light');
     holdPose(selected, 'sit');
     const gain = r.events.find(e => e.type === 'affinityGained');
-    if (gain && gain.type === 'affinityGained') setFloatText(`+${gain.amount} ♥`);
+    if (gain && gain.type === 'affinityGained') showFloat(selected, `+${gain.amount} ♥`);
     if (r.events.some(e => e.type === 'petLevelUp')) buzz('medium');
   };
 
@@ -154,7 +166,7 @@ export function HomeScreen() {
         )}
         {panel && (
           <div class="mz-pet-panel" data-testid="pet-panel">
-            {floatText && <div class="mz-float">{floatText}</div>}
+            {float && <div class="mz-float">{float.text}</div>}
             <header>
               {renaming ? (
                 <form class="mz-rename" onSubmit={e => { e.preventDefault(); void store.dispatch({ type: 'renamePet', seriesId: panel.seriesId, name: draft }); setRenaming(false); }}>
@@ -196,7 +208,7 @@ export function HomeScreen() {
                     buzz('light');
                     holdPose(panel.seriesId, 'eat');
                     const gain = r.events.find(e => e.type === 'affinityGained');
-                    if (gain && gain.type === 'affinityGained') setFloatText(`+${gain.amount} ♥`);
+                    if (gain && gain.type === 'affinityGained') showFloat(panel.seriesId, `+${gain.amount} ♥`);
                     setMenu(null);
                   }}>{s.name} ×{s.count}</button>
                 ))}
@@ -212,7 +224,7 @@ export function HomeScreen() {
                     buzz('medium');
                     holdPose(panel.seriesId, 'play');
                     const gain = r.events.find(e => e.type === 'affinityGained');
-                    if (gain && gain.type === 'affinityGained') setFloatText(`+${gain.amount} ♥`);
+                    if (gain && gain.type === 'affinityGained') showFloat(panel.seriesId, `+${gain.amount} ♥`);
                     setMenu(null);
                   }}>{t.name}</button>
                 ))}

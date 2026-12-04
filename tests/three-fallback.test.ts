@@ -101,7 +101,7 @@ describe('2D 降级的粒子', () => {
 });
 
 describe('2D 画布后备存储', () => {
-  it('clearRun 和 dispose 把画布宽高清成 0', () => {
+  it('clearRun 和 dispose 把画布宽高清成 0；clearRun 之后的待机帧不再分配粒子画布', () => {
     const prev = (globalThis as { document?: unknown }).document;
     const made: { className: string; width: number; height: number }[] = [];
     (globalThis as { document?: unknown }).document = {
@@ -131,6 +131,8 @@ describe('2D 画布后备存储', () => {
       expect(made.find(n => n.className === 'front')!.width).toBe(0);
       expect(made.find(n => n.className === 'back')!.height).toBe(0);
       expect(fx.width).toBe(0);
+      impl.render(at(null));
+      expect([fx.width, fx.height]).toEqual([0, 0]);
       impl.resize(100, 200);
       expect(fx.width).toBe(100);
       impl.dispose();

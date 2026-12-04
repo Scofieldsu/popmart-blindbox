@@ -4,7 +4,7 @@ import './effects.css';
 import { artFor, cardClass, forgetError, maskFor, needsMask, viewState, type ArtState, type StoredArt, type StoredMask } from './art-state';
 import { faceKey, type CardFace } from './face';
 import { PX_PER_CQW, STICKER_RADIUS, maskHole, pctRadius, pctRect, type Rect } from './layout';
-import { getCardFace, goldMaskUrl, onCardFacesCleared, onCardFacesResumed, peekCardFace, retainCardFace, type FaceArt } from './render';
+import { cardFacesSuspended, getCardFace, goldMaskUrl, onCardFacesCleared, onCardFacesResumed, peekCardFace, retainCardFace, type FaceArt } from './render';
 import { faceLabel } from './text';
 import { idlePoint, motionInputs, phaseOf, pointFromOrientation, recalibrate, tiltFromPoint, tiltVars, type Orientation, type Point } from './tilt';
 
@@ -36,20 +36,25 @@ const isArt = (s: ArtState | null): s is FaceArt => s !== null && typeof s === '
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function useFaceArt(face: CardFace | undefined): ArtState | null {
+export function useFaceArt(face: CardFace | undefined): ArtState | null {
   const key = face ? faceKey(face) : null;
   const [stored, setStored] = useState<StoredArt | null>(null);
   const [epoch, setEpoch] = useState(0);
   /** 进后台清过缓存：先丢掉画布，等回到前台再重画，避免在后台把内存马上占回来 */
-  const [suspended, setSuspended] = useState(false);
+  const [suspended, setSuspended] = useState(cardFacesSuspended);
   useEffect(() => onCardFacesCleared(() => {
     setStored(null);
     setSuspended(true);
   }), []);
-  useEffect(() => onCardFacesResumed(() => {
-    setSuspended(false);
-    setEpoch(n => n + 1);
-  }), []);
+  useEffect(() => {
+    const off = onCardFacesResumed(() => {
+      setSuspended(false);
+      setEpoch(n => n + 1);
+    });
+    // 渲染到订阅之间可能已经清空或恢复过（后台里 effect 要等很久才跑），错过恢复会一直停在加载
+    setSuspended(cardFacesSuspended());
+    return off;
+  }, []);
   useEffect(() => {
     if (!face || key === null || suspended) return;
     let alive = true;
@@ -57,7 +62,8 @@ function useFaceArt(face: CardFace | undefined): ArtState | null {
     const release = retainCardFace(face);
     getCardFace(face).then(
       art => {
-        if (alive) setStored({ key, value: art });
+        // 进后台时 alive 要等 effect 清理才变 false（后台里可能等上好几秒），画好的这张不能拿在手里
+        if (alive && !cardFacesSuspended()) setStored({ key, value: art });
       },
       err => {
         console.error('卡面绘制失败', err);

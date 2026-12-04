@@ -63,7 +63,7 @@ export class RenderLoop {
     this.update();
   }
 
-  /** 限制帧间隔。已经排上的那一帧还会画，从下一帧开始生效 */
+  /** 限制帧间隔，从下一次 step 起生效：已经排上的那一帧到点时也按新间隔判断，可能被跳过 */
   setFrameGap(gapMs: number): void {
     this.gapMs = gapMs;
   }

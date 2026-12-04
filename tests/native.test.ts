@@ -63,23 +63,63 @@ describe('前后台', () => {
     expect(f.count()).toBe(0);
   });
 
-  it('真机 pause / resume 各回调一次；取消订阅后不再回调', async () => {
+  const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+  it('真机 pause / resume 各回调一次；取消订阅后插件晚到的事件也不回调', async () => {
     const listeners = new Map<'pause' | 'resume', () => void>();
     const removed: string[] = [];
     const app: AppVisibility = {
       async addListener(event, listener) {
         listeners.set(event, listener);
-        return { remove: () => { removed.push(event); listeners.delete(event); } };
+        // 卸载只记一笔，监听还留着：模拟卸载之后插件还送来一次事件
+        return { remove: () => void removed.push(event) };
       },
     };
     const seen: boolean[] = [];
     const off = watchNativeVisibility(v => seen.push(v), app);
-    await Promise.resolve();
+    await flush();
     listeners.get('pause')!();
     listeners.get('resume')!();
     off();
+    listeners.get('pause')!();
     expect(removed.sort()).toEqual(['pause', 'resume']);
     expect(seen).toEqual([false, true]);
+  });
+
+  it('真机：监听还没注册完就取消订阅，拿到 handle 后马上卸掉，事件也不回调', async () => {
+    const listeners = new Map<'pause' | 'resume', () => void>();
+    const removed: string[] = [];
+    const ready: (() => void)[] = [];
+    const app: AppVisibility = {
+      addListener(event, listener) {
+        listeners.set(event, listener);
+        return new Promise(resolve => ready.push(() => resolve({ remove: () => void removed.push(event) })));
+      },
+    };
+    const seen: boolean[] = [];
+    const off = watchNativeVisibility(v => seen.push(v), app);
+    off();
+    expect(removed).toEqual([]);
+    for (const r of ready) r();
+    await flush();
+    expect(removed.sort()).toEqual(['pause', 'resume']);
+    listeners.get('pause')!();
+    listeners.get('resume')!();
+    expect(seen).toEqual([]);
+  });
+
+  it('真机：注册监听失败只打控制台', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const err = new Error('没有 App 插件');
+      const off = watchNativeVisibility(() => {}, { addListener: () => Promise.reject(err) });
+      await flush();
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledWith('前后台监听注册失败', err);
+      off();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
@@ -100,9 +140,11 @@ describe('原生存档', () => {
 describe('原生震动', () => {
   it('light / medium / heavy 对应 ImpactStyle，插件抛错时不往外抛', async () => {
     const styles: ImpactStyle[] = [];
-    nativeHaptics(async style => { styles.push(style); }).impact('light');
-    nativeHaptics(async style => { styles.push(style); }).impact('heavy');
-    expect(styles).toEqual([ImpactStyle.Light, ImpactStyle.Heavy]);
+    const haptics = nativeHaptics(async style => { styles.push(style); });
+    haptics.impact('light');
+    haptics.impact('medium');
+    haptics.impact('heavy');
+    expect(styles).toEqual([ImpactStyle.Light, ImpactStyle.Medium, ImpactStyle.Heavy]);
     expect(() => nativeHaptics(async () => { throw new Error('no vibrator'); }).impact('medium')).not.toThrow();
     await Promise.resolve();
   });
@@ -134,13 +176,49 @@ describe('真机启动图', () => {
     expect(calls).toEqual(['fail', 'hide']);
   });
 
+  it('start 同步抛错也先写上失败页，再收启动图', async () => {
+    const { shell, calls } = fakeShell();
+    const err = new Error('参数求值时抛错');
+    const failed: unknown[] = [];
+    await bootNative(() => { throw err; }, e => { failed.push(e); calls.push('fail'); }, shell);
+    expect(failed).toEqual([err]);
+    expect(calls).toEqual(['fail', 'hide']);
+  });
+
+  it('onFail 自己抛错时照样收启动图，错误交给调用方', async () => {
+    const { shell, calls } = fakeShell();
+    const boom = new Error('失败页也写不上');
+    await expect(bootNative(() => Promise.reject(new Error('存档读不出来')), () => { calls.push('fail'); throw boom; }, shell)).rejects.toBe(boom);
+    expect(calls).toEqual(['fail', 'hide']);
+  });
+
+  it('启动成功：先设系统栏再收启动图，不调 onFail', async () => {
+    const { shell, calls } = fakeShell();
+    await bootNative(async () => {}, () => calls.push('fail'), shell);
+    expect(calls).toEqual(['overlay', 'style', 'hide']);
+  });
+
+  it('不是真机：启动失败照样调 onFail，成功失败都不碰插件', async () => {
+    const { shell, calls } = fakeShell();
+    const web = { ...shell, isNative: () => false };
+    const err = new Error('存档读不出来');
+    const failed: unknown[] = [];
+    await bootNative(() => Promise.reject(err), e => failed.push(e), web);
+    await bootNative(async () => {}, () => calls.push('fail'), web);
+    expect(failed).toEqual([err]);
+    expect(calls).toEqual([]);
+  });
+
   it('状态栏设置抛错时照样收启动图，只打控制台', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const err = new Error('没有状态栏');
-    const { shell, calls } = fakeShell(err);
-    await bootNative(async () => {}, () => calls.push('fail'), shell);
-    expect(calls).toEqual(['overlay', 'hide']);
-    expect(spy).toHaveBeenCalledWith('系统栏设置失败', err);
-    spy.mockRestore();
+    try {
+      const err = new Error('没有状态栏');
+      const { shell, calls } = fakeShell(err);
+      await bootNative(async () => {}, () => calls.push('fail'), shell);
+      expect(calls).toEqual(['overlay', 'hide']);
+      expect(spy).toHaveBeenCalledWith('系统栏设置失败', err);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

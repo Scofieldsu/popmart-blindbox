@@ -21,12 +21,18 @@ const CAPACITOR_SHELL: NativeShell = {
 /**
  * 启动 App：成功后设系统栏、收启动图；失败先写上失败页再收启动图。
  * 启动图不自己消失（launchAutoHide: false），失败时不收就会一直盖住失败页。
+ * start 同步抛错（比如参数求值时）也算启动失败；onFail 自己抛错时照样收启动图，错误留给调用方。
  */
 export function bootNative(start: () => Promise<unknown>, onFail: (err: unknown) => void, shell: NativeShell = CAPACITOR_SHELL): Promise<void> {
-  return start().then(() => prepareShell(shell), async err => {
-    onFail(err);
-    await hideSplash(shell);
-  });
+  return Promise.resolve()
+    .then(start)
+    .then(() => prepareShell(shell), async err => {
+      try {
+        onFail(err);
+      } finally {
+        await hideSplash(shell);
+      }
+    });
 }
 
 /**

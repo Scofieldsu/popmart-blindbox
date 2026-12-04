@@ -16,7 +16,7 @@ import type { OpeningSeries, ScreenRect } from './types';
 /**
  * WebGL 舞台（原型 BoxViewer）：展台、三档盒子、盒缝漏光、盒内光、光柱、光晕、两团粒子和卡片。
  * 拿不到 WebGL2 上下文时返回 null（不打日志），舞台改用 2D；上下文丢失时调用 onLost。
- * three 默认 alpha: true，这里用 alpha: false（舞台背景不透明）。DPR ≥ 2 关抗锯齿，见 gl.ts
+ * three 默认 alpha: true，这里用 alpha: false（舞台背景不透明）。DPR ≥ 2 关抗锯齿，见 antialias.ts
  */
 export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost: () => void): StageImpl | null {
   const canvas = document.createElement('canvas');

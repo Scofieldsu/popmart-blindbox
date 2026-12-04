@@ -71,6 +71,8 @@ interface HarnessExtra {
   initialSize?: [number, number];
   /** createWebGL 里同步报告上下文丢失 */
   lostSync?: boolean;
+  /** 给了就让假循环带上 setFrameGap，把每次设的间隔记在这里（只记录，不限帧） */
+  gaps?: number[];
 }
 
 function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra = {}): Harness {
@@ -109,7 +111,12 @@ function harness(options: OpeningOptions = {}, webgl = true, extra: HarnessExtra
       tick = (dt, ts) => {
         if (!loopPaused) t(dt, ts);
       };
-      return { setPaused: p => { loopPaused = p; h.paused.push(p); }, dispose: () => void (loopDisposed = true) };
+      const gaps = extra.gaps;
+      return {
+        setPaused: p => { loopPaused = p; h.paused.push(p); },
+        dispose: () => void (loopDisposed = true),
+        ...(gaps && { setFrameGap: (gap: number) => void gaps.push(gap) }),
+      };
     },
     watchSize(_host, cb) {
       onResize = cb;
@@ -490,6 +497,24 @@ describe('开盒舞台：循环停着时不留空白', () => {
     expect(cues).toEqual(['shake']);
     h.tick(1 / 60);
     expect(lastTau(h.gl!)).toBeCloseTo(tau + 1 / 60, 10);
+  });
+
+  it('待机每帧把间隔设成 1000/30；开盒时设 0；播完卡片还在浮动时仍是 0，reset 回到待机后又是 1000/30', async () => {
+    const gaps: number[] = [];
+    const h = harness({}, true, { gaps });
+    h.stage.setBox('basic', ORANGE);
+    h.tick(1 / 60);
+    h.tick(1 / 60);
+    expect(gaps).toEqual([1000 / 30, 1000 / 30]);
+    const run = h.stage.playOpening(params('basic', 'n'));
+    h.tick(1 / 60);
+    expect(gaps.at(-1)).toBe(0);
+    h.run(3.5);
+    expect(await run.done).toBe('completed');
+    expect(gaps.at(-1)).toBe(0);
+    h.stage.reset();
+    h.tick(1 / 60);
+    expect(gaps.at(-1)).toBe(1000 / 30);
   });
 
   it('还没有盒子时尺寸变了不画（渲染实现还没有盒子）', () => {

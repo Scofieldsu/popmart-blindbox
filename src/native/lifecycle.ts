@@ -21,7 +21,10 @@ export function watchAppVisibility(onChange: (visible: boolean) => void, source:
   return watchWebVisibility(onChange, source);
 }
 
-/** 真机：pause 是后台，resume 是前台。取消订阅会卸掉两个监听 */
+/**
+ * 真机：pause 是后台，resume 是前台。取消订阅会卸掉两个监听。
+ * 和网页版不同，这里不去重：安卓在多窗口、系统对话框盖住时也会发 pause（页面其实还看得见），事件来几次就回调几次
+ */
 export function watchNativeVisibility(onChange: (visible: boolean) => void, app: AppVisibility): () => void {
   let alive = true;
   const handles: { remove(): Promise<void> | void }[] = [];
@@ -31,7 +34,7 @@ export function watchNativeVisibility(onChange: (visible: boolean) => void, app:
     }).then(handle => {
       if (!alive) void handle.remove();
       else handles.push(handle);
-    });
+    }).catch(err => console.error('前后台监听注册失败', err));
   };
   listen('pause', false);
   listen('resume', true);

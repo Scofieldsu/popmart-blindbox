@@ -163,6 +163,12 @@ export function retainCardFace(face: CardFace): () => void {
 
 const clearedListeners = new Set<() => void>();
 const resumedListeners = new Set<() => void>();
+let suspended = false;
+
+/** 进后台清过缓存、还没回到前台。CardView 挂载时和卡面画好时都要看它，不能只靠各自收到的通知 */
+export function cardFacesSuspended(): boolean {
+  return suspended;
+}
 
 /** 缓存被清空（进后台）。返回取消订阅 */
 export function onCardFacesCleared(cb: () => void): () => void {
@@ -178,11 +184,13 @@ export function onCardFacesResumed(cb: () => void): () => void {
 
 /** 清空卡面缓存并释放已生成的金箔遮罩 URL。挂着的卡会收到通知，先丢掉画布 */
 export function clearCardFaces(): void {
+  suspended = true;
   cache.clear();
   for (const cb of [...clearedListeners]) cb();
 }
 
 /** 回到前台：通知挂着的卡重新绘制（后台清掉的那批要重画） */
 export function resumeCardFaces(): void {
+  suspended = false;
   for (const cb of [...resumedListeners]) cb();
 }

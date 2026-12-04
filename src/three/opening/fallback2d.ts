@@ -215,18 +215,19 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
   function ensureFx(): void {
     const w = Math.max(1, Math.round(size.width * size.ratio));
     const h = Math.max(1, Math.round(size.height * size.ratio));
-    if (w > 0 && h > 0 && (fx.width !== w || fx.height !== h)) {
+    if (fx.width !== w || fx.height !== h) {
       fx.width = w;
       fx.height = h;
     }
   }
 
+  /** 没开盒时不碰粒子画布：clearRun 把它清成 0×0，待机帧不能再把整块舞台大小的画布分配回来 */
   function drawDots(tau: number | null): void {
+    if (!run || tau === null) return;
     ensureFx();
     const ctx = fx.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, fx.width, fx.height);
-    if (!run || tau === null) return;
     const px = (size.height / 100) * size.ratio;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
