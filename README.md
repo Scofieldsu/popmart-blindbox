@@ -2,7 +2,7 @@
 
 原创动物卡片盲盒 Android 单机游戏：花爪爪币开盲盒，收集真实感萌猫卡片和 Q 版漫画卡片，把喜欢的卡摆上展示墙产出爪爪币；集齐一个系列就能领养一只 Q 版宠物，在家里养。
 
-> **开发中。** 第 1～7 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙、宠物之家、内容图和字体）已完成，可以在电脑浏览器里玩（见「试玩」）。第一季 7 个系列的 70 张款式图、毛发图和花纹特写都是正式 WebP，`content-src/pending.json` 是 `[]`；图片加载失败时卡面显示系列色占位。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
+> **开发中。** 第 1～8 阶段（游戏逻辑、卡面渲染、3D 开盒动画、界面、3D 展示墙、宠物之家、内容图和字体、安卓打包）已完成，可以在电脑浏览器里玩（见「试玩」），也能打出安卓 APK（见「本地开发」；还没有在真机上测过帧率）。第一季 7 个系列的 70 张款式图、毛发图和花纹特写都是正式 WebP，`content-src/pending.json` 是 `[]`；图片加载失败时卡面显示系列色占位。「卡面画廊」和「开盒动画」两节是程序实际渲染的截图（桌面 Chrome 里的开发页面，不是 Android 真机截图）；「预览（设计稿）」里是设计阶段的效果图，图里的名称、价格和数字有的还是占位，以设计文档为准。卡片里的猫咪照片由 AI 生成。
 
 ## 试玩
 
@@ -90,7 +90,7 @@
 | 5 | 3D 展示墙：暖色条纹墙纸、木质挂镜线、三列相框和小射灯；多于一屏时上下滑动；气泡和按钮仍是 DOM。没有 WebGL 或上下文丢失时退回 CSS 网格。展示墙进页面才建、离开就释放。新增 18 个单测（现共 603 个）；重拍展示墙页，另加新玩家、平面网格降级和 3 张实验室图，截图测试现共 133 个 | 已完成 |
 | 6 | 宠物之家：3 套 Q 版系列数据（图片先用系列色占位）、存档第 2 版、领养和亲密度、商店、SVG 宠物和家 / 换装 / 领养页面；新增 55 个单测（现共 658 个）、15 个页面和画廊截图（截图测试现共 148 个） | 已完成 |
 | 7 | 内容生产：图片管线、第一季 7 个系列 70 张正式 WebP（其中 58 张用 AI 新生成）、霞鹜文楷和马善政子集；新增 14 个单测（现共 672 个），截图测试仍是 148 个 | 已完成 |
-| 8 | Android 打包：Capacitor 生成 APK | 未开始 |
+| 8 | Android 打包：Capacitor 9 竖屏 APK，包名 com.mengzhua.kahe。调试包 9.7 MB，签名发布包 6.1 MB。单测 720 个，截图仍是 148 个 | 已完成 |
 
 ## 技术栈
 
@@ -116,7 +116,16 @@ npm run build               # 类型检查 + 构建到 dist/，最后检查 thre
 npm run content:build       # 把 content-src 里的源图做成 public/assets 下的 WebP
 npm run content:import -- --file <图片> --series <系列 id> --slot <01–08|sp|fur>
 npm run fonts:subset        # 按卡面用字重新子集化字体（需要本机 fontTools，不进 package.json）
+npm run android:sync        # 构建网页并同步进 android/
+npm run android:debug       # 同步后打调试 APK（debug 签名）
+npm run android:release     # 同步后打签名发布 APK
+npm run android:check -- debug|release
+                            # 包名、minSdk 26、targetSdk 37、竖屏、没有 INTERNET、图标还在、小于 60 MB
 ```
+
+安卓打包需要 JDK 21 和 Android SDK（build-tools 37.0.0），脚本自己找，不改系统环境变量：`JAVA_HOME` 不是 21 就去找 `%LOCALAPPDATA%\Programs\Microsoft\jdk-21*`；SDK 先看 `android/local.properties` 的 `sdk.dir`，没有就用 `%LOCALAPPDATA%\Android\Sdk` 并写进这个不提交的文件。
+
+发布包的密钥库在 `%USERPROFILE%\.mengzhua\`：`mengzhua.jks` 和写着密码的 `signing.properties`，第一次 `npm run android:release` 时生成，不在仓库里。把这个目录备份到仓库以外的地方；丢了就不能给已经安装的包升级。
 
 `test:visual:update` 只重拍超过容差的图；改了样式想让基准图完全跟上时用 `npx playwright test --update-snapshots=all`，看过新图再提交。
 
@@ -177,11 +186,12 @@ src/
   save/         存档校验、版本迁移、主存档 + 备份 + 恢复位读写
   three/        3D 场景：opening/ 是开盒舞台，wall/ 是展示墙；不支持 WebGL 时分别降级为 2D 翻卡和 CSS 网格
   ui/           界面：store（状态和存档队列）、model（页面数据的纯函数）、components、screens
-  native/       震动、存储、前后台切换的封装（第 8 阶段换成 Capacitor 插件）
+  native/       震动、存储、前后台切换、返回键、状态栏和启动图的封装（真机走 Capacitor 插件，网页照旧）
 dev/            开发版 App、开发画廊、开盒实验室、展示墙实验室和宠物画廊（npm run dev 下使用；只有 test:visual:preview 会把它们打包到 dist-dev/）
 content-src/    内容图源文件（JPEG）和待生成清单 pending.json
 public/assets/  导出的 WebP 和字体子集
-scripts/        内容图转 WebP、字体子集化、生产包检查
+scripts/        内容图转 WebP、字体子集化、生产包检查、安卓图标和安卓打包
+android/        Capacitor 生成的安卓工程（竖屏，图标和启动图已放进去）
 tests/          Vitest 单测
   visual/       Playwright 卡面、开盒和页面截图测试和基准图
 docs/

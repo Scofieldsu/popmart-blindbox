@@ -4,6 +4,7 @@ import type { Rng } from '../engine/rng';
 import type { Haptics } from '../native/haptics';
 import { watchAppVisibility, type VisibilitySource } from '../native/lifecycle';
 import { loadSave, writeSave, type KV } from '../save/storage';
+import { installBackButton } from './back';
 import { App } from './app';
 import { bootNotices } from './model/notices';
 import { missingFeatures, type WebViewProbe } from './model/webview';
@@ -47,6 +48,7 @@ export async function startApp(root: HTMLElement, deps: BootDeps): Promise<AppHa
   if (loaded.source !== 'main') void store.persist();
   for (const notice of bootNotices(loaded, missingFeatures(deps.probe))) void store.ask(notice);
   render(h(App, { services: { store, haptics: deps.haptics, forceFallback: deps.forceFallback ?? false } }), root);
+  const offBack = installBackButton(store, deps.now);
   const unwatch = watchAppVisibility(visible => {
     if (visible) {
       resumeCardFaces();
@@ -59,6 +61,7 @@ export async function startApp(root: HTMLElement, deps: BootDeps): Promise<AppHa
     store,
     queue,
     dispose() {
+      offBack();
       unwatch();
       render(null, root);
     },

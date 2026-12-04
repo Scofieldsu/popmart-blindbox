@@ -1,6 +1,7 @@
 import { TopBar } from '../components/TopBar';
 import { useServices, useSnapshot } from '../hooks';
 import type { Route } from '../store';
+import { tapVersion } from '../perf';
 import { APP_VERSION } from '../version';
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange(v: boolean): void }) {
@@ -30,7 +31,7 @@ export function SettingsScreen({ back }: { back: Route }) {
         </div>
         <p class="mz-section-title">关于</p>
         <div class="mz-list">
-          <div class="mz-row">
+          <div class="mz-row" role="button" onClick={() => tapVersion()}>
             版本
             <span class="value">{APP_VERSION}</span>
           </div>

@@ -47,7 +47,7 @@ body {
 
 .mz-body {
   position: absolute;
-  inset: 0 0 var(--mz-nav-h) 0;
+  inset: 0 0 calc(var(--mz-nav-h) + env(safe-area-inset-bottom, 0px)) 0;
   z-index: 1;
 }
 
@@ -69,13 +69,13 @@ body {
 /* 顶栏 */
 .mz-top {
   flex: none;
-  height: var(--mz-top-h);
+  height: calc(var(--mz-top-h) + env(safe-area-inset-top, 0px));
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 16px 6px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 6px;
   position: relative;
   z-index: 5;
 }
@@ -167,7 +167,9 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--mz-nav-h);
+  height: calc(var(--mz-nav-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
   z-index: 20;
   display: flex;
   background: #fff;
@@ -321,7 +323,7 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--mz-top-h) + 6px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--mz-top-h) + 6px);
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -449,6 +451,21 @@ body {
   font-size: 13px;
   color: var(--mz-muted);
   margin-top: 2px;
+}
+.mz-perf {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--mz-top-h) + 8px);
+  right: 8px;
+  z-index: 40;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(61, 43, 31, 0.78);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre-line;
+  pointer-events: none;
 }
 .mz-row span.value {
   color: var(--mz-muted);
@@ -621,7 +638,7 @@ body {
 .mz-menu {
   position: fixed;
   z-index: 31;
-  top: calc(var(--mz-top-h) - 6px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--mz-top-h) - 6px);
   left: 16px;
   min-width: 170px;
   background: #fff;

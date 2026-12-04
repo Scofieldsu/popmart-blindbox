@@ -2,6 +2,7 @@ import { CelebrationHost } from './components/Celebration';
 import { DialogHost } from './components/DialogHost';
 import { NavBar } from './components/NavBar';
 import { Toasts } from './components/Toasts';
+import { PerfHud } from './perf';
 import { Services, useSnapshot, type AppServices } from './hooks';
 import { AdoptScreen } from './screens/AdoptScreen';
 import { DexScreen } from './screens/DexScreen';
@@ -54,6 +55,7 @@ function Shell() {
       <CelebrationHost />
       <DialogHost />
       <Toasts />
+      <PerfHud />
     </div>
   );
 }

@@ -397,6 +397,8 @@ interface SaveState {
 - 构建：`npm run build` → `npx cap sync android` → Gradle 出 debug APK；release APK 用本地生成的 keystore 签名。
 - APK 体积目标 < 60 MB（图片 WebP、字体子集化）。
 
+实现注记（2026-12-04）：脚本自己找 JDK 21（忽略系统里的 JDK 25）和 Android SDK（`android/local.properties` 的 `sdk.dir`，没有就用 `%LOCALAPPDATA%\Android\Sdk`）。Gradle 包装器保留官方 `distributionUrl` 和固定的 `distributionSha256Sum`；services.gradle.org 在本机会超时，所以脚本调 `gradlew` 之前先从腾讯镜像把同一个 zip 下进包装器缓存，sha256 对上才放进去，包装器解压前自己再校验一遍。`npm run android:debug` 出调试包，实测 10,124,440 字节（约 9.7 MB）；`npm run android:release` 在 `%USERPROFILE%\.mengzhua\`（或 `MZ_KEYSTORE_DIR`）生成密钥库（`mengzhua.jks` 和写着密码的 `signing.properties`）并出签名包，实测 6,374,835 字节（约 6.1 MB）。密钥库不要放进仓库，要备份到仓库以外的地方，丢了就不能给已安装的包升级。包名 `com.mengzhua.kahe`，竖屏，minSdk 26，targetSdk 37，没有 INTERNET。状态栏叠在网页上、深色图标；顶栏和底栏用 `env(safe-area-inset-*)` 让出来。返回键先关对话框和庆祝，再退出沉浸，再回到上一页；五个主入口上两秒内再按一次才退出。设置里连点版本五行可以打开帧率、帧时间和 JS 堆（没有 `performance.memory` 时写「JS 堆不可用」），用来在真机上看流畅度。本机没有模拟器，代理没有在真机上测帧率。
+
 ## 12. 范围外（第一版不做）
 
 - 狗和其他动物系列（数据结构已支持）

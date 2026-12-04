@@ -16,7 +16,7 @@
   z-index: 1;
   height: 100%;
   box-sizing: border-box;
-  padding-bottom: var(--mz-nav-h);
+  padding-bottom: calc(var(--mz-nav-h) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   transition: opacity 0.25s ease;
