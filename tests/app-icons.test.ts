@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseWebpSize } from '../scripts/lib/webp.ts';
 
 const res = join(import.meta.dirname, '..', 'content-src', 'app', 'res');
 
@@ -9,6 +10,20 @@ function pngSize(path: string): { w: number; h: number } {
   expect(buf.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   expect(buf.subarray(12, 16).toString('ascii')).toBe('IHDR');
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
+
+function resFiles(): string[] {
+  return readdirSync(res, { recursive: true, encoding: 'utf8' }).filter(f => statSync(join(res, f)).isFile());
+}
+
+function riffChunks(buf: Buffer): string[] {
+  const chunks: string[] = [];
+  for (let offset = 12; offset + 8 <= buf.length;) {
+    const size = buf.readUInt32LE(offset + 4);
+    chunks.push(buf.toString('ascii', offset, offset + 4));
+    offset += 8 + size + (size & 1);
+  }
+  return chunks;
 }
 
 describe('安卓图标', () => {
@@ -49,14 +64,28 @@ describe('安卓图标', () => {
   });
 
   it('启动图是米白底上居中 160dp 的圆角图标，不再有整屏位图', () => {
-    expect(pngSize(join(res, 'drawable-nodpi', 'splash_icon.png'))).toEqual({ w: 480, h: 480 });
     const splash = readFileSync(join(res, 'drawable', 'splash.xml'), 'utf8');
     expect(splash).toContain('<layer-list');
     expect(splash).toContain('<solid android:color="#FFF8F0" />');
     expect(splash).toMatch(
       /<item\s+android:width="160dp"\s+android:height="160dp"\s+android:gravity="center"\s+android:drawable="@drawable\/splash_icon" \/>/,
     );
-    const files = readdirSync(res, { recursive: true, encoding: 'utf8' });
-    expect(files.filter(f => basename(f) === 'splash.png')).toEqual([]);
+    expect(resFiles().filter(f => basename(f) === 'splash.png')).toEqual([]);
+  });
+
+  it('启动图图标是带透明圆角的有损 WebP，没有同名 PNG', () => {
+    const buf = readFileSync(join(res, 'drawable-nodpi', 'splash_icon.webp'));
+    expect(parseWebpSize(buf)).toEqual({ width: 480, height: 480, chunk: 'VP8X' });
+    const chunks = riffChunks(buf);
+    expect(chunks).toContain('ALPH');
+    expect(chunks).toContain('VP8 ');
+    expect(chunks).not.toContain('VP8L');
+    expect(resFiles().filter(f => basename(f) === 'splash_icon.png')).toEqual([]);
+  });
+
+  it('res 下每个文件都小于 256 KB', () => {
+    const files = resFiles();
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(statSync(join(res, f)).size, f).toBeLessThan(256 * 1024);
   });
 });

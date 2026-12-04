@@ -4,14 +4,15 @@
  * 离边 4px 的那一行 / 列拉伸到画布边，四角用离角 4px 那一点，整张不透明。
  * 任何遮罩的可见区都不超过 72/108，看不到外圈和源图的交界；猫和礼盒在源图内切圆半径的 0.9 以内，
  * 缩到 73/108 仍在 66dp 的安全圆里。自适应图标的底只是兜底的纯色（源图四角离角 4px 那几点的平均色）。
- * 旧版方标和圆标是同一张整画面中间的 72/108，两张字节相同。
- * 启动图是 drawable/splash.xml：米白底（#FFF8F0，和 --mz-bg 一样）上居中 160dp 的圆角图标。
+ * 旧版方标和圆标是同一张整画面中间的 72/108，两张字节相同；源图边框落进裁剪框就报错退出。
+ * 启动图是 drawable/splash.xml：米白底（#FFF8F0，和 --mz-bg 一样）上居中 160dp 的圆角图标，
+ * 图标是 drawable-nodpi/splash_icon.webp（有损带透明；同名 PNG 会让 aapt2 报重复资源）。
  * 每张前景生成后在 Chrome 里沿源图边框内外各取一像素比对，任一通道差超过 6 就报错退出。
- * content-src/app/res 整个目录归本脚本管，写之前先清空，不要往里手放文件。
+ * content-src/app/res 整个目录归本脚本管，每次整体换新，不要往里手放文件。
  *
  *   node scripts/app-icons.ts
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withChrome } from './lib/raster.ts';
@@ -45,6 +46,8 @@ const EDGE_INSET = 4;
 const SEAM_TOLERANCE = 6;
 const SPLASH_ICON = 480;
 const SPLASH_RADIUS = 0.22;
+/** 不能用 1：Chromium 在 1.0 时改走无损 VP8L，体积回到上百 KB */
+const SPLASH_WEBP_QUALITY = 0.9;
 
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -76,8 +79,28 @@ const SPLASH_XML = `<?xml version="1.0" encoding="utf-8"?>
 </layer-list>
 `;
 
-function pngFromLatin1(s: string): Buffer {
+function fromLatin1(s: string): Buffer {
   return Buffer.from(s, 'latin1');
+}
+
+/** 先写进旁边的临时目录，写完再把旧 res 挪开、换上新的；中途失败时旧 res 原样留着 */
+function replaceRes(write: (dir: string) => void): void {
+  const staging = `${res}.tmp-${process.pid}`;
+  const retired = `${res}.old-${process.pid}`;
+  rmSync(staging, { recursive: true, force: true });
+  try {
+    write(staging);
+    if (existsSync(res)) renameSync(res, retired);
+    try {
+      renameSync(staging, res);
+    } catch (err) {
+      if (existsSync(retired)) renameSync(retired, res);
+      throw err;
+    }
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+  rmSync(retired, { recursive: true, force: true });
 }
 
 async function main(): Promise<void> {
@@ -94,10 +117,11 @@ async function main(): Promise<void> {
     const farEdge = n - 1 - arg.edgeInset;
     const hex = (r: number, g: number, b: number) =>
       `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-    const blobOf = async (canvas: HTMLCanvasElement) => {
+    const blobOf = async (canvas: HTMLCanvasElement, mime = 'image/png', quality?: number) => {
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(b => (b ? resolve(b) : reject(new Error('toBlob 失败'))), 'image/png');
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error('toBlob 失败'))), mime, quality);
       });
+      if (blob.type !== mime) throw new Error(`Chrome 没有按 ${mime} 编码，实际 ${blob.type}`);
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let s = '';
       for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -165,20 +189,26 @@ async function main(): Promise<void> {
       return { canvas, ctx, origin, end };
     };
 
-    const out: { path: string; png: string }[] = [];
+    const out: { path: string; data: string }[] = [];
     for (const [dir, size] of arg.foreground) {
       const art = compose(size);
       checkSeam(art.ctx, size, art.origin, art.end);
-      out.push({ path: `${dir}/ic_launcher_foreground.png`, png: await blobOf(art.canvas) });
+      out.push({ path: `${dir}/ic_launcher_foreground.png`, data: await blobOf(art.canvas) });
     }
     for (const [dir, size] of arg.legacy) {
       const full = size * arg.layer / arg.visible;
       const inset = (full - size) / 2;
+      const art = compose(full);
+      if (art.origin > inset || art.end < inset + size) {
+        throw new Error(
+          `${size}px 旧版图的裁剪框 [${inset}, ${inset + size}) 超出了源图 [${art.origin}, ${art.end})，源图边框会露出来`,
+        );
+      }
       const canvas = canvasOf(size, size);
-      context(canvas, false).drawImage(compose(full).canvas, inset, inset, size, size, 0, 0, size, size);
-      const png = await blobOf(canvas);
-      out.push({ path: `${dir}/ic_launcher.png`, png });
-      out.push({ path: `${dir}/ic_launcher_round.png`, png });
+      context(canvas, false).drawImage(art.canvas, inset, inset, size, size, 0, 0, size, size);
+      const data = await blobOf(canvas);
+      out.push({ path: `${dir}/ic_launcher.png`, data });
+      out.push({ path: `${dir}/ic_launcher_round.png`, data });
     }
 
     const splash = canvasOf(arg.splashIcon, arg.splashIcon);
@@ -187,7 +217,10 @@ async function main(): Promise<void> {
     sctx.roundRect(0, 0, arg.splashIcon, arg.splashIcon, arg.splashIcon * arg.splashRadius);
     sctx.clip();
     sctx.drawImage(img, 0, 0, arg.splashIcon, arg.splashIcon);
-    out.push({ path: 'drawable-nodpi/splash_icon.png', png: await blobOf(splash) });
+    out.push({
+      path: 'drawable-nodpi/splash_icon.webp',
+      data: await blobOf(splash, 'image/webp', arg.splashQuality),
+    });
 
     const actual = context(canvasOf(n, n), false);
     actual.drawImage(img, 0, 0);
@@ -206,22 +239,24 @@ async function main(): Promise<void> {
     seamTolerance: SEAM_TOLERANCE,
     splashIcon: SPLASH_ICON,
     splashRadius: SPLASH_RADIUS,
+    splashQuality: SPLASH_WEBP_QUALITY,
   }));
 
-  rmSync(res, { recursive: true, force: true });
-  for (const file of result.files) {
-    const dest = join(res, file.path);
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, pngFromLatin1(file.png));
-  }
-  const xmlDir = join(res, 'mipmap-anydpi-v26');
-  mkdirSync(xmlDir, { recursive: true });
-  writeFileSync(join(xmlDir, 'ic_launcher.xml'), ADAPTIVE_XML);
-  writeFileSync(join(xmlDir, 'ic_launcher_round.xml'), ADAPTIVE_XML);
-  const drawable = join(res, 'drawable');
-  mkdirSync(drawable, { recursive: true });
-  writeFileSync(join(drawable, 'ic_launcher_background.xml'), backgroundXml(result.background));
-  writeFileSync(join(drawable, 'splash.xml'), SPLASH_XML);
+  replaceRes(dir => {
+    for (const file of result.files) {
+      const dest = join(dir, file.path);
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, fromLatin1(file.data));
+    }
+    const xmlDir = join(dir, 'mipmap-anydpi-v26');
+    mkdirSync(xmlDir, { recursive: true });
+    writeFileSync(join(xmlDir, 'ic_launcher.xml'), ADAPTIVE_XML);
+    writeFileSync(join(xmlDir, 'ic_launcher_round.xml'), ADAPTIVE_XML);
+    const drawable = join(dir, 'drawable');
+    mkdirSync(drawable, { recursive: true });
+    writeFileSync(join(drawable, 'ic_launcher_background.xml'), backgroundXml(result.background));
+    writeFileSync(join(drawable, 'splash.xml'), SPLASH_XML);
+  });
   console.log(
     `已写出 ${result.files.length} 张图和 4 个 xml → content-src/app/res`
     + `（兜底底色 ${result.background}，源图边框内外最大色差 ${result.worstSeam}，上限 ${SEAM_TOLERANCE}）`,
