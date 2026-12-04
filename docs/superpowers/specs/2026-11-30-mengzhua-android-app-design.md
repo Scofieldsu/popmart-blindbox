@@ -82,7 +82,7 @@ interface CardInstance { id: string; styleId: string; variant: Variant; serial?:
 
 款式照片 3:4，导出 WebP 768×1024、质量 80；毛发特写 1:1，WebP 768×768。存放在 `public/assets/content/<animal>/<series>/`。
 
-实现（第 7a 阶段）：源图在 `content-src/<animal>/<series>/<slot>.jpg`。已有的 12 张从设计稿按字节复制，新图用 `npm run content:import` 收成 JPEG 质量 0.92、长边不超过 1536。`npm run content:build` 用本机 Chrome 居中裁切并导出 WebP，不新增 npm 依赖。还没画的路径列在 `content-src/pending.json`；清单清空即 70 张齐。`public/assets`（图片加字体）上限 24 MB，给 APK 60 MB 的目标留余量。
+实现（第 7a 阶段）：源图在 `content-src/<animal>/<series>/<slot>.jpg`。已有的 12 张从设计稿按字节复制，新图用 `npm run content:import` 收成 JPEG 质量 0.92、长边不超过 1536。`npm run content:build` 用本机 Chrome 居中裁切并导出 WebP，不新增 npm 依赖。还没画的路径列在 `content-src/pending.json`；清单清空即 70 张齐。第 7b 阶段用 Cursor 的出图工具按系列补齐了其余 58 张（每个系列先出定调图，确认后其余以它为参考），清单现在是 `[]`。`public/assets`（图片加字体）上限 24 MB，给 APK 60 MB 的目标留余量。
 
 ## 4. 卡片版本与卡面设计
 
