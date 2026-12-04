@@ -206,7 +206,23 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
     target.getContext('2d')?.drawImage(art.canvas, 0, 0);
   }
 
+  /** 宽高设成 0 会丢掉画布后备存储（一张 600×840 的卡面大约 2 MB） */
+  function releaseBitmap(c: HTMLCanvasElement): void {
+    c.width = 0;
+    c.height = 0;
+  }
+
+  function ensureFx(): void {
+    const w = Math.max(1, Math.round(size.width * size.ratio));
+    const h = Math.max(1, Math.round(size.height * size.ratio));
+    if (w > 0 && h > 0 && (fx.width !== w || fx.height !== h)) {
+      fx.width = w;
+      fx.height = h;
+    }
+  }
+
   function drawDots(tau: number | null): void {
+    ensureFx();
     const ctx = fx.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, fx.width, fx.height);
@@ -255,6 +271,9 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
     },
     clearRun() {
       run = null;
+      releaseBitmap(front);
+      releaseBitmap(back);
+      releaseBitmap(fx);
     },
     render(frame) {
       const f = fallbackFrame(tier, run?.rarity ?? null, run ? frame : { ...frame, tau: null });
@@ -285,8 +304,7 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
     resize(width, height) {
       const ratio = Math.min(globalThis.devicePixelRatio || 1, pixelRatioCap);
       size = { width, height, ratio };
-      fx.width = Math.max(1, Math.round(width * ratio));
-      fx.height = Math.max(1, Math.round(height * ratio));
+      ensureFx();
     },
     cardRect(): ScreenRect | null {
       if (!run || card.style.display === 'none') return null;
@@ -295,6 +313,7 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
       return { x: a.x - h.x, y: a.y - h.y, width: a.width, height: a.height };
     },
     dispose() {
+      for (const c of [front, back, fx, body, lid]) releaseBitmap(c);
       root.remove();
       run = null;
     },

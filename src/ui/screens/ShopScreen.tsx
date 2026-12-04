@@ -49,8 +49,12 @@ export function ShopScreen({ route }: { route: ShopRoute }) {
         <div class="mz-page">
           <button class="mz-btn pri" onClick={() => {
             const item = getItem(boughtFocus);
-            if (!item?.slot) return;
-            void store.dispatch({ type: 'setOutfit', seriesId: pet.seriesId, slot: item.slot, itemId: boughtFocus });
+            const slot = item?.slot;
+            if (!slot) return;
+            void (async () => {
+              const r = await store.dispatch({ type: 'setOutfit', seriesId: pet.seriesId, slot, itemId: boughtFocus });
+              if (r.ok && game.settings.haptics) haptics.impact('light');
+            })();
           }}>给 {pet.name} 穿上</button>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CAMERA_Z, COL_PITCH, FRAME_H, FRAME_W, ROW_PITCH, VIEW_WORLD_W,
+  CAMERA_Z, COL_PITCH, CONTENT_TOP, FRAME_H, FRAME_W, PAD_TOP, ROW_PITCH, VIEW_WORLD_W,
   cameraFovDeg, cameraY, contentSpan, framePoses, overlayRects, rowCount, viewPoint, wallMetrics,
 } from '../src/three/wall/layout';
 
@@ -76,5 +76,15 @@ describe('展示墙布局', () => {
     const max = m.scrollHeight - m.cssH;
     expect(cameraY(m, max + 500)).toBeCloseTo(cameraY(m, max));
     expect(cameraY(m, Number.NaN)).toBeCloseTo(top);
+    expect(cameraY(m, Number.POSITIVE_INFINITY)).toBeCloseTo(top);
+  });
+
+  it('NaN 和 Infinity 不当成无限行，内容顶只有一处', () => {
+    expect(rowCount(Number.NaN)).toBe(0);
+    expect(rowCount(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(framePoses(Number.NaN)).toEqual([]);
+    expect(framePoses(Number.POSITIVE_INFINITY)).toEqual([]);
+    expect(CONTENT_TOP).toBe(FRAME_H / 2 + PAD_TOP);
+    expect(contentSpan(12).top).toBe(CONTENT_TOP);
   });
 });

@@ -14,6 +14,8 @@ export const ROW_PITCH = 1.58;
 /** 内容上边留给射灯，下边留一点空隙 */
 export const PAD_TOP = 0.42;
 export const PAD_BOTTOM = 0.2;
+/** 滚动内容的上沿。contentSpan、cameraY、overlayRects 共用，改一处不能把 DOM 和墙错开 */
+export const CONTENT_TOP = FRAME_H / 2 + PAD_TOP;
 /** 相机正好框住的世界宽度：三列相框加左右边距 */
 export const VIEW_WORLD_W = 3.32;
 export const CAMERA_Z = 5;
@@ -27,8 +29,14 @@ export interface FramePose {
   y: number;
 }
 
+/** NaN / Infinity 不当成「无限行」。调用方平时传的是格子数 */
+function finiteSlots(slotCount: number): number {
+  if (!Number.isFinite(slotCount) || slotCount <= 0) return 0;
+  return Math.floor(slotCount);
+}
+
 export function framePoses(slotCount: number): FramePose[] {
-  const n = Math.max(0, Math.floor(slotCount));
+  const n = finiteSlots(slotCount);
   const out: FramePose[] = [];
   for (let index = 0; index < n; index++) {
     const col = index % WALL_COLS;
@@ -40,7 +48,7 @@ export function framePoses(slotCount: number): FramePose[] {
 }
 
 export function rowCount(slotCount: number): number {
-  const n = Math.max(0, Math.floor(slotCount));
+  const n = finiteSlots(slotCount);
   return n === 0 ? 0 : Math.floor((n - 1) / WALL_COLS) + 1;
 }
 
@@ -48,7 +56,7 @@ export function rowCount(slotCount: number): number {
 export function contentSpan(slotCount: number): { top: number; bottom: number; height: number } {
   const rows = rowCount(slotCount);
   if (rows === 0) return { top: 0, bottom: 0, height: 0 };
-  const top = FRAME_H / 2 + PAD_TOP;
+  const top = CONTENT_TOP;
   const bottom = -(rows - 1) * ROW_PITCH - FRAME_H / 2 - PAD_BOTTOM;
   return { top, bottom, height: top - bottom };
 }
@@ -91,7 +99,7 @@ export function cameraFovDeg(metrics: WallMetrics): number {
 
 /** 相机看的世界 y。scrollTop 限制在能滚的范围内 */
 export function cameraY(metrics: WallMetrics, scrollTop: number): number {
-  const top = metrics.rows === 0 ? 0 : FRAME_H / 2 + PAD_TOP;
+  const top = metrics.rows === 0 ? 0 : CONTENT_TOP;
   const maxScroll = Math.max(0, metrics.scrollHeight - metrics.cssH);
   const y = Number.isFinite(scrollTop) ? Math.min(Math.max(scrollTop, 0), maxScroll) : 0;
   return top - metrics.viewWorldH / 2 - y / metrics.k;
@@ -108,7 +116,7 @@ export interface OverlayRect {
 
 /** 每个相框在滚动内容里的矩形。不看 scrollTop：内容坐标不随滚动变 */
 export function overlayRects(slotCount: number, metrics: WallMetrics): OverlayRect[] {
-  const top = metrics.rows === 0 ? 0 : FRAME_H / 2 + PAD_TOP;
+  const top = metrics.rows === 0 ? 0 : CONTENT_TOP;
   const width = FRAME_W * metrics.k;
   const height = FRAME_H * metrics.k;
   return framePoses(slotCount).map(p => ({

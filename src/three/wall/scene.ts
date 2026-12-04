@@ -6,13 +6,6 @@ import { DemandLoop } from './loop';
 import { paintCardGlow, paintLightPool, paintWallpaper } from './paint';
 import type { WallLayoutSnapshot, WallScene, WallSceneOptions, WallSlotDesc } from './types';
 
-/** 和开盒舞台一样用 WebGL2；alpha 关掉，墙纸自己铺满 */
-const CONTEXT: WebGLContextAttributes = {
-  alpha: false, antialias: true, depth: true, stencil: false,
-  // 按需渲染只画一帧就停。不保留缓冲时，浏览器合成之后画布会被清掉，截图会拍到一块空的墙纸色
-  premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'default',
-};
-
 interface Viewer {
   setSlots(slots: readonly WallSlotDesc[]): void;
   setScroll(scrollTop: number): void;
@@ -46,11 +39,18 @@ function makeTexture(paint: (ctx: CanvasRenderingContext2D, w: number, h: number
 function createWallViewer(host: HTMLElement, pixelRatioCap: number, viewWorldW: number | undefined, onLost: () => void): Viewer | null {
   const canvas = document.createElement('canvas');
   canvas.className = 'mzw-gl';
-  const gl = canvas.getContext('webgl2', CONTEXT);
+  const dpr = globalThis.devicePixelRatio || 1;
+  // 和开盒舞台同一条：DPR ≥ 2 关 MSAA。不从 opening 引入，避免两个按需包互相拽
+  const antialias = !(dpr >= 2);
+  const gl = canvas.getContext('webgl2', {
+    alpha: false, antialias, depth: true, stencil: false,
+    // 按需渲染只画一帧就停。不保留缓冲时，浏览器合成之后画布会被清掉
+    premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'default',
+  });
   if (!gl) return null;
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: false });
+    renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias, alpha: false });
   } catch {
     return null;
   }
@@ -173,11 +173,14 @@ export function createWallScene(host: HTMLElement, options: WallSceneOptions = {
   let wasReady = false;
   let loop: DemandLoop | null = null;
 
+  let dead = false;
   const fail = () => {
+    dead = true;
     mode = 'css';
     host.dataset.mode = 'css';
     delete host.dataset.ready;
     wasReady = false;
+    loop?.noteLost();
     loop?.setPaused(true);
     options.onLost?.();
   };
@@ -203,6 +206,7 @@ export function createWallScene(host: HTMLElement, options: WallSceneOptions = {
       })
     : null;
   loop?.setMotion(!(options.reducedMotion ?? prefersReduced()));
+  if (dead) loop?.noteLost();
 
   const applySize = () => {
     if (!viewer || disposed) return;
@@ -242,6 +246,8 @@ export function createWallScene(host: HTMLElement, options: WallSceneOptions = {
     setMotion(motion) {
       viewer?.setMotion(motion);
       loop?.setMotion(motion);
+      // 从闪烁定格到常亮：按需循环已经把这一帧取消了，补画一帧灯珠才是熄灭的颜色
+      if (!motion) loop?.invalidate();
     },
     setOnLayout(cb) {
       onLayout = cb;

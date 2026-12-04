@@ -1,4 +1,5 @@
 import { h, render } from 'preact';
+import { clearCardFaces, resumeCardFaces } from '../cards/render';
 import type { Rng } from '../engine/rng';
 import type { Haptics } from '../native/haptics';
 import { watchAppVisibility, type VisibilitySource } from '../native/lifecycle';
@@ -21,6 +22,14 @@ export interface BootDeps {
   visibility?: VisibilitySource;
 }
 
+/** 启动渲染或读档抛错时，白屏换成这一句，方便玩家知道不是卡死 */
+export const BOOT_FAIL_TEXT = '启动失败，请重新打开';
+
+export function showBootFailure(root: { textContent: string | null }, err: unknown): void {
+  console.error('启动失败', err);
+  root.textContent = BOOT_FAIL_TEXT;
+}
+
 export interface AppHandle {
   store: Store;
   queue: SaveQueue;
@@ -39,7 +48,12 @@ export async function startApp(root: HTMLElement, deps: BootDeps): Promise<AppHa
   for (const notice of bootNotices(loaded, missingFeatures(deps.probe))) void store.ask(notice);
   render(h(App, { services: { store, haptics: deps.haptics, forceFallback: deps.forceFallback ?? false } }), root);
   const unwatch = watchAppVisibility(visible => {
-    if (!visible) void store.dispatch({ type: 'settleWall' });
+    if (visible) {
+      resumeCardFaces();
+      return;
+    }
+    clearCardFaces();
+    void store.dispatch({ type: 'settleWall' });
   }, deps.visibility);
   return {
     store,

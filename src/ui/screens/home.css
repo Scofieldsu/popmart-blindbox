@@ -155,6 +155,10 @@
   overflow: auto;
   padding: 0 16px 20px;
 }
+/* 「给它穿上」和数量行不要跟商品格子平分剩余高度 */
+.mz-page:not(.mz-grid) {
+  flex: none;
+}
 .mz-preview {
   width: 180px;
   margin: 0 auto;

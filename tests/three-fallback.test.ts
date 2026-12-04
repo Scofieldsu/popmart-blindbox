@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { burstSpecs, particles } from '../src/three/opening/burst';
-import { BOX_TOP, FLOOR, UNIT, boxTopCqh, boxTopWorld, burstDots, depthScale, dotColors, fallbackFrame, screenY } from '../src/three/opening/fallback2d';
+import { BOX_TOP, FLOOR, UNIT, boxTopCqh, boxTopWorld, burstDots, createFallbackImpl, depthScale, dotColors, fallbackFrame, screenY } from '../src/three/opening/fallback2d';
 import { stageBackground } from '../src/three/opening/look';
 import { overlayStyle } from '../src/three/opening/overlay';
 import { CARD_REST, FRAME_TIME, flashOpacity, sceneDim, titlePose } from '../src/three/opening/timeline';
@@ -97,6 +97,48 @@ describe('2D 降级的粒子', () => {
   it('普通款的第二团没有点', () => {
     const second = burstSpecs('n', 1, CARD_REST, 7)[1];
     expect(burstDots(second, particles(second, 'n'), colors, 'n', 3)).toEqual([]);
+  });
+});
+
+describe('2D 画布后备存储', () => {
+  it('clearRun 和 dispose 把画布宽高清成 0', () => {
+    const prev = (globalThis as { document?: unknown }).document;
+    const made: { className: string; width: number; height: number }[] = [];
+    (globalThis as { document?: unknown }).document = {
+      createElement() {
+        const node = {
+          className: '',
+          style: {} as Record<string, string>,
+          classList: { toggle() {} },
+          append() {},
+          remove() {},
+          width: 4,
+          height: 4,
+          getContext() {
+            return { clearRect() {}, drawImage() {}, save() {}, restore() {}, beginPath() {}, arc() {}, fill() {} };
+          },
+        };
+        made.push(node);
+        return node;
+      },
+    };
+    try {
+      const impl = createFallbackImpl({ prepend() {} } as unknown as HTMLElement, 2);
+      impl.resize(100, 200);
+      const fx = made.find(n => n.className === 'mzo-2d-fx')!;
+      expect(fx.width).toBe(100);
+      impl.clearRun();
+      expect(made.find(n => n.className === 'front')!.width).toBe(0);
+      expect(made.find(n => n.className === 'back')!.height).toBe(0);
+      expect(fx.width).toBe(0);
+      impl.resize(100, 200);
+      expect(fx.width).toBe(100);
+      impl.dispose();
+      expect(made.filter(n => n.className === '').every(n => n.width === 0 && n.height === 0)).toBe(true);
+    } finally {
+      if (prev === undefined) delete (globalThis as { document?: unknown }).document;
+      else (globalThis as { document?: unknown }).document = prev;
+    }
   });
 });
 

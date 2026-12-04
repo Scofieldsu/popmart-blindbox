@@ -70,7 +70,7 @@ describe('两团粒子', () => {
     expect(b.points.visible).toBe(false);
   });
 
-  it('位置 = 起点 + 速度 × dt − 重力；用不到的粒子藏到下面', () => {
+  it('位置 = 起点 + 速度 × dt − 重力；用不到的粒子不画', () => {
     const spec = burstSpecs('r', 1, [0, 1, 0], 3)[0];
     const b = new Burst(new THREE.Texture());
     b.setup(spec, 'r');
@@ -78,7 +78,9 @@ describe('两团粒子', () => {
     const p = particles(spec, 'r');
     const pos = b.points.geometry.getAttribute('position');
     expect(pos.getY(0)).toBeCloseTo(p.p0[1]! + p.v[1]! * 0.5 - GRAVITY * 0.25, 5);
-    expect(pos.getY(spec.count)).toBe(-50);
+    expect(b.points.geometry.drawRange).toEqual({ start: 0, count: spec.count });
+    b.update(spec.at - 1);
+    expect(b.points.geometry.drawRange).toEqual({ start: 0, count: 0 });
   });
 
   it('普通款的第二团一颗也不显示', () => {

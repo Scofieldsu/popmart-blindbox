@@ -102,15 +102,16 @@ export class Burst {
     const { spec, data } = this;
     const dt = spec ? tau - spec.at : -1;
     this.points.visible = !!spec && spec.count > 0 && dt >= 0 && dt < BURST_LIFE;
-    if (!this.points.visible || !spec || !data) return;
-    for (let i = 0; i < BURST_SIZE; i++) {
-      if (i >= spec.count) {
-        this.position.setXYZ(i, 0, -50, 0);
-        continue;
-      }
+    if (!this.points.visible || !spec || !data) {
+      this.geometry.setDrawRange(0, 0);
+      return;
+    }
+    const n = Math.min(spec.count, BURST_SIZE);
+    for (let i = 0; i < n; i++) {
       const k = i * 3;
       this.position.setXYZ(i, data.p0[k]! + data.v[k]! * dt, data.p0[k + 1]! + data.v[k + 1]! * dt - GRAVITY * dt * dt, data.p0[k + 2]! + data.v[k + 2]! * dt);
     }
+    this.geometry.setDrawRange(0, n);
     this.position.needsUpdate = true;
     this.material.opacity = burstOpacity(dt);
   }

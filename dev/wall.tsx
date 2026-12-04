@@ -4,6 +4,7 @@ import { cardFace } from '../src/cards/face';
 import { getCardFace, retainCardFace } from '../src/cards/render';
 import type { Variant } from '../src/content/types';
 import { createWallScene, type WallLayoutSnapshot, type WallScene, type WallSlotDesc, type WallSlotKind } from '../src/three/wall';
+import { labLockText } from './wallLabel';
 import './wall.css';
 
 declare global {
@@ -62,11 +63,8 @@ function emptySlots(): WallSlotDesc[] {
   });
 }
 
-const LOCK_PRICE = [2000, 5000, 10000, 20000, 40000, 80000];
-
 function lockText(index: number): string {
-  const cost = LOCK_PRICE[index - 6];
-  return `解锁\n${(cost ?? 0).toLocaleString('en-US')}`;
+  return labLockText(index);
 }
 
 function Shot({ name }: { name: WallShot }) {

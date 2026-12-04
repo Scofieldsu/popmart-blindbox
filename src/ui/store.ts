@@ -262,9 +262,10 @@ export class Store {
     this.latest = result.state;
     const seq = ++this.seq;
     const saved = await this.deps.save(result.state);
+    // 更新的动作已经算进 latest 时，不要把这次自己的旧 result.state 刷上界面
     if (seq > this.publishedSeq) {
-      this.publishedSeq = seq;
-      this.patch({ game: result.state });
+      this.publishedSeq = this.seq;
+      this.patch({ game: this.latest });
     }
     if (!saved) this.saveFailedToast();
     const { toasts, celebrations } = feedbackFor(result.events);

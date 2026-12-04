@@ -39,6 +39,8 @@ export class RenderLoop {
   private visible = false;
   private paused = false;
   private disposed = false;
+  /** 两帧之间至少隔这么多毫秒。0 表示来一帧画一帧。待机用 1000/30 */
+  private gapMs = 0;
   private readonly unwatch: () => void;
   private readonly tick: Tick;
   private readonly deps: LoopDeps;
@@ -61,6 +63,11 @@ export class RenderLoop {
     this.update();
   }
 
+  /** 限制帧间隔。已经排上的那一帧还会画，从下一帧开始生效 */
+  setFrameGap(gapMs: number): void {
+    this.gapMs = gapMs;
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -80,6 +87,10 @@ export class RenderLoop {
   }
 
   private readonly step = (now: number): void => {
+    if (this.gapMs > 0 && this.last !== null && now - this.last < this.gapMs - 0.5) {
+      this.frame = this.deps.requestFrame(this.step);
+      return;
+    }
     const dt = this.last === null ? 0 : Math.max(0, (now - this.last) / 1000);
     this.last = now;
     this.frame = this.deps.requestFrame(this.step);

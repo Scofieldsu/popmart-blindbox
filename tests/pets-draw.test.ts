@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEMS, PETS } from '../src/content';
 import { herdBehavior, insideFloor, petBehavior, stillMoments, walkFrame } from '../src/pets/behavior';
 import { BREEDS } from '../src/pets/breeds';
-import { iconMark, wearMark } from '../src/pets/outfits';
+import { iconMark, wearLayer, wearMark } from '../src/pets/outfits';
 import { BODY_PATH, POSE_IDS, POSES, poseAnchors } from '../src/pets/poses';
 
 describe('动作模板', () => {
@@ -54,6 +54,10 @@ describe('衣服和商品图标', () => {
       expect(sit).not.toBe(lie);
       for (const id of POSE_IDS) expect(wearMark(item.id, POSES[id])).toContain(item.id);
     }
+  });
+
+  it('披风画在身体后面', () => {
+    expect(wearLayer('cape')).toBe('behind');
   });
 
   it('每件商品都有图标', () => {

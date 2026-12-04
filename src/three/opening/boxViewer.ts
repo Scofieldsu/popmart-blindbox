@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { BoxTier } from '../../content/types';
+import { antialiasForDpr } from './antialias';
 import { browserCanvas, createFxTextures } from './boxTextures';
 import { Burst, burstSpecs } from './burst';
 import { fitCamera } from './camera';
@@ -12,17 +13,20 @@ import { PEDESTAL_H, buildTier, type TierModel } from './tiers';
 import { CARD_REST, beam, beamSpin, boxShake, cardPose, halo, idleSway, innerLight, sceneDim, seamGlow } from './timeline';
 import type { OpeningSeries, ScreenRect } from './types';
 
-/** WebGL2 上下文的参数：和 three 的默认值基本一致，但 three 默认 alpha: true，这里用 alpha: false（舞台背景不透明），另开抗锯齿 */
-const CONTEXT: WebGLContextAttributes = { alpha: false, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' };
-
 /**
  * WebGL 舞台（原型 BoxViewer）：展台、三档盒子、盒缝漏光、盒内光、光柱、光晕、两团粒子和卡片。
- * 拿不到 WebGL2 上下文时返回 null（不打日志），舞台改用 2D；上下文丢失时调用 onLost
+ * 拿不到 WebGL2 上下文时返回 null（不打日志），舞台改用 2D；上下文丢失时调用 onLost。
+ * three 默认 alpha: true，这里用 alpha: false（舞台背景不透明）。DPR ≥ 2 关抗锯齿，见 gl.ts
  */
 export function createWebGLImpl(host: HTMLElement, pixelRatioCap: number, onLost: () => void): StageImpl | null {
   const canvas = document.createElement('canvas');
   canvas.className = 'mzo-gl';
-  const gl = canvas.getContext('webgl2', CONTEXT);
+  const dpr = globalThis.devicePixelRatio || 1;
+  // DPR ≥ 2 时关掉 MSAA，少占一块缓冲。截图是 DPR 1，仍然开着
+  const gl = canvas.getContext('webgl2', {
+    alpha: false, antialias: antialiasForDpr(dpr), depth: true, stencil: false,
+    premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default',
+  });
   if (!gl) return null;
   let renderer: THREE.WebGLRenderer;
   try {

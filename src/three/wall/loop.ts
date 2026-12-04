@@ -37,6 +37,10 @@ export class DemandLoop {
   private disposed = false;
   private motion = false;
   private dirty = false;
+  /** 第一次可见性回调是初始状态，不算「回到前台」 */
+  private primed = false;
+  /** 上下文丢了就不再排帧，之后 setPaused(false) 也不能把死循环叫起来 */
+  private lost = false;
   private readonly unwatch: () => void;
   private readonly draw: (now: number) => void;
   private readonly deps: DemandDeps;
@@ -45,7 +49,10 @@ export class DemandLoop {
     this.draw = draw;
     this.deps = deps;
     this.unwatch = deps.watchVisible(host, v => {
+      const resume = this.primed && v && !this.visible && !this.motion;
       this.visible = v;
+      this.primed = true;
+      if (resume) this.dirty = true;
       this.schedule();
     });
   }
@@ -61,6 +68,13 @@ export class DemandLoop {
 
   setMotion(motion: boolean): void {
     this.motion = motion;
+    this.schedule();
+  }
+
+  /** 上下文已经丢了：停掉正在排的帧，之后也不再排 */
+  noteLost(): void {
+    this.lost = true;
+    this.dirty = false;
     this.schedule();
   }
 
@@ -80,7 +94,7 @@ export class DemandLoop {
   }
 
   private schedule(): void {
-    const want = this.visible && !this.paused && !this.disposed && (this.motion || this.dirty);
+    const want = !this.lost && this.visible && !this.paused && !this.disposed && (this.motion || this.dirty);
     if (want && this.frame === null) this.frame = this.deps.requestFrame(this.step);
     else if (!want && this.frame !== null) {
       this.deps.cancelFrame(this.frame);

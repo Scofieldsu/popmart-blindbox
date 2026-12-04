@@ -95,7 +95,7 @@ export function fixtureKV(save: FixtureSave, now: number): KV & { data: Record<s
     case 'corrupt':
       return memoryKV({ [MAIN_KEY]: '{"version":1,"coins":', [BACKUP_KEY]: 'not json' });
     case 'backup':
-      return memoryKV({ [MAIN_KEY]: '{oop', [BACKUP_KEY]: JSON.stringify(midGame(now)) });
+      return memoryKV({ [MAIN_KEY]: '{oops', [BACKUP_KEY]: JSON.stringify(midGame(now)) });
     case 'future':
       return memoryKV({ [MAIN_KEY]: JSON.stringify({ ...midGame(now), version: 99 }) });
     case 'pets':

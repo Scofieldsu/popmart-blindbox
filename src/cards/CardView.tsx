@@ -4,7 +4,7 @@ import './effects.css';
 import { artFor, cardClass, forgetError, maskFor, needsMask, viewState, type ArtState, type StoredArt, type StoredMask } from './art-state';
 import { faceKey, type CardFace } from './face';
 import { PX_PER_CQW, STICKER_RADIUS, maskHole, pctRadius, pctRect, type Rect } from './layout';
-import { getCardFace, goldMaskUrl, peekCardFace, retainCardFace, type FaceArt } from './render';
+import { getCardFace, goldMaskUrl, onCardFacesCleared, onCardFacesResumed, peekCardFace, retainCardFace, type FaceArt } from './render';
 import { faceLabel } from './text';
 import { idlePoint, motionInputs, phaseOf, pointFromOrientation, recalibrate, tiltFromPoint, tiltVars, type Orientation, type Point } from './tilt';
 
@@ -39,8 +39,19 @@ const prefersReducedMotion = (): boolean =>
 function useFaceArt(face: CardFace | undefined): ArtState | null {
   const key = face ? faceKey(face) : null;
   const [stored, setStored] = useState<StoredArt | null>(null);
+  const [epoch, setEpoch] = useState(0);
+  /** 进后台清过缓存：先丢掉画布，等回到前台再重画，避免在后台把内存马上占回来 */
+  const [suspended, setSuspended] = useState(false);
+  useEffect(() => onCardFacesCleared(() => {
+    setStored(null);
+    setSuspended(true);
+  }), []);
+  useEffect(() => onCardFacesResumed(() => {
+    setSuspended(false);
+    setEpoch(n => n + 1);
+  }), []);
   useEffect(() => {
-    if (!face || key === null) return;
+    if (!face || key === null || suspended) return;
     let alive = true;
     // 挂载期间占住这一面：缓存满了也不会把正在显示的卡面（和它的金箔遮罩 URL）淘汰掉
     const release = retainCardFace(face);
@@ -59,9 +70,9 @@ function useFaceArt(face: CardFace | undefined): ArtState | null {
       // 失败结果只对本次尝试有效；换键后丢掉，换回来时从 loading 重试
       setStored(forgetError);
     };
-  }, [key]);
+  }, [key, epoch, suspended]);
   // 渲染时按当前键派生：换卡的第一帧就是 loading（缓存里已经画好就直接用），不会带着新 data-face 显示旧卡面
-  return artFor(stored, key, face ? peekCardFace(face) : null);
+  return artFor(stored, key, face && !suspended ? peekCardFace(face) : null);
 }
 
 /** 挂流光层时才请求金箔遮罩 URL；settled 表示已经有结果（失败时 url 是 null，只是没有流光） */

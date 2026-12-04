@@ -66,7 +66,7 @@ describe('界面状态：派发动作', () => {
     expect(s.snapshot.toasts.map(t => t.text)).toEqual(['爪爪币不够']);
   });
 
-  it('连点两次：第二次从第一次的结果算，按顺序刷新', async () => {
+  it('连点两次：后一次已经算完时，先写完的那次发布最新状态，不闪旧快照', async () => {
     const d = deferredSave();
     const s = store(freshState(), d.save);
     const seen: number[] = [];
@@ -78,7 +78,8 @@ describe('界面状态：派发动作', () => {
     await d.finish();
     await d.finish();
     await Promise.all([a, b]);
-    expect(seen).toEqual([2, 1]);
+    expect(seen).toEqual([1]);
+    expect(s.snapshot.game.tickets.basic).toBe(1);
     expect(s.snapshot.game.cards.map(c => c.id)).toEqual(['c1', 'c2']);
   });
 
@@ -182,7 +183,7 @@ describe('界面状态：派发动作', () => {
     gates[0]!(true);
     await flush();
     expect(written).toEqual([2, 0]); // 第二次写的是最新那份，中间那份被跳过
-    expect(s.snapshot.game.tickets.basic).toBe(2); // 最新那次还没写完，界面先停在第一次的结果
+    expect(s.snapshot.game.tickets.basic).toBe(0); // 第三次已经算完，不要把界面停在第一次的旧结果
     gates[1]!(false);
     const [ra, rb, rc] = await Promise.all([a, b, c]);
     await queue.idle();

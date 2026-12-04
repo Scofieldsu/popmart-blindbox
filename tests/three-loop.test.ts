@@ -90,6 +90,18 @@ describe('渲染循环', () => {
     expect(loop.running).toBe(true);
   });
 
+  it('待机间隔大约 30fps：来得太密的帧只排下一次，不推进时钟', () => {
+    const f = fakeDeps();
+    const ticks: number[] = [];
+    const loop = new RenderLoop(host, (_dt, now) => ticks.push(now), f.deps);
+    loop.setFrameGap(1000 / 30);
+    f.frame(1000);
+    f.frame(1016);
+    f.frame(1032);
+    f.frame(1048);
+    expect(ticks).toEqual([1000, 1048]);
+  });
+
   it('dispose 取消排着的帧、取消订阅，之后什么都不再跑；可以重复调用', () => {
     const f = fakeDeps();
     let ticks = 0;

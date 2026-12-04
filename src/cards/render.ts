@@ -161,7 +161,28 @@ export function retainCardFace(face: CardFace): () => void {
   };
 }
 
-/** 清空卡面缓存并释放已生成的金箔遮罩 URL */
+const clearedListeners = new Set<() => void>();
+const resumedListeners = new Set<() => void>();
+
+/** 缓存被清空（进后台）。返回取消订阅 */
+export function onCardFacesCleared(cb: () => void): () => void {
+  clearedListeners.add(cb);
+  return () => clearedListeners.delete(cb);
+}
+
+/** 回到前台，挂着的卡面可以重新要图。返回取消订阅 */
+export function onCardFacesResumed(cb: () => void): () => void {
+  resumedListeners.add(cb);
+  return () => resumedListeners.delete(cb);
+}
+
+/** 清空卡面缓存并释放已生成的金箔遮罩 URL。挂着的卡会收到通知，先丢掉画布 */
 export function clearCardFaces(): void {
   cache.clear();
+  for (const cb of [...clearedListeners]) cb();
+}
+
+/** 回到前台：通知挂着的卡重新绘制（后台清掉的那批要重画） */
+export function resumeCardFaces(): void {
+  for (const cb of [...resumedListeners]) cb();
 }

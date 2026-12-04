@@ -18,7 +18,7 @@ export interface StageDeps {
   createWebGL(host: HTMLElement, options: ImplOptions, onLost: () => void): StageImpl | null;
   createFallback(host: HTMLElement, options: ImplOptions): StageImpl;
   createOverlay(host: HTMLElement): Overlay;
-  createLoop(host: HTMLElement, tick: Tick): { setPaused(paused: boolean): void; dispose(): void };
+  createLoop(host: HTMLElement, tick: Tick): { setPaused(paused: boolean): void; dispose(): void; setFrameGap?(gapMs: number): void };
   /** 订阅舞台尺寸（CSS 像素），立刻回调一次；返回取消订阅。宿主还没排版时可能报 0×0，舞台会忽略 */
   watchSize(host: HTMLElement, onResize: (width: number, height: number) => void): () => void;
 }
@@ -168,6 +168,8 @@ export function createStage(host: HTMLElement, options: OpeningOptions, deps: St
       if (active === run && run.tau >= TAU_DONE) finishRun(run, 'completed');
     }
     if (!disposed && !frozen) draw();
+    // 待机摆动 30fps 就够。开盒过程中恢复 60fps。测试用的假循环没有 setFrameGap，不受影响
+    loop.setFrameGap?.(active === null && frozen === null ? 1000 / 30 : 0);
   }
 
   function contextLost(): void {

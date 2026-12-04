@@ -96,4 +96,28 @@ describe('展示墙按需渲染', () => {
     loop.invalidate();
     expect(f.pending()).toBe(0);
   });
+
+  it('减少动态效果时，回到前台补一帧', () => {
+    const f = fakeDeps();
+    let n = 0;
+    const loop = new DemandLoop(host, () => n++, f.deps);
+    f.visible(false);
+    f.visible(true);
+    expect(f.pending()).toBe(1);
+    f.frame(1);
+    expect(n).toBe(1);
+    expect(f.pending()).toBe(0);
+  });
+
+  it('上下文丢了之后不再排帧', () => {
+    const f = fakeDeps();
+    const loop = new DemandLoop(host, () => {}, f.deps);
+    loop.setMotion(true);
+    expect(f.pending()).toBe(1);
+    loop.noteLost();
+    expect(f.pending()).toBe(0);
+    loop.setPaused(false);
+    loop.invalidate();
+    expect(f.pending()).toBe(0);
+  });
 });

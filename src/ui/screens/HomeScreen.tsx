@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getPet } from '../../content/pets';
 import type { PoseId } from '../../pets/poses';
 import { PetView } from '../../pets/PetView';
@@ -44,6 +44,7 @@ export function HomeScreen() {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState('');
   const [poseOf, setPoseOf] = useState<Record<string, PoseId>>({});
+  const poseTimers = useRef<Record<string, number>>({});
   const now = store.now();
   const pets = game.pets.adopted;
   const toys = game.pets.items.filter(id => FLOOR_TOYS.includes(id));
@@ -52,14 +53,24 @@ export function HomeScreen() {
   const panel = selected ? petPanel(game, selected, now) : null;
 
   useEffect(() => { setReady(true); }, []);
+  useEffect(() => { setFloatText(null); }, [selected]);
+  useEffect(() => {
+    if (!floatText) return;
+    const id = window.setTimeout(() => setFloatText(null), 900);
+    return () => window.clearTimeout(id);
+  }, [floatText]);
 
   const buzz = (kind: 'light' | 'medium') => {
     if (game.settings.haptics) haptics.impact(kind);
   };
   const holdPose = (seriesId: string, pose: PoseId) => {
     setPoseOf(prev => ({ ...prev, [seriesId]: pose }));
-    window.setTimeout(() => {
+    const prevTimer = poseTimers.current[seriesId];
+    if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+    poseTimers.current[seriesId] = window.setTimeout(() => {
+      delete poseTimers.current[seriesId];
       setPoseOf(prev => {
+        if (!(seriesId in prev)) return prev;
         const next = { ...prev };
         delete next[seriesId];
         return next;

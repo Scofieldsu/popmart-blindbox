@@ -83,6 +83,7 @@ export function buildDeluxe(series: OpeningSeries, deps: TierDeps): TierModel {
   // 周围的金粉
   const auraGeometry = bag.add(new THREE.BufferGeometry());
   const positions = new THREE.BufferAttribute(new Float32Array(AURA_COUNT * 3), 3);
+  positions.setUsage(THREE.DynamicDrawUsage);
   auraGeometry.setAttribute('position', positions);
   const auraMaterial = bag.add(new THREE.PointsMaterial({ size: 0.045, map: deps.spark, color: '#FFD873', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   const aura = named(new THREE.Points(auraGeometry, auraMaterial), 'aura');
@@ -101,11 +102,15 @@ export function buildDeluxe(series: OpeningSeries, deps: TierDeps): TierModel {
       flareMaterial.opacity = p.flare.opacity;
       flareMaterial.rotation = p.flare.rotation;
       flare.scale.setScalar(p.flare.scale);
-      for (let i = 0; i < AURA_COUNT; i++) {
-        const [x, y, z] = auraPoint(i, time);
-        positions.setXYZ(i, x, y, z);
+      const showAura = p.auraOpacity > 0;
+      aura.visible = showAura;
+      if (showAura) {
+        for (let i = 0; i < AURA_COUNT; i++) {
+          const [x, y, z] = auraPoint(i, time);
+          positions.setXYZ(i, x, y, z);
+        }
+        positions.needsUpdate = true;
       }
-      positions.needsUpdate = true;
       auraMaterial.opacity = p.auraOpacity;
     },
     setSeries: s => tex.setSeries(s),

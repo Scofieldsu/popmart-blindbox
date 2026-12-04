@@ -157,6 +157,11 @@ describe('盒子模型', () => {
     expect([pos.getX(5), pos.getY(5), pos.getZ(5)].map(v => +v.toFixed(5))).toEqual(auraPoint(5, 0).map(v => +v.toFixed(5)));
     deluxe.pose(0.64, 2);
     expect(pos.getX(5)).toBeCloseTo(auraPoint(5, 2)[0], 5);
+    expect((pos as THREE.BufferAttribute).usage).toBe(THREE.DynamicDrawUsage);
+    const held = pos.getX(5);
+    deluxe.pose(1.6, 9);
+    expect(aura.visible).toBe(false);
+    expect(pos.getX(5)).toBe(held);
   });
 
   it.each(BOX_TIERS)('%s：合着时（摆到哪）都在相机测试用的外框里（和 three-camera.test.ts 的 BOX 一致）', tier => {
