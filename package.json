@@ -16,6 +16,8 @@
     "fonts:subset": "node scripts/subset-fonts.ts"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.11",
@@ -25,6 +27,12 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "preact": "^11.2.0",
     "three": "^0.187.0"
   }

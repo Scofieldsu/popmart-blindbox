@@ -81,9 +81,14 @@ describe('界面模块边界', () => {
     expect(bad.map(s => s.file)).toEqual([]);
   });
 
-  it('src/native 只依赖自己和 save/storage，不依赖界面、卡面和 3D', () => {
-    const bad = specifiers(nativeFiles).filter(s => !under(s.target, '../src/native') && s.target !== '../src/save/storage');
+  it('src/native 只依赖自己、save/storage 和 @capacitor 插件，不依赖界面、卡面和 3D', () => {
+    const bad = specifiers(nativeFiles).filter(s =>
+      !under(s.target, '../src/native')
+      && s.target !== '../src/save/storage'
+      && !s.target.startsWith('@capacitor/'));
     expect(bad.map(s => `${s.file} → ${s.target}`)).toEqual([]);
+    const caps = specifiers(nativeFiles).filter(s => s.target.startsWith('@capacitor/'));
+    expect(caps.length).toBeGreaterThan(0);
   });
 
   it('src/ui/model 是纯逻辑：不依赖 Preact、样式、界面其余部分和原生能力', () => {
