@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { defaultResolve, setAssetResolver } from '../src/cards/assets';
 import { CardView } from '../src/cards/CardView';
 import { backFace, type CardFace } from '../src/cards/face';
 import { EDITION_NAME, RARITY_BADGE, VARIANT_NAME } from '../src/cards/text';
@@ -22,14 +23,21 @@ window.__VARIANT_SHOT_IDS__ = VARIANT_SHOTS.map(v => v.id);
 /** 限量变体在画廊里用的示例编号 */
 const DEMO_SERIAL: Partial<Record<Variant, number>> = { shine_gold: 23, tr_fur: 12, tr_auto: 8, tr_one: 1 };
 
-/** 缺图占位：暹罗猫系列一张照片都没有，布偶猫只有 01，毛发图只有橘猫 */
+/**
+ * 这一页把暹罗猫的款式图和毛发图都当成加载失败，用来演示缺图占位。
+ * 两张占位截图基准图和 README 画廊图都靠它，去掉之前先换一种造缺图的办法
+ */
+const MISSING_PREFIX = 'assets/content/cat/siamese/';
+setAssetResolver(path => (path.startsWith(MISSING_PREFIX) ? 'data:,' : defaultResolve(path)));
+
+/** 缺图占位：都用暹罗猫（见上面的 MISSING_PREFIX） */
 const PLACEHOLDERS: readonly { caption: string; face: CardFace }[] = [
   { caption: '暹罗 · 日常版普通', face: { kind: 'card', styleId: 'cat-siamese-01', variant: 'daily' } },
   { caption: '暹罗 · 日常版稀有', face: { kind: 'card', styleId: 'cat-siamese-03', variant: 'daily' } },
   { caption: '暹罗 · 日常版隐藏', face: { kind: 'card', styleId: 'cat-siamese-sp', variant: 'daily' } },
   { caption: '暹罗 · 闪耀版银色', face: { kind: 'card', styleId: 'cat-siamese-02', variant: 'shine_silver' } },
   { caption: '暹罗 · 毛毛卡（毛发图也缺）', face: { kind: 'card', styleId: 'cat-siamese-03', variant: 'tr_fur', serial: 5 } },
-  { caption: '布偶 · 至尊 1/1', face: { kind: 'card', styleId: 'cat-ragdoll-03', variant: 'tr_one', serial: 1 } },
+  { caption: '暹罗 · 至尊 1/1', face: { kind: 'card', styleId: 'cat-siamese-sp', variant: 'tr_one', serial: 1 } },
 ];
 
 interface TileProps {
@@ -84,7 +92,7 @@ function Gallery() {
           <input type="checkbox" checked={idle} onChange={e => setIdle(e.currentTarget.checked)} />
           自动摆动
         </label>
-        <span class="gl-hint">鼠标移到卡上会倾斜，点一下翻到卡背。已有的 12 张是正式 WebP，没有照片的款式显示系列色占位。</span>
+        <span class="gl-hint">鼠标移到卡上会倾斜，点一下翻到卡背。卡面用正式 WebP；这一页把暹罗猫的图当成加载失败，暹罗猫显示系列色占位。</span>
       </header>
       {VARIANTS.map(v => (
         <section key={v}>

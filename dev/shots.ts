@@ -10,7 +10,7 @@ export interface Shot {
 
 const card = (styleId: string, variant: Variant, serial?: number): CardFace => ({ kind: 'card', styleId, variant, serial });
 
-/** 截图测试的 16 张：每种卡框、锁定隐藏款、四种卡背、两种缺图占位（暹罗猫系列没有照片） */
+/** 截图测试的 16 张：每种卡框、锁定隐藏款、四种卡背、两种缺图占位（画廊页把暹罗猫的图当成加载失败） */
 export const SHOTS: readonly Shot[] = [
   { id: 'daily-n', caption: '日常版 · 普通（拍立得）', face: card('cat-orange-01', 'daily') },
   { id: 'daily-r', caption: '日常版 · 稀有（收藏闪卡）', face: card('cat-orange-03', 'daily') },
