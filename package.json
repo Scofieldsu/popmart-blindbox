@@ -13,11 +13,15 @@
     "test:visual:preview": "node scripts/visual-preview.mjs",
     "content:build": "node scripts/content-images.ts build",
     "content:import": "node scripts/content-images.ts import",
-    "fonts:subset": "node scripts/subset-fonts.ts"
+    "fonts:subset": "node scripts/subset-fonts.ts",
+    "android:sync": "node scripts/android.ts sync",
+    "android:debug": "node scripts/android.ts debug",
+    "android:release": "node scripts/android.ts release",
+    "android:check": "node scripts/android.ts check"
   },
   "devDependencies": {
-    "@capacitor/android": "^9.0.0",
-    "@capacitor/cli": "^9.0.0",
+    "@capacitor/android": "9.0.0",
+    "@capacitor/cli": "9.0.0",
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.11",
@@ -27,12 +31,12 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.0.0",
-    "@capacitor/haptics": "^9.0.0",
-    "@capacitor/preferences": "^9.0.2",
-    "@capacitor/splash-screen": "^9.0.2",
-    "@capacitor/status-bar": "^9.0.2",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/preferences": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2",
+    "@capacitor/status-bar": "9.0.2",
     "preact": "^11.2.0",
     "three": "^0.187.0"
   }
