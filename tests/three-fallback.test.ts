@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { burstSpecs, particles } from '../src/three/opening/burst';
 import { BOX_TOP, FLOOR, UNIT, boxTopCqh, boxTopWorld, burstDots, createFallbackImpl, depthScale, dotColors, fallbackFrame, screenY } from '../src/three/opening/fallback2d';
+import type { ImplRun } from '../src/three/opening/impl';
 import { stageBackground } from '../src/three/opening/look';
 import { overlayStyle } from '../src/three/opening/overlay';
 import { CARD_REST, FRAME_TIME, flashOpacity, sceneDim, titlePose } from '../src/three/opening/timeline';
@@ -101,7 +102,7 @@ describe('2D 降级的粒子', () => {
 });
 
 describe('2D 画布后备存储', () => {
-  it('clearRun 和 dispose 把画布宽高清成 0；clearRun 之后的待机帧不再分配粒子画布', () => {
+  it('clearRun 和 dispose 把画布宽高清成 0；待机时的 resize 和待机帧都不分配粒子画布', () => {
     const prev = (globalThis as { document?: unknown }).document;
     const made: { className: string; width: number; height: number }[] = [];
     (globalThis as { document?: unknown }).document = {
@@ -124,17 +125,21 @@ describe('2D 画布后备存储', () => {
     };
     try {
       const impl = createFallbackImpl({ prepend() {} } as unknown as HTMLElement, 2);
-      impl.resize(100, 200);
       const fx = made.find(n => n.className === 'mzo-2d-fx')!;
-      expect(fx.width).toBe(100);
+      impl.resize(100, 200);
+      expect([fx.width, fx.height]).toEqual([4, 4]);
+      const face = { canvas: { width: 6, height: 8 } } as unknown as ImplRun['cardFront'];
+      impl.startRun({ tier: 'basic', rarity: 'sp', series: { name: '橘猫', color: '#f0a040', colorDark: '#a05010' }, cardFront: face, cardBack: face, seed: 7 });
+      impl.resize(100, 200);
+      expect([fx.width, fx.height]).toEqual([100, 200]);
       impl.clearRun();
       expect(made.find(n => n.className === 'front')!.width).toBe(0);
       expect(made.find(n => n.className === 'back')!.height).toBe(0);
-      expect(fx.width).toBe(0);
+      expect([fx.width, fx.height]).toEqual([0, 0]);
       impl.render(at(null));
       expect([fx.width, fx.height]).toEqual([0, 0]);
       impl.resize(100, 200);
-      expect(fx.width).toBe(100);
+      expect([fx.width, fx.height]).toEqual([0, 0]);
       impl.dispose();
       expect(made.filter(n => n.className === '').every(n => n.width === 0 && n.height === 0)).toBe(true);
     } finally {

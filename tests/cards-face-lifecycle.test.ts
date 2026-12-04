@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ArtState } from '../src/cards/art-state';
 import { useFaceArt } from '../src/cards/CardView';
 import type { CardFace } from '../src/cards/face';
-import { cardFacesSuspended, clearCardFaces, getCardFace, onCardFacesCleared, onCardFacesResumed, resumeCardFaces, type RenderDeps } from '../src/cards/render';
+import { cardFacesSuspended, clearCardFaces, getCardFace, onCardFacesCleared, onCardFacesResumed, peekCardFace, resumeCardFaces, type RenderDeps } from '../src/cards/render';
 import { fakeCanvas } from './canvas-fake';
 
 describe('卡面缓存的前后台', () => {
@@ -105,5 +105,30 @@ describe('CardView 在后台不拿卡面', () => {
       resumeCardFaces();
     });
     expect(p.last()).toBe(art);
+  });
+
+  it('前台挂上、effect 还没跑就进了后台：不在后台开画；回到前台照常画', async () => {
+    // 走组件自己的默认依赖：Node 里只缺建画布；图片加载失败当缺图，没有 document.fonts 时不等字体
+    const prev = (globalThis as { document?: unknown }).document;
+    (globalThis as { document?: unknown }).document = { createElement: () => fakeCanvas(1, 1).canvas };
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+    try {
+      const p = probe(face);
+      act(() => {
+        p.mount();
+        clearCardFaces();
+      });
+      await tick();
+      expect(peekCardFace(face)).toBeNull();
+      expect(p.last()).toBe('loading');
+      act(resumeCardFaces);
+      await tick();
+      const art = peekCardFace(face);
+      expect(art).not.toBeNull();
+      expect(p.last()).toBe(art);
+    } finally {
+      if (prev === undefined) delete (globalThis as { document?: unknown }).document;
+      else (globalThis as { document?: unknown }).document = prev;
+    }
   });
 });

@@ -2,18 +2,23 @@ import { useEffect, useState } from 'preact/hooks';
 
 /** 连点设置里的版本五行，打开或关掉角落里的帧率。默认关，截图看不到它 */
 const TAPS = 5;
+/** 两下之间超过这么久就从头数：五下要连着点 */
+const TAP_GAP_MS = 1500;
 let taps = 0;
+let lastTap = -Infinity;
 let enabled = false;
 const listeners = new Set<(on: boolean) => void>();
 
 export function resetPerfForTests(): void {
   taps = 0;
+  lastTap = -Infinity;
   enabled = false;
   for (const listener of listeners) listener(false);
 }
 
-export function tapVersion(): boolean {
-  taps += 1;
+export function tapVersion(now = performance.now()): boolean {
+  taps = now - lastTap > TAP_GAP_MS ? 1 : taps + 1;
+  lastTap = now;
   if (taps < TAPS) return enabled;
   taps = 0;
   enabled = !enabled;

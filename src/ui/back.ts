@@ -1,10 +1,18 @@
 import { createBackPress, exitApp, watchHardwareBack, type BackHost } from '../native/back';
 import type { Route, Store } from './store';
 
-/** 把 store 接上返回键。网页上监听是空的，测试直接调用 press */
-export function installBackButton(store: Store, now: () => number): () => void {
+export interface BackWiring {
+  /** 默认是真机返回键（网页上不监听） */
+  watch?: (onBack: () => void) => () => void;
+  exit?: () => void;
+}
+
+/** 把 store 接上返回键。测试注入 watch 拿到回调，直接调用它就是按一下 */
+export function installBackButton(store: Store, now: () => number, { watch = watchHardwareBack, exit = exitApp }: BackWiring = {}): () => void {
   const press = createBackPress();
-  return watchHardwareBack(() => {
+  let alive = true;
+  const off = watch(() => {
+    if (!alive) return;
     const snap = store.snapshot;
     const host: BackHost = {
       dialogs: snap.dialogs,
@@ -16,9 +24,13 @@ export function installBackButton(store: Store, now: () => number): () => void {
       leaveImmersive: () => store.setImmersive(false),
       go: route => store.go(route as Route),
       toast: text => store.toast(text),
-      exit: exitApp,
+      exit,
       now,
     };
     press(host);
   });
+  return () => {
+    alive = false;
+    off();
+  };
 }

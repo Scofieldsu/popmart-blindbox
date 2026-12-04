@@ -40,17 +40,20 @@ function dismissValue(actions: { value: string; primary?: boolean }[]): string {
     ?? 'cancel';
 }
 
-/** 一次返回：关对话框、关庆祝、退出沉浸、回到上一页；根页两秒内再按一次才退出 */
+/**
+ * 一次返回：关对话框、关庆祝、退出沉浸、回到上一页；根页两秒内再按一次才退出。
+ * 对话框和庆祝都排队、一次只显示排在最前面的那个，关的就是它
+ */
 export function createBackPress(): (host: BackHost) => void {
   let armedAt: number | null = null;
   return host => {
-    const dialog = host.dialogs.at(-1);
+    const dialog = host.dialogs[0];
     if (dialog) {
       armedAt = null;
       host.answer(dialog.id, dismissValue(dialog.actions));
       return;
     }
-    const celebration = host.celebrations.at(-1);
+    const celebration = host.celebrations[0];
     if (celebration) {
       armedAt = null;
       host.dismissCelebration(celebration.id);

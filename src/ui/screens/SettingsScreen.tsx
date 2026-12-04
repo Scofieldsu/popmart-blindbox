@@ -31,7 +31,18 @@ export function SettingsScreen({ back }: { back: Route }) {
         </div>
         <p class="mz-section-title">关于</p>
         <div class="mz-list">
-          <div class="mz-row" role="button" onClick={() => tapVersion()}>
+          <div
+            class="mz-row"
+            role="button"
+            tabIndex={0}
+            onClick={() => tapVersion()}
+            onKeyDown={e => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              // 空格的默认动作是滚动页面
+              if (e.key === ' ') e.preventDefault();
+              tapVersion();
+            }}
+          >
             版本
             <span class="value">{APP_VERSION}</span>
           </div>

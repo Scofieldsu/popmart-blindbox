@@ -221,7 +221,7 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
     }
   }
 
-  /** 没开盒时不碰粒子画布：clearRun 把它清成 0×0，待机帧不能再把整块舞台大小的画布分配回来 */
+  /** 没开盒时不碰粒子画布：clearRun 把它清成 0×0，待机帧和 resize 都不能再把整块舞台大小的画布分配回来 */
   function drawDots(tau: number | null): void {
     if (!run || tau === null) return;
     ensureFx();
@@ -305,7 +305,7 @@ export function createFallbackImpl(host: HTMLElement, pixelRatioCap: number): St
     resize(width, height) {
       const ratio = Math.min(globalThis.devicePixelRatio || 1, pixelRatioCap);
       size = { width, height, ratio };
-      ensureFx();
+      if (run) ensureFx();
     },
     cardRect(): ScreenRect | null {
       if (!run || card.style.display === 'none') return null;

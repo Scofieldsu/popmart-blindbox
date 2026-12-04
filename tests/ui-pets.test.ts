@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { h, render } from 'preact';
+import { act } from 'preact/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import type { PoseId } from '../src/pets/poses';
 import { adoptablePets, coinShortfall, giftLabel, levelEnds, petPanel, shopRows } from '../src/ui/model/pets';
+import { usePoseHold } from '../src/ui/screens/HomeScreen';
 import { feedbackFor } from '../src/ui/store';
 import { T0, days, freshState } from './helpers';
 import { adoptPet } from '../src/engine/actions';
@@ -58,5 +62,48 @@ describe('升级庆祝', () => {
       { kind: 'level', seriesId: 'cat-orange', level: 2, coins: 100 },
       { kind: 'level', seriesId: 'cat-orange', level: 3, ticket: 'basic' },
     ]);
+  });
+});
+
+describe('家：互动后的姿势', () => {
+  it('摆 1.6 秒后恢复；卸载时清掉定时器，卸载之后才回来的派发不再挂新的', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', globalThis);
+    // Node 里没有 DOM：探针只调 usePoseHold、什么都不渲染
+    const host = { nodeType: 1, namespaceURI: null, firstChild: null, childNodes: [] } as unknown as HTMLElement;
+    const seen: Record<string, PoseId>[] = [];
+    let hold!: (seriesId: string, pose: PoseId) => void;
+    const Probe = () => {
+      const [poseOf, set] = usePoseHold();
+      seen.push(poseOf);
+      hold = set;
+      return null;
+    };
+    try {
+      act(() => render(h(Probe, null), host));
+      act(() => hold('cat-orange', 'sit'));
+      expect(seen.at(-1)).toEqual({ 'cat-orange': 'sit' });
+      expect(vi.getTimerCount()).toBe(1);
+      act(() => {
+        vi.advanceTimersByTime(1599);
+      });
+      expect(seen.at(-1)).toEqual({ 'cat-orange': 'sit' });
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(seen.at(-1)).toEqual({});
+      expect(vi.getTimerCount()).toBe(0);
+      act(() => hold('cat-orange', 'eat'));
+      expect(vi.getTimerCount()).toBe(1);
+      act(() => render(null, host));
+      expect(vi.getTimerCount()).toBe(0);
+      const renders = seen.length;
+      act(() => hold('cat-orange', 'play'));
+      expect(vi.getTimerCount()).toBe(0);
+      expect(seen.length).toBe(renders);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

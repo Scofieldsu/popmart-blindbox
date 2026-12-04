@@ -29,7 +29,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 4cqh;
+  top: calc(4cqh + env(safe-area-inset-top, 0px));
   text-align: center;
   font-weight: 900;
   font-size: clamp(14px, 4.3cqh, 30px);

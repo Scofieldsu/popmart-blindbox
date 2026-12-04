@@ -56,7 +56,8 @@ export function useFaceArt(face: CardFace | undefined): ArtState | null {
     return off;
   }, []);
   useEffect(() => {
-    if (!face || key === null || suspended) return;
+    // 渲染时还在前台、effect 跑到时已进后台：闭包里的 suspended 是旧的，要看模块标志
+    if (!face || key === null || suspended || cardFacesSuspended()) return;
     let alive = true;
     // 挂载期间占住这一面：缓存满了也不会把正在显示的卡面（和它的金箔遮罩 URL）淘汰掉
     const release = retainCardFace(face);

@@ -31,6 +31,34 @@ function useHomeClock(reduced: boolean): number {
   return reduced ? 0 : elapsed;
 }
 
+/** 互动之后摆 1.6 秒的姿势：返回 [各宠物现在摆的姿势, 摆一个姿势] */
+export function usePoseHold(): [Record<string, PoseId>, (seriesId: string, pose: PoseId) => void] {
+  const [poseOf, setPoseOf] = useState<Record<string, PoseId>>({});
+  const timers = useRef<Record<string, number>>({});
+  /** 派发在卸载之后才回来时，清理已经跑过，再挂的定时器没人清 */
+  const mounted = useRef(true);
+  useEffect(() => () => {
+    mounted.current = false;
+    for (const id of Object.values(timers.current)) window.clearTimeout(id);
+  }, []);
+  const hold = (seriesId: string, pose: PoseId) => {
+    if (!mounted.current) return;
+    setPoseOf(prev => ({ ...prev, [seriesId]: pose }));
+    const prevTimer = timers.current[seriesId];
+    if (prevTimer !== undefined) window.clearTimeout(prevTimer);
+    timers.current[seriesId] = window.setTimeout(() => {
+      delete timers.current[seriesId];
+      setPoseOf(prev => {
+        if (!(seriesId in prev)) return prev;
+        const next = { ...prev };
+        delete next[seriesId];
+        return next;
+      });
+    }, 1600);
+  };
+  return [poseOf, hold];
+}
+
 /** 家：房间、宠物、互动面板（宠物设计文档 §6.2–§6.3） */
 export function HomeScreen() {
   const { store, haptics } = useServices();
@@ -47,8 +75,7 @@ export function HomeScreen() {
   const [menu, setMenu] = useState<'snack' | 'toy' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState('');
-  const [poseOf, setPoseOf] = useState<Record<string, PoseId>>({});
-  const poseTimers = useRef<Record<string, number>>({});
+  const [poseOf, holdPose] = usePoseHold();
   const now = store.now();
   const pets = game.pets.adopted;
   const toys = game.pets.items.filter(id => FLOOR_TOYS.includes(id));
@@ -57,9 +84,6 @@ export function HomeScreen() {
   const panel = selected ? petPanel(game, selected, now) : null;
 
   useEffect(() => { setReady(true); }, []);
-  useEffect(() => () => {
-    for (const id of Object.values(poseTimers.current)) window.clearTimeout(id);
-  }, []);
   useEffect(() => { setFloat(null); }, [selected]);
   useEffect(() => {
     if (!float) return;
@@ -69,20 +93,6 @@ export function HomeScreen() {
 
   const buzz = (kind: 'light' | 'medium') => {
     if (game.settings.haptics) haptics.impact(kind);
-  };
-  const holdPose = (seriesId: string, pose: PoseId) => {
-    setPoseOf(prev => ({ ...prev, [seriesId]: pose }));
-    const prevTimer = poseTimers.current[seriesId];
-    if (prevTimer !== undefined) window.clearTimeout(prevTimer);
-    poseTimers.current[seriesId] = window.setTimeout(() => {
-      delete poseTimers.current[seriesId];
-      setPoseOf(prev => {
-        if (!(seriesId in prev)) return prev;
-        const next = { ...prev };
-        delete next[seriesId];
-        return next;
-      });
-    }, 1600);
   };
   /** 派发是异步的：等结果的时候换了宠物，浮动字不能落到新宠物的面板上 */
   const showFloat = (seriesId: string, text: string) => {
