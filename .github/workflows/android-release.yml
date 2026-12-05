@@ -57,14 +57,10 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          # 公开仓库里未必已有 API 37；有就用 37，没有就退到 36 并改这次构建的 variables.gradle
-          if "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0"; then
-            echo "Using Android SDK 37"
-          else
-            echo "API 37 not on this channel; falling back to 36 for CI"
-            "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-            sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/' android/variables.gradle
-            sed -i 's/targetSdkVersion = 37/targetSdkVersion = 36/' android/variables.gradle
+          # API 37 在 sdkmanager 里叫 platforms;android-37.0；Gradle 仍找 android-37，需要软链
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          if [ -d "$ANDROID_SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$ANDROID_SDK_ROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
           fi
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
 
