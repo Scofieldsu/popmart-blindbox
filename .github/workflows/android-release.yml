@@ -36,18 +36,33 @@ jobs:
           java-version: '21'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses and install SDK packages
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          # 公开仓库里未必已有 API 37；有就用 37，没有就退到 36 并改本机这次构建的 variables.gradle
-          if sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"; then
+          # ubuntu-latest 自带 SDK；android-actions/setup-android 默认还装已下线的 tools，不用它
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER=""
+          for candidate in \
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$ANDROID_SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" \
+            "$ANDROID_SDK_ROOT/cmdline-tools/"*/bin/sdkmanager
+          do
+            if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "找不到 sdkmanager"
+            ls -la "$ANDROID_SDK_ROOT/cmdline-tools" || true
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          # 公开仓库里未必已有 API 37；有就用 37，没有就退到 36 并改这次构建的 variables.gradle
+          if "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0"; then
             echo "Using Android SDK 37"
           else
             echo "API 37 not on this channel; falling back to 36 for CI"
-            sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+            "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
             sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/' android/variables.gradle
             sed -i 's/targetSdkVersion = 37/targetSdkVersion = 36/' android/variables.gradle
           fi
