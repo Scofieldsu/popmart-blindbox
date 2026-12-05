@@ -1,0 +1,23 @@
+// GitHub Actions 访问 Maven Central 容易 429；优先走 Google 的中央库镜像。
+settingsEvaluated { settings ->
+  settings.pluginManagement.repositories {
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+allprojects {
+  buildscript {
+    repositories {
+      maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+      google()
+      mavenCentral()
+    }
+  }
+  repositories {
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    google()
+    mavenCentral()
+  }
+}

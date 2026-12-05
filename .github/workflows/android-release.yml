@@ -95,10 +95,18 @@ jobs:
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > "$HOME/.mengzhua/signing.properties"
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Assemble release APK
         working-directory: android
         run: |
+          set -euo pipefail
           export MZ_KEYSTORE_DIR="${HOME}/.mengzhua"
+          mkdir -p "${HOME}/.gradle"
+          cp "${GITHUB_WORKSPACE}/.github/ci/gradle-init.gradle" "${HOME}/.gradle/init.gradle"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
