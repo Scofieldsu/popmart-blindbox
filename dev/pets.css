@@ -6,6 +6,8 @@ body { font-family: system-ui, "Microsoft YaHei", sans-serif; color: #3d2b1f; }
 .cell { width: 120px; text-align: center; font-size: 12px; }
 .cell.big { width: 220px; }
 .cell svg { width: 100%; height: auto; }
+.v2-grid { align-items: flex-start; }
+.v2-grid .cell { width: 86px; }
 .room {
   position: relative;
   width: 390px;

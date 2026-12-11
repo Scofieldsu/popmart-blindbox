@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { createPortal } from 'preact';
-import { ANIMALS } from '../../content';
+import { ANIMALS, getSeries, seriesOfAnimal } from '../../content';
+import { useServices, useSnapshot } from '../hooks';
 
 /**
- * 顶栏标题旁的「猫 ▾」：现在只有猫，狗和小宠显示「即将推出」。
+ * 顶栏标题旁的动物分类；选择分类时切到该分类的第一个系列。
  * 菜单和纱罩挂在 body 下：盖得住底部导航（顶栏自己的层级压不过导航），也不占着 h1
  */
 export function AnimalSwitch({ inactive = false }: { inactive?: boolean }) {
+  const { store } = useServices();
+  const { seriesId } = useSnapshot();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (inactive) setOpen(false);
@@ -19,7 +22,7 @@ export function AnimalSwitch({ inactive = false }: { inactive?: boolean }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  const current = ANIMALS.find(a => a.status === 'live') ?? ANIMALS[0]!;
+  const current = ANIMALS.find(a => a.id === getSeries(seriesId)?.animalId) ?? ANIMALS[0]!;
   return (
     <>
       <button class="mz-animal" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -31,9 +34,13 @@ export function AnimalSwitch({ inactive = false }: { inactive?: boolean }) {
             <div class="mz-menu-veil" onClick={() => setOpen(false)} />
             <div class="mz-menu" role="menu" aria-label="动物">
               {ANIMALS.map(a => (
-                <button key={a.id} role="menuitem" disabled={a.status !== 'live'} onClick={() => setOpen(false)}>
+                <button key={a.id} role="menuitem" disabled={a.status !== 'live'} onClick={() => {
+                  const first = seriesOfAnimal(a.id)[0];
+                  if (first) store.selectSeries(first.id);
+                  setOpen(false);
+                }}>
                   {a.name}
-                  {a.status === 'live' ? <span>✓</span> : <small>即将推出</small>}
+                  {a.id === current.id ? <span>✓</span> : a.status !== 'live' ? <small>即将推出</small> : null}
                 </button>
               ))}
             </div>

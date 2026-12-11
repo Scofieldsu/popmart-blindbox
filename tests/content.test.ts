@@ -4,11 +4,12 @@ import { ECONOMY } from '../src/config/economy';
 
 describe('内容数据', () => {
   it('第一季是 4 个写实猫系列加 3 个 Q 版系列，Q 版排在后面', () => {
-    expect(SERIES.map(s => s.id)).toEqual(['cat-orange', 'cat-ragdoll', 'cat-british', 'cat-siamese', 'cat-sweets', 'cat-wuxia', 'cat-office']);
-    expect(seriesOfAnimal('cat')).toHaveLength(7);
-    expect(seriesOfAnimal('dog')).toHaveLength(0);
-    expect(SERIES.filter(s => s.art === 'photo').map(s => s.id)).toEqual(['cat-orange', 'cat-ragdoll', 'cat-british', 'cat-siamese']);
-    expect(SERIES.filter(s => s.art === 'chibi').map(s => s.id)).toEqual(['cat-sweets', 'cat-wuxia', 'cat-office']);
+    expect(SERIES.slice(0, 7).map(s => s.id)).toEqual(['cat-orange', 'cat-ragdoll', 'cat-british', 'cat-siamese', 'cat-sweets', 'cat-wuxia', 'cat-office']);
+    expect(seriesOfAnimal('cat')).toHaveLength(10);
+    expect(seriesOfAnimal('dog')).toHaveLength(7);
+    expect(seriesOfAnimal('other')).toHaveLength(4);
+    expect(SERIES.slice(0, 7).filter(s => s.art === 'photo').map(s => s.id)).toEqual(['cat-orange', 'cat-ragdoll', 'cat-british', 'cat-siamese']);
+    expect(SERIES.slice(0, 7).filter(s => s.art === 'chibi').map(s => s.id)).toEqual(['cat-sweets', 'cat-wuxia', 'cat-office']);
   });
 
   for (const s of SERIES) {
@@ -30,7 +31,7 @@ describe('内容数据', () => {
 
   it('款式 id 全局唯一且都能查到', () => {
     const ids = SERIES.flatMap(s => s.styles.map(x => x.id));
-    expect(new Set(ids).size).toBe(63);
+    expect(new Set(ids).size).toBe(189);
     for (const id of ids) expect(getStyle(id)?.style.id).toBe(id);
   });
 
@@ -38,7 +39,7 @@ describe('内容数据', () => {
     const expected = ['orange', 'ragdoll', 'british', 'siamese', 'sweets', 'wuxia', 'office'].flatMap(name =>
       ['01', '02', '03', '04', '05', '06', '07', '08', 'sp'].map(key => `cat-${name}-${key}`));
     expect(expected).toHaveLength(63);
-    expect(SERIES.flatMap(s => s.styles.map(x => x.id))).toEqual(expected);
+    expect(SERIES.slice(0, 7).flatMap(s => s.styles.map(x => x.id))).toEqual(expected);
   });
 
   it('签名名字 1–3 个字，文案非空', () => {

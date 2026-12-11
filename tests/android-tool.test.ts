@@ -38,7 +38,7 @@ function sha256(text: string): string {
 }
 
 const BADGING = [
-  "package: name='com.mengzhua.kahe' versionCode='1' versionName='0.1.0' platformBuildVersionName='16'",
+  "package: name='com.mengzhua.kahe' versionCode='2' versionName='0.2.0' platformBuildVersionName='16'",
   "sdkVersion:'26'",
   "targetSdkVersion:'37'",
   "application-label:'萌爪卡盒'",

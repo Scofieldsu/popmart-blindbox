@@ -58,21 +58,25 @@ test('在舞台上左右滑动换档', async ({ page }) => {
 
 test('系列标签：保底进度跟着系列走；图鉴和开盒页共用选中的系列', async ({ page }) => {
   await openApp(page, 'save=mid');
-  await expect(page.locator('.mz-series button')).toHaveText(['橘猫', '布偶猫', '英短蓝猫', '暹罗猫', '喵喵甜品屋Q版', '喵侠传Q版', '喵喵上班族Q版']);
+  await expect(page.locator('.mz-series button')).toHaveText(['橘猫', '布偶猫', '英短蓝猫', '暹罗猫', '喵喵甜品屋Q版', '喵侠传Q版', '喵喵上班族Q版', '缅因猫', '阿比西尼亚猫', '德文猫']);
   await expect(page.locator('.mz-pity')).toHaveText('隐藏款保底：再开 3 盒必出');
   await page.locator('.mz-series [data-series="cat-ragdoll"]').click();
   await expect(page.locator('.mz-pity')).toHaveText('隐藏款保底：再开 39 盒必出');
   expect(await page.evaluate(() => window.__mzApp!.store.snapshot.seriesId)).toBe('cat-ragdoll');
 });
 
-test('动物切换：只有猫能选，狗和小宠即将推出', async ({ page }) => {
+test('动物切换：猫、狗和其他宠物各显示自己的系列', async ({ page }) => {
   await openApp(page, 'save=mid');
   await page.getByRole('button', { name: '猫 ▾' }).click();
   const menu = page.getByRole('menu', { name: '动物' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['猫✓', '狗即将推出', '小宠即将推出']);
-  await expect(menu.getByRole('menuitem', { name: /狗/ })).toBeDisabled();
-  await page.locator('.mz-menu-veil').click({ position: { x: 200, y: 600 } });
-  await expect(menu).toHaveCount(0);
+  await expect(menu.getByRole('menuitem')).toHaveText(['猫✓', '狗', '其他宠物']);
+  await menu.getByRole('menuitem', { name: '狗' }).click();
+  await expect(page.getByRole('button', { name: '狗 ▾' })).toBeVisible();
+  await expect(page.locator('.mz-series button')).toHaveCount(7);
+  await page.getByRole('button', { name: '狗 ▾' }).click();
+  await page.getByRole('menuitem', { name: '其他宠物' }).click();
+  await expect(page.locator('.mz-series button')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: '其他宠物 ▾' })).toBeVisible();
 });
 
 test('动物菜单盖住导航：点导航那块也只是关菜单；Esc、切页都会关掉', async ({ page }) => {

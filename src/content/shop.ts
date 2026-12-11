@@ -42,6 +42,20 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'chef-hat', name: '主厨帽', kind: 'wear', slot: 'head', exclusiveFor: 'cat-sweets' },
   { id: 'bamboo-hat', name: '掌门斗笠', kind: 'wear', slot: 'head', exclusiveFor: 'cat-wuxia' },
   { id: 'tie', name: '总裁领带', kind: 'wear', slot: 'neck', exclusiveFor: 'cat-office' },
+  { id: 'maine-crown', name: '森林王冠', kind: 'wear', slot: 'head', exclusiveFor: 'cat-maine' },
+  { id: 'explorer-hat', name: '探险帽', kind: 'wear', slot: 'head', exclusiveFor: 'cat-abyssinian' },
+  { id: 'moon-hat', name: '月亮帽', kind: 'wear', slot: 'head', exclusiveFor: 'cat-devon' },
+  { id: 'shiba-scarf', name: '柴柴围巾', kind: 'wear', slot: 'neck', exclusiveFor: 'dog-shiba' },
+  { id: 'corgi-cap', name: '冲锋帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-corgi' },
+  { id: 'sun-hat', name: '太阳帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-golden' },
+  { id: 'snow-hat', name: '雪花帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-husky' },
+  { id: 'cloud-hat', name: '白云帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-samoyed' },
+  { id: 'biscuit-hat', name: '饼干帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-bichon' },
+  { id: 'disc-hat', name: '飞盘帽', kind: 'wear', slot: 'head', exclusiveFor: 'dog-border' },
+  { id: 'bamboo-crown', name: '竹叶冠', kind: 'wear', slot: 'head', exclusiveFor: 'other-red-panda' },
+  { id: 'ice-crown', name: '冰晶冠', kind: 'wear', slot: 'head', exclusiveFor: 'other-penguin' },
+  { id: 'carrot-hat', name: '胡萝卜帽', kind: 'wear', slot: 'head', exclusiveFor: 'other-rabbit' },
+  { id: 'seed-hat', name: '瓜子帽', kind: 'wear', slot: 'head', exclusiveFor: 'other-hamster' },
 ];
 
 const byId = new Map(ITEMS.map(item => [item.id, item]));

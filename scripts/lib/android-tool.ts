@@ -206,7 +206,7 @@ export function assertPortrait(manifestXml: string): void {
 export function assertApk(info: Badging, manifestXml: string, resources: string, bytes: number, entries: ApkEntry[]): string[] {
   const problems: string[] = [];
   if (info.packageName !== 'com.mengzhua.kahe') problems.push(`包名是 ${info.packageName}`);
-  if (info.versionName !== '0.1.0' || info.versionCode !== '1') problems.push(`版本是 ${info.versionName}（${info.versionCode}）`);
+  if (info.versionName !== '0.2.0' || info.versionCode !== '2') problems.push(`版本是 ${info.versionName}（${info.versionCode}）`);
   if (info.minSdk !== '26') problems.push(`minSdk 是 ${info.minSdk}`);
   if (info.targetSdk !== '37') problems.push(`targetSdk 是 ${info.targetSdk}`);
   if (info.label !== '萌爪卡盒') problems.push(`应用名是 ${info.label}`);

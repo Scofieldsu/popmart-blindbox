@@ -1,4 +1,4 @@
-import { seriesOfAnimal } from '../../content';
+import { getSeries, seriesOfAnimal } from '../../content';
 import type { Series } from '../../content/types';
 import { useServices, useSnapshot } from '../hooks';
 import { seriesShortName } from '../model/format';
@@ -10,12 +10,13 @@ interface Props {
 }
 
 /** 系列标签行：横向滑动，按 7 个以上系列设计；开盒页和图鉴共用选中的系列 */
-export function SeriesTabs({ animalId = 'cat', badgeOf }: Props) {
+export function SeriesTabs({ animalId, badgeOf }: Props) {
   const { store } = useServices();
   const { seriesId } = useSnapshot();
+  const selectedAnimal = animalId ?? getSeries(seriesId)?.animalId ?? 'cat';
   return (
     <div class="mz-series" role="tablist" aria-label="系列">
-      {seriesOfAnimal(animalId).map(s => {
+      {seriesOfAnimal(selectedAnimal).map(s => {
         const badge = badgeOf?.(s);
         return (
           <button

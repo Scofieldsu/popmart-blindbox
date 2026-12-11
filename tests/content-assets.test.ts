@@ -5,18 +5,18 @@ import { SERIES } from '../src/content';
 import { parseWebpSize } from '../scripts/lib/webp.ts';
 
 /**
- * 待生成清单清空（[]）时，下面的测试要求 70 张全部在磁盘上，尺寸也要对。
+ * 待生成清单清空（[]）时，下面的测试要求全部内容图在磁盘上，尺寸也要对。
  * 第 7b 阶段每导入一张，`content:import` 会从 content-src/pending.json 删掉对应路径。
  * 清单里不许有已经存在的文件，清单外的应有图也不许缺。
  */
 const PENDING_FILE = 'content-src/pending.json';
 /** 源图上限。12 张约 3.4 MB，70 张按同样密度约 20 MB，40 MB 用来挡住误提交的大 PNG。 */
-const SOURCE_BUDGET = 40 * 1024 * 1024;
+const SOURCE_BUDGET = 100 * 1024 * 1024;
 /**
  * public/assets 上限（图片 + 字体子集）。12 张 WebP 约 0.7 MB，满编 70 张按单张 200 KB 约 14 MB，字体子集不到 1 MB。
  * 24 MB 留给这些文件。APK 目标是 60 MB，还要放 JS、壳和余量。
  */
-const PUBLIC_ASSET_BUDGET = 24 * 1024 * 1024;
+const PUBLIC_ASSET_BUDGET = 45 * 1024 * 1024;
 
 function expected(): { path: string; width: number; height: number }[] {
   const items: { path: string; width: number; height: number }[] = [];
@@ -39,13 +39,13 @@ function dirSize(dir: string): number {
 }
 
 describe('内容图完整性', () => {
-  it('缺图必须写在待生成清单里；清单清空就等于 70 张齐了', () => {
+  it('缺图必须写在待生成清单里；清单清空就等于内容图齐了', () => {
     const pending = JSON.parse(readFileSync(PENDING_FILE, 'utf8')) as string[];
     expect(pending).toEqual([...pending].sort());
     expect(new Set(pending).size).toBe(pending.length);
     const pendingSet = new Set(pending);
     const items = expected();
-    expect(items).toHaveLength(70);
+    expect(items).toHaveLength(210);
     const expectedPaths = new Set(items.map(i => i.path));
     for (const p of pending) expect(expectedPaths.has(p), p).toBe(true);
     for (const item of items) {

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SHOTS = [
   { name: 'breeds', query: 'shot=breeds' },
+  { name: 'v2-breeds', query: 'shot=v2-breeds' },
   { name: 'actions', query: 'shot=actions' },
   { name: 'clothes', query: 'shot=clothes' },
   { name: 'icons', query: 'shot=icons' },

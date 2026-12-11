@@ -81,6 +81,19 @@ export function readSeries(root: string): Map<string, SeriesRow> {
     if (table.has(series.id)) throw new Error(`系列 id 重复：${series.id}`);
     table.set(series.id, series);
   }
+  const v2 = JSON.parse(readFileSync(join(dir, 'v2-series.json'), 'utf8')) as {
+    id: string; name: string; dir: string; art: string; names: string[]
+  }[];
+  const quotes = ['今天遇见你啦', '跟我一起玩吧', '这个位置真舒服', '风里有新发现', '再靠近一点点', '好奇心停不下来', '休息一下就出发', '明天也要见面', '这片天地归我啦'];
+  for (const row of v2) {
+    if (table.has(row.id)) throw new Error(`系列 id 重复：${row.id}`);
+    const styles = row.names.map((name, i) => ({
+      slot: i === 8 ? 'sp' : String(i + 1).padStart(2, '0'), name, quote: quotes[i]!,
+      rarity: i === 8 ? 'sp' : [2, 5, 7].includes(i) ? 'r' : 'n',
+      signName: [...name].slice(0, 3).join(''),
+    }));
+    table.set(row.id, { id: row.id, name: row.name, dir: row.dir, art: row.art, styles, slots: [...styles.map(s => s.slot), 'fur'] });
+  }
   return table;
 }
 

@@ -11,8 +11,8 @@ declare global {
   interface Window { __PET_SHOTS__?: string[]; }
 }
 
-export const PET_SHOTS = ['shot=breeds', 'shot=actions', 'shot=clothes', 'shot=icons', 'shot=closeup', 'shot=room'] as const;
-export type PetShot = 'breeds' | 'actions' | 'clothes' | 'icons' | 'closeup' | 'room';
+export const PET_SHOTS = ['shot=breeds', 'shot=v2-breeds', 'shot=actions', 'shot=clothes', 'shot=icons', 'shot=closeup', 'shot=room'] as const;
+export type PetShot = 'breeds' | 'v2-breeds' | 'actions' | 'clothes' | 'icons' | 'closeup' | 'room';
 window.__PET_SHOTS__ = [...PET_SHOTS];
 
 const CLOTHES = ['beret', 'scarf', 'sweater', 'cape'] as const;
@@ -20,7 +20,7 @@ const CLOTH_POSES = ['sit', 'lie', 'sleep', 'belly'] as const;
 const CLOTH_BREEDS = ['orange', 'calico', 'tuxedo'] as const;
 
 function parseShot(value: string | null): PetShot {
-  if (value === 'actions' || value === 'clothes' || value === 'icons' || value === 'closeup' || value === 'room') return value;
+  if (value === 'v2-breeds' || value === 'actions' || value === 'clothes' || value === 'icons' || value === 'closeup' || value === 'room') return value;
   return 'breeds';
 }
 
@@ -29,7 +29,7 @@ function Breeds() {
     <div>
       <h2>七个品种 · 坐姿</h2>
       <div class="row">
-        {PETS.map(pet => (
+        {PETS.slice(0, 7).map(pet => (
           <div class="cell" key={pet.breed}>
             <PetView breed={pet.breed} pose="sit" title={pet.defaultName} />
             <div>{pet.defaultName}</div>
@@ -54,6 +54,14 @@ function Actions() {
       </div>
     </div>
   );
+}
+
+function V2Breeds() {
+  return <div><h2>第二版 · 十四个新品种</h2><div class="row v2-grid">
+    {PETS.slice(7).map(pet => <div class="cell" key={pet.breed}>
+      <PetView breed={pet.breed} pose="sit" title={pet.defaultName} /><div>{pet.defaultName}</div>
+    </div>)}
+  </div></div>;
 }
 
 function Clothes() {
@@ -134,6 +142,7 @@ function Shot() {
   return (
     <div id="shot" data-ready="true" data-shot={shot}>
       {shot === 'breeds' && <Breeds />}
+      {shot === 'v2-breeds' && <V2Breeds />}
       {shot === 'actions' && <Actions />}
       {shot === 'clothes' && <Clothes />}
       {shot === 'icons' && <Icons />}

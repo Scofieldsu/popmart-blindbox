@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { BreedId } from '../content/pets';
 import type { Slot } from '../content/shop';
 import { breedLook, type BreedLook } from './breeds';
+import { AnimalPetView } from './AnimalPetView';
 import { OutfitLayer } from './outfits';
 import './pets.css';
 import {
@@ -122,11 +123,12 @@ function Specials({ look, pose }: { look: BreedLook; pose: PoseId }) {
 /** 一只 Q 版宠物：品种参数 + 动作模板 + 按挂点穿上的衣服 */
 export function PetView({ breed, pose = 'sit', outfit, facing = 1, title }: PetViewProps) {
   const look = breedLook(breed);
+  const [id] = useState(() => `pet${++seq}`);
+  if (look.species) return <AnimalPetView breed={breed} pose={pose} outfit={outfit} facing={facing} title={title} />;
   const p = getPose(pose);
   const headWear = outfit?.head ?? null;
   const neckWear = outfit?.neck ?? null;
   const bodyWear = outfit?.body ?? null;
-  const [id] = useState(() => `pet${++seq}`);
   const earFill = look.pattern === 'points' ? look.patternColor : look.base;
   const tailColor = look.pattern === 'points' || look.pattern === 'tuxedo' ? look.patternColor : look.base;
   const eyeH = 12 * p.eyes;
